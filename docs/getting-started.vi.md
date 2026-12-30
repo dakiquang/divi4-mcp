@@ -138,7 +138,7 @@ Cần WordPress 6.9 trở lên, Divi 4, PHP 7.4 trở lên và Easy MCP AI ở m
 
 Cài đặt xong Easy MCP AI trước (mục 1 và 2) và bấm **Save changes** ở trang **Tools**. Nếu kích hoạt hai plugin cùng lúc, Easy MCP AI coi phần lớn công cụ của divi4-mcp là đã được duyệt.
 
-1. Lấy file ZIP: trên GitHub, mở **Releases**, hoặc **Code → Download ZIP**.
+1. Trên GitHub, mở **Releases** và tải `divi4-mcp.zip`. File "Source code" cũng cài được, nhưng WordPress coi mỗi phiên bản của file đó là một plugin khác.
 2. Vào **Plugins → Add New Plugin → Upload Plugin**, chọn file ZIP rồi kích hoạt. Với multisite, quản trị mạng tải plugin lên, sau đó từng site cần dùng tự kích hoạt.
 3. Nếu thiếu Divi 4 hoặc Easy MCP AI, trang quản trị hiện thông báo.
 

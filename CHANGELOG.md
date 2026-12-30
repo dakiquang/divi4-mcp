@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released yet)
+## 0.1.0 (31 December 2026)
 
 First version. Requires Easy MCP AI.
 
