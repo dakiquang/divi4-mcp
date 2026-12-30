@@ -139,4 +139,25 @@ return static function ( int $admin ): void {
 	wp_set_current_user( $admin );
 	wp_delete_post( $builder, true );
 	et_theme_builder_trash_draft_and_unused_posts(); // Takes back the marks set above on templates that were there before.
+
+	// A Theme Builder without a default template, as on a site that never used it.
+	$empty = wp_insert_post(
+		array(
+			'post_type'   => 'et_theme_builder',
+			'post_status' => 'publish',
+			'post_title'  => 'divi4-mcp test',
+			'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 120 ),
+		)
+	);
+	T::$posts[] = $empty;
+	wp_publish_post( $empty );
+	T::same( $empty, Divi4_MCP\Open_Builders::theme_builder_id(), 'the test has an empty Theme Builder' );
+	$reply = $run( 'create-template', array( 'name' => 'first', 'use_on' => array( '404' ), 'footer' => array( 'empty' => true ) ) );
+	$all   = array_values( $list() );
+	T::same( array( true, false ), array_column( $all, 'default' ), 'the first template gets a default template before it', $reply );
+	T::$posts[] = $all[0]['template_id'];
+	T::same( array( true, array( 0, 0, 0 ) ), array( $all[0]['enabled'], array_column( $all[0]['layouts'], 'layout_id' ) ), 'which holds no layouts' );
+	T::same( array( 0, 0 ), $used( $one ), 'and changes no page' );
+	$run( 'create-template', array( 'name' => 'second', 'use_on' => array( 'search' ) ) );
+	T::same( array( true, false, false ), array_column( array_values( $list() ), 'default' ), 'and is added once' );
 };
