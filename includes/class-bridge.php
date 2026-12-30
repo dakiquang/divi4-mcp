@@ -1,0 +1,173 @@
+<?php
+
+namespace Divi4_MCP;
+
+use Easy_MCP_AI\Builders\Builder_Registry;
+use Easy_MCP_AI\Builders\Divi4_Adapter;
+use Easy_MCP_AI\Builders\Divi_Access;
+use Easy_MCP_AI\Builders\Layout_Adapter;
+use Easy_MCP_AI\Builders\Layout_Lock;
+use Easy_MCP_AI\Builders\Shortcode_Tree;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The only class that calls Easy MCP AI. Those classes are internal to that plugin and may change
+ * without notice, so every write checks missing() first and is refused when something is gone.
+ */
+final class Bridge {
+
+	const TESTED_EASY_MCP_AI = '2.9.1';
+
+	const NEEDED = array(
+		Builder_Registry::class => array( 'get', 'start_version' ),
+		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'layout_refusal', 'writes_here' ),
+		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'is_divi_type', 'after_save' ),
+		Layout_Adapter::class   => array( 'editing_user' ),
+		Layout_Lock::class      => array( 'acquire', 'holds', 'release' ),
+	);
+
+	public static function divi4_active(): bool {
+		return defined( 'ET_BUILDER_PRODUCT_VERSION' ) && 0 === strpos( (string) ET_BUILDER_PRODUCT_VERSION, '4.' ) && function_exists( 'et_pb_is_allowed' );
+	}
+
+	public static function divi_version(): string {
+		return defined( 'ET_BUILDER_PRODUCT_VERSION' ) ? (string) ET_BUILDER_PRODUCT_VERSION : '';
+	}
+
+	/** What is missing from Easy MCP AI, as "Class::method", or an empty list. */
+	public static function missing(): array {
+		$missing = array();
+		foreach ( self::NEEDED as $class => $methods ) {
+			foreach ( $methods as $method ) {
+				if ( ! is_callable( array( $class, $method ) ) && ! ( class_exists( $class ) && method_exists( $class, $method ) ) ) {
+					$missing[] = substr( $class, strrpos( $class, '\\' ) + 1 ) . '::' . $method;
+				}
+			}
+		}
+		if ( ! class_exists( Shortcode_Tree::class ) || ! defined( Shortcode_Tree::class . '::TEXT' ) ) {
+			$missing[] = 'Shortcode_Tree::TEXT';
+		}
+		return $missing;
+	}
+
+	/** Why the plugin cannot work on this site, or null. */
+	public static function site_problem(): ?string {
+		if ( ! function_exists( 'wp_register_ability' ) ) {
+			return 'WordPress 6.9 or later is required (Abilities API).';
+		}
+		if ( ! self::divi4_active() ) {
+			return 'Divi 4 is not active on this site, so no abilities are registered.';
+		}
+		if ( ! class_exists( Builder_Registry::class ) ) {
+			return 'Easy MCP AI is not active on this site. It connects AI clients and provides the checks every write relies on.';
+		}
+		$missing = self::missing();
+		return array() === $missing ? null : sprintf( 'This version of Easy MCP AI no longer has %1$s, so every write is refused. Tested with Easy MCP AI %2$s.', implode( ', ', $missing ), self::TESTED_EASY_MCP_AI );
+	}
+
+	public static function require_ready(): void {
+		$problem = self::site_problem();
+		if ( null !== $problem ) {
+			throw new Refusal( $problem );
+		}
+	}
+
+	/** Refuses when Easy MCP AI does not write layouts of this Divi version. */
+	public static function require_tested_divi(): void {
+		self::require_ready();
+		if ( ! self::adapter()->writes_here() ) {
+			throw new Refusal( sprintf( 'Easy MCP AI does not write layouts of Divi %s yet, so nothing was saved.', self::divi_version() ) );
+		}
+	}
+
+	public static function adapter(): Divi4_Adapter {
+		$adapter = Builder_Registry::get( 'divi4' );
+		if ( ! $adapter instanceof Divi4_Adapter ) {
+			throw new Refusal( 'Easy MCP AI does not offer its Divi 4 support on this site.' );
+		}
+		return $adapter;
+	}
+
+	public static function owns( \WP_Post $post ): bool {
+		return self::adapter()->owns( $post );
+	}
+
+	/** The same version wp_get_page_layout returns for the post. */
+	public static function version( \WP_Post $post ): string {
+		return self::owns( $post ) ? self::adapter()->version_token( $post ) : Builder_Registry::start_version( $post );
+	}
+
+	public static function edit_refusal( \WP_Post $post ): ?string {
+		return self::adapter()->edit_refusal( $post );
+	}
+
+	/** Library items and Theme Builder layouts, which Divi manages itself. */
+	public static function is_divi_type( string $post_type ): bool {
+		return Divi_Access::is_divi_type( (object) array( 'post_type' => $post_type ) );
+	}
+
+	/** Divi's Role Editor for a post type, before a post exists. */
+	public static function type_refusal( string $post_type ): ?string {
+		return Divi_Access::refusal( (object) array( 'post_type' => $post_type ) );
+	}
+
+	public static function start_refusal(): ?string {
+		return Divi_Access::start_refusal();
+	}
+
+	public static function insert_refusal(): ?string {
+		return Divi_Access::op_refusal( 'insert' );
+	}
+
+	/** Why nothing may be added inside this element (locked, or part of a global element), or null. */
+	public static function inside_refusal( array $item ): ?string {
+		return self::adapter()->layout_refusal( $item, 'inside' );
+	}
+
+	public static function save_problems( string $content ): array {
+		return self::adapter()->save_problems( $content );
+	}
+
+	/** Parsed layout with byte offsets, addressed the way wp_get_page_layout addresses it. */
+	public static function items( string $content ): array {
+		if ( strlen( self::adapter()->masked( $content ) ) !== strlen( $content ) ) {
+			throw new Refusal( 'This layout cannot be edited by position: Easy MCP AI reads it in a changed form.' );
+		}
+		return self::adapter()->layout_items( $content );
+	}
+
+	public static function is_text( array $item ): bool {
+		return Shortcode_Tree::TEXT === $item['tag'];
+	}
+
+	/** Who has the post open in an editor, the calling account included, or null. */
+	public static function editing_user( int $post_id ): ?string {
+		$other = Layout_Adapter::editing_user( $post_id );
+		if ( null !== $other ) {
+			return $other;
+		}
+		$lock   = explode( ':', (string) get_post_meta( $post_id, '_edit_lock', true ) );
+		$window = (int) apply_filters( 'wp_check_post_lock_window', 150 );
+		if ( (int) $lock[0] <= time() - $window || (int) ( $lock[1] ?? 0 ) !== get_current_user_id() ) {
+			return null;
+		}
+		return 'This same account';
+	}
+
+	public static function lock( int $post_id ): string {
+		return Layout_Lock::acquire( $post_id );
+	}
+
+	public static function holds( int $post_id, string $token ): bool {
+		return Layout_Lock::holds( $post_id, $token );
+	}
+
+	public static function unlock( int $post_id, string $token ): void {
+		Layout_Lock::release( $post_id, $token );
+	}
+
+	public static function after_save( int $post_id ): void {
+		Divi_Access::after_save( $post_id );
+	}
+}

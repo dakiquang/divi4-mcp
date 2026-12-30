@@ -1,0 +1,65 @@
+<?php
+/**
+ * Plugin Name:       Divi 4 MCP
+ * Plugin URI:        https://github.com/dakiquang/divi4-mcp
+ * Description:       Extends Easy MCP AI with Divi 4 operations: new pages, sections and rows, Library items, global colors, presets and Theme Builder templates.
+ * Version:           0.1.0
+ * Requires at least: 6.9
+ * Requires PHP:      7.4
+ * Requires Plugins:  easy-mcp-ai
+ * Author:            Quang Dang
+ * Author URI:        https://github.com/dakiquang
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       divi4-mcp
+ *
+ * @package Divi4_MCP
+ */
+
+namespace Divi4_MCP;
+
+defined( 'ABSPATH' ) || exit;
+
+const VERSION  = '0.1.0';
+const CATEGORY = 'divi4-mcp';
+
+foreach ( array( 'refusal', 'bridge', 'ability', 'structure', 'layout-writer', 'page-abilities' ) as $divi4_mcp_file ) {
+	require_once __DIR__ . '/includes/class-' . $divi4_mcp_file . '.php';
+}
+unset( $divi4_mcp_file );
+
+add_action(
+	'wp_abilities_api_categories_init',
+	static function (): void {
+		wp_register_ability_category(
+			CATEGORY,
+			array(
+				'label'       => 'Divi 4',
+				'description' => 'Builds Divi 4 pages, Library items, styles and Theme Builder templates.',
+			)
+		);
+	}
+);
+
+add_action(
+	'wp_abilities_api_init',
+	static function (): void {
+		if ( ! Bridge::divi4_active() ) {
+			return;
+		}
+		Page_Abilities::register();
+	}
+);
+
+add_action(
+	'admin_notices',
+	static function (): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		$problem = Bridge::site_problem();
+		if ( null !== $problem ) {
+			printf( '<div class="notice notice-warning"><p><strong>Divi 4 MCP:</strong> %s</p></div>', esc_html( $problem ) );
+		}
+	}
+);
