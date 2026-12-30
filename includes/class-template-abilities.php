@@ -252,7 +252,11 @@ final class Template_Abilities {
 			$warnings[] = 'The template is on but has no use_on condition, so no page uses it.';
 		}
 
-		if ( ! $dry_run ) {
+		if ( $dry_run ) {
+			foreach ( array_keys( $new ) as $area ) {
+				$template['layouts'][ $area ]['new_layout'] = true;
+			}
+		} else {
 			foreach ( $new as $area => $markup ) {
 				$template['layouts'][ $area ]['layout_id'] = Theme_Builder::insert_layout( $area, $template['name'], $markup );
 				if ( (string) get_post_field( 'post_content', $template['layouts'][ $area ]['layout_id'], 'raw' ) !== $markup ) {

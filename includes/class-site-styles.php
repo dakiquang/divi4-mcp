@@ -120,6 +120,17 @@ final class Site_Styles {
 		return self::$registry[ self::base_module( $module ) ]['fields'] ?? null;
 	}
 
+	/** Names of the color fields of a module, without their variants for hover, tablet and so on. */
+	public static function color_fields( string $module ): array {
+		$names = array();
+		foreach ( (array) self::fields( $module ) as $name => $field ) {
+			if ( in_array( $field['type'] ?? '', self::COLOR_TYPES, true ) && ! preg_match( self::STATES, (string) $name ) ) {
+				$names[] = (string) $name;
+			}
+		}
+		return $names;
+	}
+
 	/** Divi keeps separate presets for some variants, such as fullwidth sections. */
 	public static function base_module( string $module ): string {
 		foreach ( array( 'et_pb_section', 'et_pb_slide', 'et_pb_column' ) as $base ) {

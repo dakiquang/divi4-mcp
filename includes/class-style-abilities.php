@@ -34,6 +34,7 @@ final class Style_Abilities {
 			array(
 				'label'       => 'Change Divi global colors',
 				'description' => 'Adds global colors or changes existing ones, on every page that uses them. Send all changes in one call. The reply holds the previous values; send them back to undo.',
+				'destructive' => true,
 				'properties'  => array(
 					'version' => Ability::version_property( 'list-global-colors' ),
 					'colors'  => array(
@@ -91,6 +92,7 @@ final class Style_Abilities {
 			array(
 				'label'       => 'Change Divi presets',
 				'description' => 'Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo in the preset history of the Visual Builder.',
+				'destructive' => true,
 				'properties'  => array(
 					'version' => Ability::version_property( 'list-presets' ),
 					'changes' => array(
@@ -240,7 +242,7 @@ final class Style_Abilities {
 						throw new Refusal( sprintf( 'There is no active global color %s. Use list-global-colors.', $id ) );
 					}
 					$changes[]              = array(
-						'id'       => $id,
+						'id'       => $dry_run && ! isset( $colors[ $id ]['color'] ) ? null : $id,
 						'color'    => $color,
 						'previous' => $colors[ $id ]['color'] ?? null,
 					);
@@ -415,7 +417,7 @@ final class Style_Abilities {
 					foreach ( (array) ( $wanted['global_colors'] ?? array() ) as $field => $color ) {
 						$type = (string) ( Site_Styles::fields( $element['tag'] )[ $field ]['type'] ?? '' );
 						if ( ! in_array( $type, Site_Styles::COLOR_TYPES, true ) ) {
-							throw new Refusal( sprintf( 'Element %1$s: "%2$s" is not a color field of %3$s.', $address, $field, $element['tag'] ) );
+							throw new Refusal( sprintf( 'Element %1$s: "%2$s" is not a color field of %3$s. Its color fields: %4$s.', $address, $field, $element['tag'], implode( ', ', Site_Styles::color_fields( $element['tag'] ) ) ) );
 						}
 						if ( ! isset( $colors[ $color ] ) ) {
 							throw new Refusal( sprintf( 'There is no active global color "%s". Use list-global-colors.', $color ) );
