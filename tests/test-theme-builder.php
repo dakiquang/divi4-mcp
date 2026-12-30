@@ -154,6 +154,7 @@ return static function ( int $admin ): void {
 	T::same( $empty, Divi4_MCP\Open_Builders::theme_builder_id(), 'the test has an empty Theme Builder' );
 	$reply = $run( 'create-template', array( 'name' => 'first', 'use_on' => array( '404' ), 'footer' => array( 'empty' => true ) ) );
 	$all   = array_values( $list() );
+	T::ok( false !== strpos( implode( ' ', $reply['warnings'] ?? array() ), 'no default template' ), 'the reply says that a default template is added', $reply );
 	T::same( array( true, false ), array_column( $all, 'default' ), 'the first template gets a default template before it', $reply );
 	T::$posts[] = $all[0]['template_id'];
 	T::same( array( true, array( 0, 0, 0 ) ), array( $all[0]['enabled'], array_column( $all[0]['layouts'], 'layout_id' ) ), 'which holds no layouts' );

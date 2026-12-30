@@ -252,6 +252,10 @@ final class Template_Abilities {
 			$warnings[] = 'The template is on but has no use_on condition, so no page uses it.';
 		}
 
+		if ( ! in_array( true, array_column( $templates, 'default' ), true ) ) {
+			$warnings[] = 'This Theme Builder has no default template, so Divi\'s "Default Website Template" is added too. It is on and empty, and changes no page.';
+		}
+
 		if ( $dry_run ) {
 			foreach ( array_keys( $new ) as $area ) {
 				$template['layouts'][ $area ]['new_layout'] = true;
