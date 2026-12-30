@@ -2,7 +2,7 @@
 
 A WordPress plugin that extends [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/) with the Divi 4 operations it does not have yet, registered through the WordPress Abilities API.
 
-**Status:** scope only. There is no code to install yet.
+**Status:** scope only. There is no code to install yet. [Installation and usage](docs/getting-started.md) ([Tiếng Việt](docs/getting-started.vi.md)) covers what already works with Easy MCP AI alone.
 
 ## How it fits together
 
@@ -13,7 +13,7 @@ Claude Code / Codex  ->  Easy MCP AI (unmodified)  ->  divi4-mcp (abilities)  ->
 - Easy MCP AI handles connections, sign-in and permissions, and edits modules on Divi 4 pages.
 - This plugin builds on Easy MCP AI and requires it. It reuses that plugin's connection, sign-in, permissions and module editing, and registers abilities for what is missing.
 - It extends Easy MCP AI from the outside instead of forking it, so Easy MCP AI keeps receiving its own updates. Any GPL code reused from it will be credited in the source.
-- An ability has to be switched on in Easy MCP AI before an AI client can see it.
+- Easy MCP AI decides which abilities an AI client sees. By default, new abilities that write start switched off.
 
 ## Scope
 
