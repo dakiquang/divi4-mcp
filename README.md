@@ -17,7 +17,7 @@ Claude Code / Codex  ->  Easy MCP AI (unmodified)  ->  divi4-mcp (abilities)  ->
 
 ## Scope
 
-Compared with Easy MCP AI 2.9.1 by reading its source. Not yet confirmed on a running site.
+Compared with Easy MCP AI 2.9.1 by reading its source. Reading, editing and the missing section and row inserts were also confirmed on a running site.
 
 | Task on Divi 4 | Easy MCP AI | divi4-mcp |
 |---|---|---|
@@ -38,11 +38,14 @@ Out of scope: Canvas, Loop Builder, Interactions, Components and Design Variable
 - PHP 7.4 or later
 - Easy MCP AI
 
-## Checks before writing code
+## Checks done before writing code
 
-- [ ] A multisite test install running Divi 4.27.9.
-- [ ] `wp_list_layout_elements` with builder `divi4` also returns modules from third-party plugins.
-- [ ] Easy MCP AI lists and runs a sample ability registered by this plugin.
+Run on 30 December 2026 on a local multisite: WordPress 7.2, PHP 8.2, Divi 4.27.9, Easy MCP AI 2.9.1.
+
+- [x] `wp_list_layout_elements` with builder `divi4` also returns modules from third-party plugins.
+- [x] Easy MCP AI lists and runs a sample ability registered by another plugin.
+- [x] Editing one field of a third-party module leaves the rest of the page byte-for-byte the same, and a revision restores the original.
+- [x] An edit based on an outdated read is refused, and a token from one site is rejected on another.
 
 ## Rules for writes
 
