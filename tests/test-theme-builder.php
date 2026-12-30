@@ -79,6 +79,13 @@ return static function ( int $admin ): void {
 	$change = static function ( array $input ) use ( $run, $list, $id ) {
 		return $run( 'update-template', $input + array( 'template_id' => $id, 'version' => $list()[ $id ]['version'] ) );
 	};
+	// WordPress before 7.2 passes "false" on as text, so the callback itself has to read it.
+	$callback = new ReflectionProperty( 'WP_Ability', 'execute_callback' );
+	if ( PHP_VERSION_ID < 80100 ) {
+		$callback->setAccessible( true );
+	}
+	$text = $callback->getValue( wp_get_ability( 'divi4-mcp/update-template' ) )( array( 'template_id' => $id, 'version' => $list()[ $id ]['version'], 'enabled' => 'false', 'dry_run' => 'true' ) );
+	T::same( array( false, false ), array( $text['saved'] ?? $text, $text['template']['enabled'] ?? null ), 'the text "false" does not turn a template on' );
 	$on     = $change( array( 'enabled' => true ) );
 	T::same( array( array( $header, $template['layouts']['body']['layout_id'] ), array( $header, 0 ) ), array( $used( $one ), $used( $two ) ), 'turned on, only its page changes' );
 	T::ok( false !== strpos( implode( ' ', $on['warnings'] ?? array() ), 'do not show their own content' ), 'and the hidden page content is pointed out again' );

@@ -29,6 +29,8 @@ final class Open_Builders {
 	public static function theme_builder_opened(): void {
 		if ( function_exists( 'et_builder_is_tb_admin_screen' ) && et_builder_is_tb_admin_screen() ) {
 			self::mark( self::theme_builder_id() );
+			// WordPress stops the heartbeat after 10 idle minutes. Divi turns that off for its Visual Builder only.
+			wp_add_inline_script( 'heartbeat', 'wp.heartbeat.disableSuspend();' );
 		}
 	}
 

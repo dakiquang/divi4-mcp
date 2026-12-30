@@ -272,7 +272,6 @@ final class Library_Abilities {
 			'scope'           => 'not_global',
 			'layout_type'     => $type,
 			'module_width'    => $width,
-			'layout_location' => 'local',
 			'layout_category' => Library::term_ids( $input['categories'] ?? array(), 'layout_category', $dry_run ),
 			'layout_tag'      => Library::term_ids( $input['tags'] ?? array(), 'layout_tag', $dry_run ),
 		);
