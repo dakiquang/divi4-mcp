@@ -2,12 +2,12 @@
 
 [Tiếng Việt](getting-started.vi.md)
 
-How to let an AI client read and edit Divi 4 pages with [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), and how divi4-mcp will fit in.
+How to let an AI client read and edit Divi 4 pages with [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), and how to add new pages, the Library, colors, presets and templates with divi4-mcp.
 
-| Part | Status |
+| Part | Where |
 |---|---|
-| Easy MCP AI: read and edit Divi 4 pages | Works today. Sections 1 to 5 |
-| divi4-mcp: new pages, sections, Library, colors, templates | **No code yet.** Section 6 |
+| Easy MCP AI: read and edit Divi 4 pages | Sections 1 to 5 |
+| divi4-mcp: new pages, sections, Library, colors, presets, templates | Section 6 |
 
 Checked on 30 December 2026 with Easy MCP AI 2.9.1, Divi 4.27.9, WordPress 7.2 and Claude Code 2.1.351, on a local site. Browser sign-in (OAuth) was not tested because it needs HTTPS; those steps follow the plugin's own readme.
 
@@ -110,13 +110,7 @@ Example that adds a text module to a column and fills it:
 
 After saving, open the page and check it on desktop and mobile. All changes are listed in **Easy MCP AI → Change history**.
 
-### Not possible yet
-
-| Task | Until divi4-mcp supports it |
-|---|---|
-| Start from an empty page | Create the page in Divi with one section and row, then let the AI fill it |
-| Add an empty section or row | Duplicate one that exists |
-| Apply or save Library items, create Theme Builder templates, change global colors or presets | Use Divi |
+Easy MCP AI alone cannot start from an empty page, add an empty section or row, use the Divi Library, or change global colors, presets and Theme Builder templates. Section 6 adds that.
 
 ## 5. When something fails
 
@@ -127,7 +121,9 @@ After saving, open the page and check it on desktop and mobile. All changes are 
 | "The layout … changed since it was read" | Read the page again and repeat the edit |
 | "… has post … open in the editor" | Ask that person to close the builder, then try again |
 | "WordPress's save filters also change the rest of the page" | The page holds HTML this user may not post, such as an iframe. Ask a user who may post it to make the edit |
-| The empty page has no builder | See "Not possible yet" |
+| The empty page has no builder | Install divi4-mcp (section 6) and ask the AI to add a section |
+| "These pages are open in an editor …" / "… has the Theme Builder open …" when changing a color, preset or template | Close every Divi builder on the site, wait about 3 minutes and try again |
+| "Divi's Role Editor does not give this account …" | Allow it for that role in **Divi → Role Editor** |
 | A tool is missing | It is switched off in **Tools**, or not included in the token |
 
 **Stop access:** **Dashboard → Pause AI access** stops all clients. **Connections → API tokens → Revoke** stops one.
@@ -136,6 +132,70 @@ After saving, open the page and check it on desktop and mobile. All changes are 
 
 ## 6. divi4-mcp
 
-There is nothing to install yet. The [README](../README.md#scope) lists what is planned. This section will be completed with version 0.1.0.
+### Install
 
-It will need WordPress 6.9 or later, Divi 4.27.9, PHP 7.4 or later and Easy MCP AI. Its tools will appear in **Easy MCP AI → Tools** under **Plugin / Theme abilities**. With the recommended setting, tools that write start switched off until you turn them on.
+Needs WordPress 6.9 or later, Divi 4, PHP 7.4 or later, and Easy MCP AI from section 1.
+
+Set up Easy MCP AI first (sections 1 and 2) and click **Save changes** on its **Tools** page. If both plugins are activated at the same time, Easy MCP AI takes most tools of divi4-mcp as already approved.
+
+1. Get the ZIP: on GitHub, open **Releases**, or use **Code → Download ZIP**.
+2. Go to **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and activate it. On multisite, a network administrator uploads it, and each site that needs it activates it.
+3. A notice on the admin pages tells you when Divi 4 or Easy MCP AI is missing.
+
+### Turn the tools on
+
+1. Open **Easy MCP AI → Tools** and find the abilities of divi4-mcp under **Plugin / Theme abilities**.
+2. Check what is on. In the order above, the four that only list things are on and the ones that write are off.
+3. Turn on what the job needs, turn off the rest and click **Save changes**. The four in bold count as **Destructive**, because they can replace a page or change many pages at once:
+
+| Job | Turn on |
+|---|---|
+| Build and extend pages | `create-page`, `add-section`, `add-row` |
+| Reuse designs | **`apply-library-item`**, `create-library-item` |
+| Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
+| Headers, footers and templates | `create-template`, **`update-template`** |
+
+4. If the client uses a **Custom** token, add the new tools to that token too.
+
+Changing colors, presets and templates affects many pages at once. Leave those off for an AI that only writes content, or give its user the Editor role: editors cannot change them. The [README](../README.md#abilities) lists the permission for each ability.
+
+### Teach the client
+
+Copy [`skills/divi4`](../skills/divi4/SKILL.md) into the skills folder of your client. For Claude Code, run this in the folder of divi4-mcp:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R skills/divi4 ~/.claude/skills/
+```
+
+### Use it
+
+- "Create a draft page 'About us' with a large header, three columns with our values and a contact button."
+- "Add a section with two columns below the second section of page 42."
+- "Save the price table of page 42 to the Library and add it to page 57."
+- "Make a global color for our green and use it for all buttons on page 42."
+- "Create a template for the search page with its own footer. Leave it off."
+
+| Task | What happens |
+|---|---|
+| New page | Always saved as a draft |
+| Global Library item | Stays linked. A later change of the item shows on every page that uses it |
+| Color or preset | Every page that uses it changes. The reply holds the previous values |
+| New template | Turned off, so no page changes until you turn it on |
+| Template without its own header or footer | Uses the layouts of the default template. Editing those changes the whole site |
+
+### Before colors, presets and templates
+
+Close all Divi builders. An open builder holds its own copy of all colors and presets and saves it over newer ones. The plugin refuses these changes while a builder is open and for about 3 minutes after it was closed.
+
+### Undo
+
+| Change | How |
+|---|---|
+| Page, Library item or layout | `wp_list_revisions`, then `wp_restore_revision`, or **Easy MCP AI → Change history** |
+| Global color | Ask the AI to send the previous values back, from the reply of the change |
+| Preset | The preset history in the Visual Builder, or the previous values from the reply |
+| Template | Ask the AI to restore the previous state from the reply, or turn the template off |
+
+### Remove
+
+Deactivate and delete divi4-mcp under **Plugins**. It stores no settings or tables of its own. Pages, Library items, colors, presets and templates stay as normal Divi content.

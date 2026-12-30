@@ -2,12 +2,12 @@
 
 [English](getting-started.md)
 
-Cách cho AI đọc và sửa trang Divi 4 bằng [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), và vai trò của divi4-mcp.
+Cách cho AI đọc và sửa trang Divi 4 bằng [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), và cách thêm trang mới, Library, màu, preset và template bằng divi4-mcp.
 
-| Phần | Trạng thái |
+| Phần | Xem ở |
 |---|---|
-| Easy MCP AI: đọc và sửa trang Divi 4 | Dùng được ngay. Mục 1 đến 5 |
-| divi4-mcp: trang mới, section, Library, màu, template | **Chưa có code.** Mục 6 |
+| Easy MCP AI: đọc và sửa trang Divi 4 | Mục 1 đến 5 |
+| divi4-mcp: trang mới, section, Library, màu, preset, template | Mục 6 |
 
 Đã kiểm ngày 30/12/2026 với Easy MCP AI 2.9.1, Divi 4.27.9, WordPress 7.2 và Claude Code 2.1.351 trên site local. Chưa thử đăng nhập qua trình duyệt (OAuth) vì cần HTTPS; phần đó viết theo readme của plugin.
 
@@ -110,13 +110,7 @@ Ví dụ thêm một module text vào cột và điền nội dung:
 
 Lưu xong, mở trang để kiểm trên desktop và mobile. Mọi thay đổi nằm ở **Easy MCP AI → Change history**.
 
-### Chưa làm được
-
-| Việc | Cách làm tạm khi divi4-mcp chưa hỗ trợ |
-|---|---|
-| Bắt đầu từ trang rỗng | Tạo trang trong Divi với một section và row, rồi để AI điền nội dung |
-| Thêm section hoặc row rỗng | Nhân bản cái có sẵn |
-| Áp hoặc lưu mẫu Library, tạo template Theme Builder, đổi màu global hoặc preset | Làm trong Divi |
+Chỉ với Easy MCP AI thì chưa bắt đầu được từ trang rỗng, chưa thêm được section hoặc row rỗng, chưa dùng được Divi Library, và chưa đổi được màu global, preset hay template Theme Builder. Mục 6 bổ sung những việc này.
 
 ## 5. Khi gặp lỗi
 
@@ -127,7 +121,9 @@ Lưu xong, mở trang để kiểm trên desktop và mobile. Mọi thay đổi n
 | "The layout … changed since it was read" | Đọc lại trang rồi sửa lại |
 | "… has post … open in the editor" | Nhờ người đó đóng builder rồi thử lại |
 | "WordPress's save filters also change the rest of the page" | Trang có HTML mà tài khoản này không được đăng, ví dụ iframe. Nhờ tài khoản có quyền thực hiện |
-| Trang rỗng báo không có builder | Xem "Chưa làm được" |
+| Trang rỗng báo không có builder | Cài divi4-mcp (mục 6) rồi nhờ AI thêm section |
+| "These pages are open in an editor …" / "… has the Theme Builder open …" khi đổi màu, preset hoặc template | Đóng mọi Divi Builder trên site, chờ khoảng 3 phút rồi thử lại |
+| "Divi's Role Editor does not give this account …" | Cho phép quyền đó trong **Divi → Role Editor** |
 | Thiếu công cụ | Công cụ đang tắt trong **Tools**, hoặc token không bao gồm |
 
 **Ngắt truy cập:** **Dashboard → Pause AI access** dừng mọi kết nối. **Connections → API tokens → Revoke** dừng một token.
@@ -136,6 +132,70 @@ Lưu xong, mở trang để kiểm trên desktop và mobile. Mọi thay đổi n
 
 ## 6. divi4-mcp
 
-Chưa có gì để cài. [README](../README.md#scope) liệt kê phần dự định làm. Mục này sẽ được viết đủ khi có bản 0.1.0.
+### Cài đặt
 
-Plugin sẽ cần WordPress 6.9 trở lên, Divi 4.27.9, PHP 7.4 trở lên và Easy MCP AI. Công cụ của plugin sẽ nằm ở **Easy MCP AI → Tools**, nhóm **Plugin / Theme abilities**. Với cài đặt khuyên dùng, công cụ ghi sẽ tắt cho tới khi được bật.
+Cần WordPress 6.9 trở lên, Divi 4, PHP 7.4 trở lên và Easy MCP AI ở mục 1.
+
+Cài đặt xong Easy MCP AI trước (mục 1 và 2) và bấm **Save changes** ở trang **Tools**. Nếu kích hoạt hai plugin cùng lúc, Easy MCP AI coi phần lớn công cụ của divi4-mcp là đã được duyệt.
+
+1. Lấy file ZIP: trên GitHub, mở **Releases**, hoặc **Code → Download ZIP**.
+2. Vào **Plugins → Add New Plugin → Upload Plugin**, chọn file ZIP rồi kích hoạt. Với multisite, quản trị mạng tải plugin lên, sau đó từng site cần dùng tự kích hoạt.
+3. Nếu thiếu Divi 4 hoặc Easy MCP AI, trang quản trị hiện thông báo.
+
+### Bật công cụ
+
+1. Mở **Easy MCP AI → Tools**, tìm các ability của divi4-mcp trong nhóm **Plugin / Theme abilities**.
+2. Kiểm xem công cụ nào đang bật. Theo thứ tự cài ở trên, bốn công cụ chỉ liệt kê đang bật, các công cụ ghi đang tắt.
+3. Bật phần cần dùng, tắt phần còn lại rồi bấm **Save changes**. Bốn công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc:
+
+| Việc | Bật |
+|---|---|
+| Dựng và mở rộng trang | `create-page`, `add-section`, `add-row` |
+| Dùng lại thiết kế | **`apply-library-item`**, `create-library-item` |
+| Màu và preset | **`update-global-colors`**, **`update-presets`**, `style-elements` |
+| Header, footer và template | `create-template`, **`update-template`** |
+
+4. Nếu AI dùng token **Custom**, thêm các công cụ mới vào token đó.
+
+Đổi màu, preset và template ảnh hưởng nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt, hoặc cho tài khoản của AI vai trò Editor: Editor không đổi được các phần này. [README](../README.md#abilities) ghi quyền cần có của từng ability.
+
+### Hướng dẫn cho AI
+
+Copy [`skills/divi4`](../skills/divi4/SKILL.md) vào thư mục skill của ứng dụng AI. Với Claude Code, chạy lệnh này trong thư mục divi4-mcp:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R skills/divi4 ~/.claude/skills/
+```
+
+### Sử dụng
+
+- "Tạo trang nháp 'About us' có header lớn, ba cột giá trị của công ty và nút liên hệ."
+- "Thêm một section hai cột bên dưới section thứ hai của trang 42."
+- "Lưu bảng giá của trang 42 vào Library rồi thêm vào trang 57."
+- "Tạo màu global cho màu xanh của công ty và dùng cho mọi nút ở trang 42."
+- "Tạo template cho trang tìm kiếm với footer riêng. Để tắt."
+
+| Việc | Điều xảy ra |
+|---|---|
+| Trang mới | Luôn lưu nháp |
+| Mẫu Library global | Vẫn liên kết. Sửa mẫu thì mọi trang đang dùng đổi theo |
+| Màu hoặc preset | Mọi trang đang dùng đổi theo. Kết quả trả về có giá trị cũ |
+| Template mới | Đang tắt, nên chưa trang nào đổi cho tới khi bật |
+| Template không có header hoặc footer riêng | Dùng layout của template mặc định. Sửa layout đó là đổi cả site |
+
+### Trước khi đổi màu, preset và template
+
+Đóng mọi Divi Builder. Builder đang mở giữ bản riêng của toàn bộ màu và preset, rồi lưu đè lên bản mới hơn. Plugin từ chối các thay đổi này khi có builder đang mở và trong khoảng 3 phút sau khi đóng.
+
+### Hoàn tác
+
+| Thay đổi | Cách làm |
+|---|---|
+| Trang, mẫu Library hoặc layout | `wp_list_revisions` rồi `wp_restore_revision`, hoặc **Easy MCP AI → Change history** |
+| Màu global | Nhờ AI gửi lại giá trị cũ có trong kết quả của lần đổi |
+| Preset | Lịch sử preset trong Visual Builder, hoặc giá trị cũ trong kết quả |
+| Template | Nhờ AI khôi phục trạng thái cũ có trong kết quả, hoặc tắt template |
+
+### Gỡ bỏ
+
+Tắt rồi xóa divi4-mcp trong **Plugins**. Plugin không lưu cài đặt hay bảng riêng. Trang, mẫu Library, màu, preset và template vẫn là nội dung Divi bình thường.
