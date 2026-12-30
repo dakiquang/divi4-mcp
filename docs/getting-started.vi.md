@@ -26,16 +26,17 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối:
 
 1. Mở **Easy MCP AI → Tools**.
 2. Ở nhóm **Destructive**, bấm **Disable all**. Vẫn khôi phục revision được.
-3. Ở nhóm **Unrestricted access**, bấm **Disable all**. Nhóm này gọi được các REST route khác của site.
-4. Để **Cloud tools** tắt. Nhóm này gửi dữ liệu ra dịch vụ bên ngoài.
-5. Bấm **Save changes**.
-6. Trong **Settings**, giữ **Audit log** và **Change history** bật, **When plugins add tools** ở **Hold Write and Destructive**.
+3. Ở nhóm **Unrestricted access**, bấm **Disable all**. Nhóm này gọi được các REST route khác của site: khi thử, `wp_rest_read` đọc được đơn hàng và khách hàng WooCommerce dù công cụ WooCommerce đang tắt.
+4. Ở **Read → WordPress Core**, tắt các công cụ người dùng (`wp_list_users`, `wp_get_user`, `wp_get_user_meta`) nếu không cần.
+5. Để **Cloud tools** tắt. Nhóm này gửi dữ liệu ra dịch vụ bên ngoài.
+6. Bấm **Save changes**.
+7. Trong **Settings**, giữ **Audit log** và **Change history** bật, **When plugins add tools** ở **Hold Write and Destructive**.
 
 **Draft mode** trong Settings mặc định tắt, nên sửa trang đã xuất bản là lên site ngay. Mức **New content** chỉ làm các công cụ tạo mới của Easy MCP AI lưu nháp; sửa trang đã xuất bản vẫn lên ngay. Mức **Strict** được thiết kế để không gì lên site trực tiếp; chưa thử với Divi 4.
 
 ## 3. Kết nối AI
 
-Kết nối bằng tài khoản WordPress chỉ có đủ quyền cho việc cần làm. Mọi công cụ chạy theo quyền của tài khoản đó và Role Editor của Divi.
+Tạo một tài khoản WordPress riêng cho AI, chỉ có đủ quyền cho việc cần làm. Mọi công cụ chạy theo quyền của tài khoản đó và Role Editor của Divi.
 
 ### Site có HTTPS: đăng nhập qua trình duyệt
 
@@ -79,7 +80,7 @@ Yêu cầu bằng lời thường, nêu rõ trang và thay đổi:
 - "Nhân bản section thứ hai của trang 42 rồi đổi nội dung thành …"
 - "Hoàn tác thay đổi gần nhất của trang 42."
 
-Đóng trang trong Divi Builder trước. Khi tài khoản khác đang mở trang, lệnh sửa bị từ chối.
+Đóng trang trong Divi Builder trước. Khi tài khoản **khác** đang mở trang, lệnh sửa bị từ chối. Nếu builder mở bằng chính tài khoản của AI thì lệnh sửa không bị chặn, và lần lưu sau trong builder sẽ ghi đè thay đổi của AI. Vì vậy AI cần tài khoản riêng.
 
 AI dùng các công cụ sau:
 

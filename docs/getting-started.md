@@ -26,16 +26,17 @@ Many write and delete tools are on by default. Before connecting a client:
 
 1. Open **Easy MCP AI → Tools**.
 2. In **Destructive**, click **Disable all**. Restoring a revision still works.
-3. In **Unrestricted access**, click **Disable all**. These tools can call other REST routes on the site.
-4. Leave **Cloud tools** off. They send data to an outside service.
-5. Click **Save changes**.
-6. In **Settings**, keep **Audit log** and **Change history** on, and **When plugins add tools** at **Hold Write and Destructive**.
+3. In **Unrestricted access**, click **Disable all**. These tools reach other REST routes on the site: `wp_rest_read` returned WooCommerce orders and customers in our test even with the WooCommerce tools off.
+4. In **Read → WordPress Core**, switch off the user tools (`wp_list_users`, `wp_get_user`, `wp_get_user_meta`) unless the job needs them.
+5. Leave **Cloud tools** off. They send data to an outside service.
+6. Click **Save changes**.
+7. In **Settings**, keep **Audit log** and **Change history** on, and **When plugins add tools** at **Hold Write and Destructive**.
 
 **Draft mode** in Settings is off by default, so an edit to a published page goes live at once. **New content** makes Easy MCP AI's own create tools save drafts, but edits to published pages still go live. **Strict** is meant to stop anything going live; it was not tested with Divi 4.
 
 ## 3. Connect a client
 
-Connect as a WordPress user who has only the rights the job needs. Every tool runs with that user's permissions and the Divi Role Editor.
+Create a separate WordPress user for the AI, with only the rights the job needs. Every tool runs with that user's permissions and the Divi Role Editor.
 
 ### With HTTPS: sign in through the browser
 
@@ -79,7 +80,7 @@ Ask in plain language and give the page and the exact change:
 - "Duplicate the second section of page 42 and change its text to …"
 - "Undo the last change on page 42."
 
-Close the page in the Divi builder first. An edit is refused while another user has it open.
+Close the page in the Divi builder first. An edit is refused while **another** user has it open. It is not refused when the builder is open under the AI's own user, and the next save there overwrites the AI's edit. This is why the AI needs its own user.
 
 Behind the scenes the client uses:
 
