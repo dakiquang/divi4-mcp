@@ -40,6 +40,22 @@ return static function ( int $admin ): void {
 	T::refused( $try( array( 'id' => 'gcid-primary-color', 'color' => '#fff' ) ), 'Customizer', 'Customizer colors are not changed' );
 	T::refused( $try( array( 'id' => 'gcid-none', 'color' => '#fff' ) ), 'no active', 'an unknown color is refused' );
 
+	$stored_colors = et_get_option( 'et_global_colors' );
+	$accent        = et_get_option( 'accent_color' );
+	et_update_option( 'et_global_colors', $stored_colors + array( 'gcid-primary-color' => array( 'color' => '#010203', 'active' => 'yes' ) ) );
+	T::same( true, $try( array( 'id' => $id, 'color' => '#112233' ) )['saved'] ?? null, 'a color is saved next to an old copy of a Customizer color' );
+	T::same( $accent, et_get_option( 'accent_color' ), 'which does not reach the Customizer' );
+
+	$keep = static function ( $new, $old ) {
+		return $old;
+	};
+	add_filter( 'pre_update_option_et_divi', $keep, 10, 2 );
+	T::refused( $try( array( 'id' => $id, 'color' => '#445566' ) ), 'did not store', 'a color that was not stored is not reported as saved' );
+	remove_filter( 'pre_update_option_et_divi', $keep );
+	T::role_off( 'administrator', 'edit_colors' );
+	T::refused( $try( array( 'id' => $id, 'color' => '#445566' ) ), 'Edit Colors', 'Role Editor: global colors' );
+	T::roles_back();
+
 	// Presets.
 	$presets = static function ( array $input = array() ): array {
 		return T::run( 'list-presets', $input );
@@ -60,6 +76,9 @@ return static function ( int $admin ): void {
 	T::same( array( 'name', 'created', 'updated', 'version', 'settings' ), array_keys( (array) $data ), 'a preset has the parts the builder gives it' );
 	T::same( array( 'Card x "đẹp"', '32px', wp_json_encode( array( $id => array( 'background_color' ) ) ) ), array( $data->name, $data->settings->header_font_size, $data->settings->global_colors_info ), 'settings and the index of global colors are stored' );
 	T::same( array( '_initial', true ), array( $stored()->et_pb_blurb->default, isset( $stored()->et_pb_blurb->presets->_initial ) ), 'Divi\'s first preset stays the default' );
+	T::role_off( 'administrator', 'advanced_settings' );
+	T::refused( $change( array( 'module' => 'et_pb_blurb', 'preset_id' => $preset, 'settings' => array( 'header_font_size_tablet' => '20px' ) ) ), 'Role Editor', 'Role Editor: presets' );
+	T::roles_back();
 	$history = ET_Builder_Global_Presets_History::instance();
 	$item    = et_get_option( 'builder_presets_history_item_' . $history->get_global_history_index(), false, '', false, false, '', '', true );
 	T::same( array( Divi4_MCP\Site_Styles::version( $stored() ), 'Divi 4 MCP' ), array( Divi4_MCP\Site_Styles::version( $item->settings ), $item->label ), 'the builder\'s history holds the new state' );
@@ -68,6 +87,7 @@ return static function ( int $admin ): void {
 	$data   = $stored()->et_pb_blurb->presets->$preset;
 	T::same( array( '40px', '24px', false, '{}', $preset ), array( $data->settings->header_font_size, $data->settings->header_font_size_tablet, isset( $data->settings->background_color ), $data->settings->global_colors_info, $stored()->et_pb_blurb->default ), 'only what was sent changes' );
 	T::same( array( 'header_font_size' => '32px', 'background_color' => $id ), (array) $second['changes'][0]['previous'], 'previous settings are returned' );
+	T::same( array( 'Card x "đẹp"', '_initial' ), array( $second['changes'][0]['previous_name'], $second['changes'][0]['previous_default'] ), 'and the previous name and default' );
 	$undo = et_get_option( 'builder_presets_history_item_' . ( $history->get_global_history_index() - 1 ), false, '', false, false, '', '', true );
 	T::same( Divi4_MCP\Site_Styles::version( $before ), Divi4_MCP\Site_Styles::version( $undo->settings ), 'one step back in the builder\'s history is the state before' );
 	T::ok( null !== ( $change( array( 'module' => 'et_pb_section_fullwidth', 'name' => 'Wide', 'settings' => array( 'background_color' => '#fff' ) ) )['changes'][0]['preset_id'] ?? null ), 'variants have presets of their own' );
@@ -84,6 +104,9 @@ return static function ( int $admin ): void {
 	$refuse( array( '_builder_version' => '1' ), 'no setting', 'internal settings cannot be set' );
 	$refuse( array( 'title' => 'x' ), 'content', 'content stays out of presets' );
 	$refuse( array( 'custom_css_main_element' => 'x:1</style><script>' ), 'character', 'markup is refused' );
+	T::role_off( 'administrator', 'custom_css_settings' );
+	$refuse( array( 'custom_css_main_element' => 'color:red' ), 'Advanced Settings', 'Role Editor: custom CSS' );
+	T::roles_back();
 	$refuse( array( 'background_color' => 'red' ), 'takes a color', 'a bad color is refused' );
 	$refuse( array( 'background_color' => 'gcid-none' ), 'no active global color', 'an unknown global color is refused' );
 	$refuse( array( 'header_font_size' => 'big' ), 'number', 'a bad size is refused' );
@@ -153,6 +176,8 @@ return static function ( int $admin ): void {
 	T::ok( is_wp_error( $try( array( 'color' => '#123456' ) ) ), 'an editor cannot change colors' );
 	T::ok( is_wp_error( $change( $new ) ), 'an editor cannot change presets' );
 	T::same( true, $use( array( 'address' => '0.0.0.1', 'preset_id' => 'default' ) )['saved'] ?? null, 'an editor can use them on a page' );
+	T::role_off( 'editor', 'add_module' );
+	T::same( true, $use( array( 'address' => '0.0.0.1', 'preset_id' => 'default' ) )['saved'] ?? null, 'which needs no right to add elements' );
 	T::role_off( 'editor', 'edit_colors' );
 	T::refused( $use( array( 'address' => '0.0.0.0', 'global_colors' => array( 'background_color' => $id ) ) ), 'Edit Colors', 'Role Editor: colors' );
 	T::roles_back();

@@ -202,6 +202,7 @@ final class Style_Abilities {
 	}
 
 	public static function list_colors(): array {
+		Site_Styles::require_support();
 		Site_Styles::forget_loaded();
 		$colors = array();
 		foreach ( Site_Styles::active_colors() as $id => $color ) {
@@ -223,6 +224,10 @@ final class Style_Abilities {
 		return Site_Styles::change(
 			$dry_run,
 			static function () use ( $input, $dry_run ): array {
+				$refusal = Bridge::color_refusal();
+				if ( null !== $refusal ) {
+					throw new Refusal( $refusal );
+				}
 				$colors = Site_Styles::colors();
 				self::same_version( $colors, (string) $input['version'], 'global colors', 'list-global-colors' );
 				$changes = array();
@@ -262,6 +267,7 @@ final class Style_Abilities {
 	}
 
 	public static function list_presets( array $input ): array {
+		Site_Styles::require_support();
 		Site_Styles::forget_loaded();
 		$presets = Site_Styles::presets();
 		$only    = $input['module'] ?? null;
@@ -350,7 +356,7 @@ final class Style_Abilities {
 			\ET_Builder_Global_Presets_Settings::migrate_settings_as_module_attributes( $preset, $module );
 			foreach ( (array) $change['settings'] as $field => $value ) {
 				$field   = (string) $field;
-				$refusal = null === $value ? null : Site_Styles::setting_refusal( $module, $field, (string) $value );
+				$refusal = Bridge::style_refusal( Site_Styles::base_module( $module ), (string) preg_replace( Site_Styles::STATES, '', $field ) ) ?? ( null === $value ? null : Site_Styles::setting_refusal( $module, $field, (string) $value ) );
 				if ( null !== $refusal ) {
 					throw new Refusal( sprintf( 'Preset "%1$s" of %2$s: %3$s', $preset->name, $module, $refusal ) );
 				}
@@ -366,6 +372,10 @@ final class Style_Abilities {
 			}
 			$preset->settings->global_colors_info = Site_Styles::colors_info( (array) $preset->settings );
 		}
+		$before = array(
+			'name'    => $preset->name,
+			'default' => $presets->$module->default ?? null,
+		);
 		if ( '' !== $name ) {
 			$preset->name = $name;
 		}
@@ -374,11 +384,13 @@ final class Style_Abilities {
 			$presets->$module->default = $id;
 		}
 		return array(
-			'module'    => $module,
-			'preset_id' => $id,
-			'name'      => $preset->name,
-			'default'   => $id === $presets->$module->default,
-			'previous'  => (object) $previous,
+			'module'           => $module,
+			'preset_id'        => $id,
+			'name'             => $preset->name,
+			'default'          => $id === $presets->$module->default,
+			'previous'         => (object) $previous,
+			'previous_name'    => $before['name'],
+			'previous_default' => $before['default'],
 		);
 	}
 

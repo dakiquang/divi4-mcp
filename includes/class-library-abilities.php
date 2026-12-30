@@ -240,6 +240,10 @@ final class Library_Abilities {
 		if ( ! $post instanceof \WP_Post || 'trash' === $post->post_status || ! Bridge::owns( $post ) ) {
 			throw new Refusal( sprintf( 'Post %d holds no Divi 4 layout.', $input['post_id'] ) );
 		}
+		$refusal = Bridge::edit_refusal( $post );
+		if ( null !== $refusal ) {
+			throw new Refusal( $refusal );
+		}
 		if ( Bridge::version( $post ) !== (string) $input['version'] ) {
 			throw new Refusal( sprintf( 'Post %d changed since it was read. Read it again with wp_get_page_layout.', $post->ID ) );
 		}
@@ -268,6 +272,7 @@ final class Library_Abilities {
 			'scope'           => 'not_global',
 			'layout_type'     => $type,
 			'module_width'    => $width,
+			'layout_location' => 'local',
 			'layout_category' => Library::term_ids( $input['categories'] ?? array(), 'layout_category', $dry_run ),
 			'layout_tag'      => Library::term_ids( $input['tags'] ?? array(), 'layout_tag', $dry_run ),
 		);

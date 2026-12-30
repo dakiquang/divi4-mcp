@@ -42,7 +42,8 @@ final class Layout_Writer {
 					throw new Refusal( 'The change would alter the structure of the page, so nothing was saved.' );
 				}
 				return array( $planned, array() );
-			}
+			},
+			false
 		);
 		unset( $reply['added'] );
 		return $reply;
@@ -66,7 +67,7 @@ final class Layout_Writer {
 		);
 	}
 
-	private static function write( int $post_id, string $version, bool $dry_run, callable $plan ): array {
+	private static function write( int $post_id, string $version, bool $dry_run, callable $plan, bool $adds = true ): array {
 		Bridge::require_tested_divi();
 		self::editable_post( $post_id );
 		$lock = $dry_run ? '' : Bridge::lock( $post_id );
@@ -77,7 +78,7 @@ final class Layout_Writer {
 			$post    = self::editable_post( $post_id );
 			$content = (string) $post->post_content;
 			$starts  = ! Bridge::owns( $post );
-			self::check( $post, $starts, $version );
+			self::check( $post, $starts, $version, $adds );
 
 			list( $planned, $added ) = $plan( $content, Bridge::items( $content ) );
 			$problems                = Bridge::save_problems( $planned );
@@ -129,14 +130,14 @@ final class Layout_Writer {
 		return $post;
 	}
 
-	private static function check( \WP_Post $post, bool $starts, string $version ): void {
+	private static function check( \WP_Post $post, bool $starts, string $version, bool $adds ): void {
 		if ( $starts && '' !== trim( (string) $post->post_content ) ) {
 			throw new Refusal( sprintf( 'Post %d holds content that is not a Divi 4 layout, so it is left alone. Create a new page instead.', $post->ID ) );
 		}
 		if ( $starts && ! Bridge::is_divi_type( $post->post_type ) && ! et_builder_enabled_for_post_type( $post->post_type ) ) {
 			throw new Refusal( sprintf( 'The Divi Builder is off for post type "%s" (Divi > Theme Options > Builder).', $post->post_type ) );
 		}
-		$refusal = Bridge::edit_refusal( $post ) ?? Bridge::insert_refusal() ?? ( $starts && ! Bridge::is_divi_type( $post->post_type ) ? Bridge::start_refusal() : null );
+		$refusal = Bridge::edit_refusal( $post ) ?? ( $adds ? Bridge::insert_refusal() : null ) ?? ( $starts && ! Bridge::is_divi_type( $post->post_type ) ? Bridge::start_refusal() : null );
 		if ( null !== $refusal ) {
 			throw new Refusal( $refusal );
 		}
@@ -170,7 +171,11 @@ final class Layout_Writer {
 			throw new Refusal( sprintf( 'WordPress did not save post %1$d: %2$s', $post_id, $saved->get_error_message() ) );
 		}
 		Bridge::after_save( $post_id );
-		if ( self::stored( $post_id ) !== $planned ) {
+		$stored = self::stored( $post_id );
+		if ( $stored === (string) $post->post_content && $stored !== $planned ) {
+			throw new Refusal( sprintf( 'Post %d still holds its previous layout: a plugin or filter kept the change from being saved.', $post_id ) );
+		}
+		if ( $stored !== $planned ) {
 			$warnings[] = 'The stored layout differs from the planned one: a plugin or filter changed it while saving. Read it again before the next edit.';
 		}
 		$reply = array(

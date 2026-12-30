@@ -99,7 +99,14 @@ final class Theme_Builder {
 			throw new Refusal( sprintf( '"%s" is not a condition with children. Call list-template-conditions without parent to see them.', $parent ) );
 		}
 		$list = array();
-		foreach ( et_theme_builder_get_template_setting_child_options( $settings[ $parent ], array(), $search, $page, 30 ) as $child ) {
+		$kind = $settings[ $parent ]['options']['type'] ?? '';
+		// Divi finds users only by their exact name, and lists all roles whatever is asked.
+		$text  = 'user' === $kind && '' !== $search ? '*' . $search . '*' : $search;
+		$found = 'user_role' === $kind && $page > 1 ? array() : et_theme_builder_get_template_setting_child_options( $settings[ $parent ], array(), $text, $page, 30 );
+		foreach ( $found as $child ) {
+			if ( 'user_role' === $kind && '' !== $search && false === stripos( (string) $child['label'], $search ) ) {
+				continue;
+			}
 			$list[] = array(
 				'condition' => (string) $child['id'],
 				'label'     => (string) $child['label'],

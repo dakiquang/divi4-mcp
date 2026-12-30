@@ -160,9 +160,29 @@ final class Bridge {
 			$refusal = $refusal ?? self::adapter()->field_refusal( $element, $field );
 		}
 		if ( $colors ) {
-			$refusal = $refusal ?? Divi_Access::field_refusal( 'color', 'color_option' );
+			$refusal = $refusal ?? self::color_refusal();
 		}
 		return $refusal;
+	}
+
+	/** Why this account may not change global colors, or null. */
+	public static function color_refusal(): ?string {
+		return Divi_Access::field_refusal( 'color', 'color_option' );
+	}
+
+	/** Why this account may not set this field of a module in a preset, or null. */
+	public static function style_refusal( string $tag, string $field ): ?string {
+		// Easy MCP AI leaves Divi's Advanced tab alone on pages, but a preset may hold these fields.
+		if ( 'custom_css' === ( self::modules()[ $tag ]['fields'][ $field ]['tab_slug'] ?? '' ) ) {
+			return et_pb_is_allowed( 'custom_css_settings' ) ? null : sprintf( 'Divi\'s Role Editor does not give this account "Advanced Settings" (Divi › Role Editor), which field "%s" needs.', $field );
+		}
+		return self::adapter()->field_refusal(
+			array(
+				'tag'  => $tag,
+				'atts' => array(),
+			),
+			$field
+		);
 	}
 
 	/** Every module Divi and its add-ons register, with their raw field definitions. */

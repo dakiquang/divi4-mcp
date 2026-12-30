@@ -58,6 +58,7 @@ final class Site_Styles {
 	 */
 	public static function change( bool $dry_run, callable $change ): array {
 		Bridge::require_tested_divi();
+		self::require_support();
 		$lock = $dry_run ? '' : Bridge::lock( 0 );
 		if ( ! $dry_run && '' === $lock ) {
 			throw new Refusal( 'Another change of the site styles is being saved. Read them again and redo the change.' );
@@ -82,9 +83,13 @@ final class Site_Styles {
 	}
 
 	public static function save_colors( array $colors ): void {
+		// Divi's listener would write these into the Customizer, also when they are old leftovers.
+		$colors = array_diff_key( $colors, array_flip( self::CUSTOMIZER_COLORS ) );
 		do_action( 'et_global_colors_saved', $colors ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Divi's own hook, fired as its builder fires it.
 		et_update_option( 'et_global_colors', $colors );
 		\ET_Core_PageResource::remove_static_resources( 'all', 'all' );
+		self::forget_loaded();
+		self::require_stored( $colors, self::colors() );
 	}
 
 	/** Stores all presets and records them in Divi's preset history, so the builder can undo the change. */
@@ -105,6 +110,22 @@ final class Site_Styles {
 			et_update_option( \ET_Builder_Global_Presets_History::GLOBAL_PRESETS_HISTORY_ITEM . '_' . $index, $added, false, '', '', true );
 		}
 		\ET_Builder_Ajax_Cache::instance()->unset_( 'ET_Builder_Global_Presets_History' );
+		self::forget_loaded();
+		self::require_stored( $presets, self::presets() );
+	}
+
+	/** Divi keeps what it was told to save in memory, also when the database did not take it. */
+	private static function require_stored( $wanted, $stored ): void {
+		if ( wp_json_encode( $wanted ) !== wp_json_encode( $stored ) ) {
+			throw new Refusal( 'WordPress did not store the change as sent: the database or another plugin changed it. Read the present values again.' );
+		}
+	}
+
+	/** Old versions of Divi 4 have no global colors or presets. */
+	public static function require_support(): void {
+		if ( ! class_exists( '\ET_Builder_Global_Presets_Settings' ) || ! function_exists( 'et_builder_get_all_global_colors' ) ) {
+			throw new Refusal( sprintf( 'Divi %s has no global colors and presets in the form used here. Update Divi.', Bridge::divi_version() ) );
+		}
 	}
 
 	private static function history_item( int $index ): ?object {
