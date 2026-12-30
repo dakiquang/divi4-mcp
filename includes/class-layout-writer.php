@@ -25,6 +25,29 @@ final class Layout_Writer {
 		);
 	}
 
+	/** Rewrites parts of a layout, given as [offset, length, new text], keeping every element where it is. */
+	public static function edit( int $post_id, string $version, bool $dry_run, callable $plan ): array {
+		$reply = self::write(
+			$post_id,
+			$version,
+			$dry_run,
+			static function ( string $content, array $items ) use ( $plan ): array {
+				$planned = $content;
+				$edits   = $plan( $content, $items );
+				krsort( $edits );
+				foreach ( $edits as list( $at, $length, $text ) ) {
+					$planned = substr_replace( $planned, $text, $at, $length );
+				}
+				if ( self::tags( $items ) !== self::tags( Bridge::items( $planned ) ) ) {
+					throw new Refusal( 'The change would alter the structure of the page, so nothing was saved.' );
+				}
+				return array( $planned, array() );
+			}
+		);
+		unset( $reply['added'] );
+		return $reply;
+	}
+
 	/** Replaces the whole layout of a post. */
 	public static function replace( int $post_id, string $version, bool $dry_run, string $markup ): array {
 		return self::write(
@@ -180,6 +203,14 @@ final class Layout_Writer {
 		wp_cache_delete( $post_id, 'posts' );
 		$post = get_post( $post_id );
 		return $post instanceof \WP_Post ? (string) $post->post_content : '';
+	}
+
+	private static function tags( array $items ): array {
+		$tags = array();
+		foreach ( $items as $item ) {
+			$tags[] = array( $item['tag'], self::tags( $item['children'] ) );
+		}
+		return $tags;
 	}
 
 	/** Tags and offsets of a tree, with offsets after an insert moved and elements inside a range left out. */

@@ -20,6 +20,7 @@ final class Divi4_MCP_Tests {
 	public static $posts  = array();
 	public static $users  = array();
 	public static $terms  = array();
+	private static $kept  = null;
 
 	public static function ok( bool $condition, string $what, $got = null ): void {
 		if ( $condition ) {
@@ -96,6 +97,27 @@ final class Divi4_MCP_Tests {
 		unset( $GLOBALS['et_pb_role_settings'] );
 	}
 
+	/** Remembers Divi's options, so a test may change site-wide styles. */
+	public static function keep_options(): void {
+		self::$kept = self::$kept ?? self::divi_options();
+	}
+
+	private static function divi_options(): array {
+		global $wpdb;
+		return array_column( $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE 'et\\_divi%'", ARRAY_A ), null, 'option_name' );
+	}
+
+	private static function restore_options(): void {
+		global $wpdb;
+		foreach ( array_keys( self::divi_options() ) as $name ) {
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+		}
+		foreach ( self::$kept as $row ) {
+			$wpdb->insert( $wpdb->options, $row );
+		}
+		wp_cache_flush();
+	}
+
 	public static function clean_up(): void {
 		foreach ( array_unique( self::$posts ) as $id ) {
 			wp_delete_post( $id, true );
@@ -112,6 +134,11 @@ final class Divi4_MCP_Tests {
 		}
 		foreach ( self::$users as $id ) {
 			is_multisite() ? wpmu_delete_user( $id ) : wp_delete_user( $id );
+		}
+		// Last, and without what this request loaded: Divi writes its options back from a global.
+		if ( null !== self::$kept ) {
+			unset( $GLOBALS['et_theme_options'] );
+			self::restore_options();
 		}
 	}
 }

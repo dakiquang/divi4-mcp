@@ -1,0 +1,466 @@
+<?php
+
+namespace Divi4_MCP;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Global colors and presets of the site, and their use on a page. */
+final class Style_Abilities {
+
+	public static function register(): void {
+		$read = static function (): bool {
+			return current_user_can( 'edit_posts' );
+		};
+		Ability::register(
+			'list-global-colors',
+			array(
+				'label'       => 'List Divi global colors',
+				'description' => 'Lists the global colors of the site. The four from the Customizer are read-only here. Use an ID with style-elements or in a preset.',
+				'readonly'    => true,
+				'properties'  => array(),
+				'can'         => $read,
+				'run'         => array( self::class, 'list_colors' ),
+				'output'      => array(
+					'version' => array( 'type' => 'string' ),
+					'colors'  => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'object' ),
+					),
+				),
+			)
+		);
+		Ability::register(
+			'update-global-colors',
+			array(
+				'label'       => 'Change Divi global colors',
+				'description' => 'Adds global colors or changes existing ones, on every page that uses them. Send all changes in one call. The reply holds the previous values; send them back to undo.',
+				'properties'  => array(
+					'version' => Ability::version_property( 'list-global-colors' ),
+					'colors'  => array(
+						'type'     => 'array',
+						'minItems' => 1,
+						'maxItems' => 50,
+						'items'    => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'required'             => array( 'color' ),
+							'properties'           => array(
+								'id'    => array(
+									'type'        => 'string',
+									'description' => 'ID of the color to change. Leave out to add a new color.',
+								),
+								'color' => array(
+									'type'        => 'string',
+									'description' => 'Such as #1a2b3c or rgba(26,43,60,0.5).',
+								),
+							),
+						),
+					),
+					'dry_run' => Ability::dry_run_property(),
+				),
+				'required'    => array( 'version', 'colors' ),
+				'can'         => static function (): bool {
+					return current_user_can( 'edit_theme_options' );
+				},
+				'run'         => array( self::class, 'update_colors' ),
+				'output'      => self::change_output(),
+			)
+		);
+		Ability::register(
+			'list-presets',
+			array(
+				'label'       => 'List Divi presets',
+				'description' => 'Lists the presets of every module, or of one module with all their settings.',
+				'readonly'    => true,
+				'properties'  => array(
+					'module' => self::module_property( 'Leave out for a list without settings.' ),
+				),
+				'can'         => $read,
+				'run'         => array( self::class, 'list_presets' ),
+				'output'      => array(
+					'version' => array( 'type' => 'string' ),
+					'modules' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'object' ),
+					),
+				),
+			)
+		);
+		Ability::register(
+			'update-presets',
+			array(
+				'label'       => 'Change Divi presets',
+				'description' => 'Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo in the preset history of the Visual Builder.',
+				'properties'  => array(
+					'version' => Ability::version_property( 'list-presets' ),
+					'changes' => array(
+						'type'     => 'array',
+						'minItems' => 1,
+						'maxItems' => 50,
+						'items'    => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'required'             => array( 'module' ),
+							'properties'           => array(
+								'module'       => self::module_property( 'Variants have their own presets: et_pb_section_fullwidth, et_pb_section_specialty, et_pb_slide_fullwidth, et_pb_column_specialty.' ),
+								'preset_id'    => array(
+									'type'        => 'string',
+									'description' => 'ID from list-presets. Leave out to add a preset.',
+								),
+								'name'         => array(
+									'type'        => 'string',
+									'description' => 'Required for a new preset.',
+								),
+								'settings'     => array(
+									'type'                 => 'object',
+									'description'          => 'Style settings to set, such as {"header_font_size": "32px", "background_color": "gcid-..."}. null removes one. Others stay as they are.',
+									'additionalProperties' => array( 'type' => array( 'string', 'null' ) ),
+								),
+								'make_default' => array( 'type' => 'boolean' ),
+							),
+						),
+					),
+					'dry_run' => Ability::dry_run_property(),
+				),
+				'required'    => array( 'version', 'changes' ),
+				'can'         => static function (): bool {
+					return current_user_can( 'switch_themes' );
+				},
+				'run'         => array( self::class, 'update_presets' ),
+				'output'      => self::change_output(),
+			)
+		);
+		Ability::register(
+			'style-elements',
+			array(
+				'label'       => 'Use presets and global colors on a Divi 4 page',
+				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it.',
+				'properties'  => array(
+					'post_id'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'version'  => Ability::version_property( 'wp_get_page_layout or the previous edit' ),
+					'elements' => array(
+						'type'     => 'array',
+						'minItems' => 1,
+						'maxItems' => 100,
+						'items'    => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'required'             => array( 'address' ),
+							'properties'           => array(
+								'address'       => array(
+									'type'    => 'string',
+									'pattern' => '^[0-9]+(\.[0-9]+)*$',
+								),
+								'preset_id'     => array(
+									'type'        => 'string',
+									'description' => 'ID from list-presets, or "default".',
+								),
+								'global_colors' => array(
+									'type'                 => 'object',
+									'description'          => 'Color field to global color ID, such as {"background_color": "gcid-primary-color"}.',
+									'additionalProperties' => array( 'type' => 'string' ),
+								),
+							),
+						),
+					),
+					'dry_run'  => Ability::dry_run_property(),
+				),
+				'required'    => array( 'post_id', 'version', 'elements' ),
+				'can'         => array( Page_Abilities::class, 'can_edit' ),
+				'run'         => array( self::class, 'style_elements' ),
+				'output'      => array(
+					'saved'               => array( 'type' => 'boolean' ),
+					'version'             => array( 'type' => 'string' ),
+					'restore_revision_id' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+	}
+
+	private static function module_property( string $more ): array {
+		return array(
+			'type'        => 'string',
+			'pattern'     => '^[a-z0-9_]+$',
+			'description' => 'Module such as et_pb_button. ' . $more,
+		);
+	}
+
+	private static function change_output(): array {
+		return array(
+			'saved'   => array( 'type' => 'boolean' ),
+			'version' => array( 'type' => 'string' ),
+			'changes' => array(
+				'type'  => 'array',
+				'items' => array( 'type' => 'object' ),
+			),
+		);
+	}
+
+	public static function list_colors(): array {
+		Site_Styles::forget_loaded();
+		$colors = array();
+		foreach ( Site_Styles::active_colors() as $id => $color ) {
+			$customizer = in_array( $id, Site_Styles::CUSTOMIZER_COLORS, true );
+			$colors[]   = array(
+				'id'       => $id,
+				'color'    => $color,
+				'editable' => ! $customizer,
+			);
+		}
+		return array(
+			'version' => Site_Styles::version( Site_Styles::colors() ),
+			'colors'  => $colors,
+		);
+	}
+
+	public static function update_colors( array $input ): array {
+		$dry_run = ! empty( $input['dry_run'] );
+		return Site_Styles::change(
+			$dry_run,
+			static function () use ( $input, $dry_run ): array {
+				$colors = Site_Styles::colors();
+				self::same_version( $colors, (string) $input['version'], 'global colors', 'list-global-colors' );
+				$changes = array();
+				foreach ( $input['colors'] as $change ) {
+					$color = trim( (string) $change['color'] );
+					$id    = (string) ( $change['id'] ?? '' );
+					if ( ! Site_Styles::is_color( $color ) ) {
+						throw new Refusal( sprintf( '"%s" is not a color such as #1a2b3c or rgba(26,43,60,0.5).', $color ) );
+					}
+					if ( in_array( $id, Site_Styles::CUSTOMIZER_COLORS, true ) ) {
+						throw new Refusal( sprintf( '%s is set in the Customizer, so change it there.', $id ) );
+					}
+					if ( '' === $id ) {
+						$id            = 'gcid-' . wp_generate_uuid4();
+						$colors[ $id ] = array( 'active' => 'yes' );
+					} elseif ( ! isset( $colors[ $id ] ) || 'no' === ( $colors[ $id ]['active'] ?? 'yes' ) ) {
+						throw new Refusal( sprintf( 'There is no active global color %s. Use list-global-colors.', $id ) );
+					}
+					$changes[]              = array(
+						'id'       => $id,
+						'color'    => $color,
+						'previous' => $colors[ $id ]['color'] ?? null,
+					);
+					$colors[ $id ]['color'] = $color;
+				}
+				if ( ! $dry_run ) {
+					Site_Styles::save_colors( $colors );
+				}
+				return array(
+					'dry_run' => $dry_run,
+					'saved'   => ! $dry_run,
+					'version' => Site_Styles::version( Site_Styles::colors() ),
+					'changes' => $changes,
+				);
+			}
+		);
+	}
+
+	public static function list_presets( array $input ): array {
+		Site_Styles::forget_loaded();
+		$presets = Site_Styles::presets();
+		$only    = $input['module'] ?? null;
+		$modules = array();
+		foreach ( (array) $presets as $module => $data ) {
+			if ( null !== $only && $only !== $module ) {
+				continue;
+			}
+			$list = array();
+			foreach ( (array) ( $data->presets ?? array() ) as $id => $preset ) {
+				$preset = (object) $preset;
+				$list[] = array(
+					'preset_id' => (string) $id,
+					'name'      => (string) ( $preset->name ?? '' ),
+					'default'   => (string) $id === (string) ( $data->default ?? '_initial' ),
+				) + ( null === $only ? array( 'settings_count' => count( (array) ( $preset->settings ?? array() ) ) ) : array( 'settings' => (object) ( $preset->settings ?? array() ) ) );
+			}
+			$modules[] = array(
+				'module'  => (string) $module,
+				'presets' => $list,
+			);
+		}
+		return array(
+			'version' => Site_Styles::version( $presets ),
+			'modules' => $modules,
+		);
+	}
+
+	public static function update_presets( array $input ): array {
+		$dry_run = ! empty( $input['dry_run'] );
+		return Site_Styles::change(
+			$dry_run,
+			static function () use ( $input, $dry_run ): array {
+				$stored = Site_Styles::presets();
+				self::same_version( $stored, (string) $input['version'], 'presets', 'list-presets' );
+				$presets = unserialize( serialize( $stored ), array( 'allowed_classes' => array( 'stdClass' ) ) ); // phpcs:ignore -- a deep copy.
+				$changes = array();
+				foreach ( $input['changes'] as $change ) {
+					$changes[] = self::change_preset( $presets, $change );
+				}
+				if ( ! $dry_run ) {
+					Site_Styles::save_presets( $presets );
+				}
+				return array(
+					'dry_run' => $dry_run,
+					'saved'   => ! $dry_run,
+					'version' => Site_Styles::version( Site_Styles::presets() ),
+					'changes' => $changes,
+				);
+			}
+		);
+	}
+
+	private static function change_preset( object $presets, array $change ): array {
+		$module = (string) $change['module'];
+		$id     = (string) ( $change['preset_id'] ?? '' );
+		$name   = trim( wp_strip_all_tags( (string) ( $change['name'] ?? '' ) ) );
+		if ( null === Site_Styles::fields( $module ) ) {
+			throw new Refusal( sprintf( 'There is no Divi module "%s" on this site.', $module ) );
+		}
+		if ( ! isset( $presets->$module->presets ) ) {
+			$presets->$module = \ET_Builder_Global_Presets_Settings::generate_module_initial_presets_structure( $module, \ET_Builder_Element::get_modules() );
+		}
+		$all = $presets->$module->presets;
+		$now = (int) round( microtime( true ) * 1000 );
+		if ( '' === $id ) {
+			if ( '' === $name ) {
+				throw new Refusal( sprintf( 'A new preset of %s needs a name.', $module ) );
+			}
+			$id       = wp_generate_uuid4();
+			$all->$id = (object) array(
+				'name'     => $name,
+				'created'  => $now,
+				'updated'  => $now,
+				'version'  => Bridge::divi_version(),
+				'settings' => (object) array(),
+			);
+		} elseif ( ! isset( $all->$id ) ) {
+			throw new Refusal( sprintf( '%1$s has no preset "%2$s". Use list-presets.', $module, $id ) );
+		}
+		$preset           = $all->$id;
+		$preset->settings = (object) ( $preset->settings ?? array() );
+		$previous         = array();
+		if ( ! empty( $change['settings'] ) ) {
+			// Brings an old preset to the present format first, as Divi does when it loads one.
+			\ET_Builder_Global_Presets_Settings::migrate_settings_as_module_attributes( $preset, $module );
+			foreach ( (array) $change['settings'] as $field => $value ) {
+				$field   = (string) $field;
+				$refusal = null === $value ? null : Site_Styles::setting_refusal( $module, $field, (string) $value );
+				if ( null !== $refusal ) {
+					throw new Refusal( sprintf( 'Preset "%1$s" of %2$s: %3$s', $preset->name, $module, $refusal ) );
+				}
+				if ( null === $value && ! isset( $preset->settings->$field ) ) {
+					continue;
+				}
+				$previous[ $field ] = $preset->settings->$field ?? null;
+				if ( null === $value ) {
+					unset( $preset->settings->$field );
+				} else {
+					$preset->settings->$field = $value;
+				}
+			}
+			$preset->settings->global_colors_info = Site_Styles::colors_info( (array) $preset->settings );
+		}
+		if ( '' !== $name ) {
+			$preset->name = $name;
+		}
+		$preset->updated = $now;
+		if ( ! empty( $change['make_default'] ) ) {
+			$presets->$module->default = $id;
+		}
+		return array(
+			'module'    => $module,
+			'preset_id' => $id,
+			'name'      => $preset->name,
+			'default'   => $id === $presets->$module->default,
+			'previous'  => (object) $previous,
+		);
+	}
+
+	private static function same_version( $stored, string $version, string $what, string $source ): void {
+		$current = Site_Styles::version( $stored );
+		if ( $current !== $version ) {
+			throw new Refusal( sprintf( 'The %1$s changed since they were read (version "%2$s", now "%3$s"). Read them again with %4$s.', $what, $version, $current, $source ) );
+		}
+	}
+
+	public static function style_elements( array $input ): array {
+		return Layout_Writer::edit(
+			(int) $input['post_id'],
+			(string) $input['version'],
+			! empty( $input['dry_run'] ),
+			static function ( string $content, array $items ) use ( $input ): array {
+				$presets = Site_Styles::presets();
+				$colors  = Site_Styles::active_colors();
+				$edits   = array();
+				foreach ( $input['elements'] as $wanted ) {
+					$address = (string) $wanted['address'];
+					$path    = Structure::path( $items, $address );
+					$element = $path[ count( $path ) - 1 ];
+					$set     = array();
+					if ( isset( $edits[ $element['start'] ] ) ) {
+						throw new Refusal( sprintf( 'Element %s is listed twice.', $address ) );
+					}
+					if ( isset( $wanted['preset_id'] ) ) {
+						$id     = (string) $wanted['preset_id'];
+						$module = Site_Styles::preset_module( $path );
+						if ( 'default' !== $id && ! isset( $presets->$module->presets->$id ) ) {
+							throw new Refusal( sprintf( 'Element %1$s: %2$s has no preset "%3$s". Use list-presets.', $address, $module, $id ) );
+						}
+						$set['_module_preset'] = $id;
+					}
+					foreach ( (array) ( $wanted['global_colors'] ?? array() ) as $field => $color ) {
+						$type = (string) ( Site_Styles::fields( $element['tag'] )[ $field ]['type'] ?? '' );
+						if ( ! in_array( $type, Site_Styles::COLOR_TYPES, true ) ) {
+							throw new Refusal( sprintf( 'Element %1$s: "%2$s" is not a color field of %3$s.', $address, $field, $element['tag'] ) );
+						}
+						if ( ! isset( $colors[ $color ] ) ) {
+							throw new Refusal( sprintf( 'There is no active global color "%s". Use list-global-colors.', $color ) );
+						}
+						$set[ (string) $field ] = (string) $color;
+					}
+					if ( array() === $set ) {
+						throw new Refusal( sprintf( 'Element %s: send preset_id, global_colors or both.', $address ) );
+					}
+					$refusal = Bridge::restyle_refusal( $path, array_keys( $set ), isset( $wanted['global_colors'] ) );
+					if ( null !== $refusal ) {
+						throw new Refusal( sprintf( 'Element %1$s cannot be changed: %2$s', $address, $refusal ) );
+					}
+					if ( isset( $wanted['global_colors'] ) ) {
+						$set['global_colors_info'] = str_replace( array( '"', '[', ']' ), array( '%22', '%91', '%93' ), Site_Styles::colors_info( $set + $element['atts'] ) );
+					}
+					$edits[ $element['start'] ] = self::opening_tag( $content, $element, $address, $set );
+				}
+				return $edits;
+			}
+		);
+	}
+
+	/** The edit that puts attributes into an opening tag and leaves its other bytes alone. */
+	private static function opening_tag( string $content, array $element, string $address, array $set ): array {
+		$end = $element['content_at'] >= 0 ? $element['content_at'] : $element['end'];
+		$old = substr( $content, $element['start'], $end - $element['start'] );
+		$new = $old;
+		foreach ( $set as $name => $value ) {
+			$pattern = '/(\s' . preg_quote( $name, '/' ) . '=")[^"]*(")/';
+			$found   = preg_match_all( $pattern, $new );
+			if ( 1 === $found ) {
+				$new = preg_replace_callback(
+					$pattern,
+					static function ( array $part ) use ( $value ): string {
+						return $part[1] . $value . $part[2];
+					},
+					$new
+				);
+			} elseif ( 0 === $found && preg_match( '/\s*\/?\]$/', $new, $close ) && ! isset( $element['atts'][ $name ] ) ) {
+				$new = substr( $new, 0, -strlen( $close[0] ) ) . sprintf( ' %s="%s"', $name, $value ) . $close[0];
+			} else {
+				throw new Refusal( sprintf( 'Element %1$s writes "%2$s" in a form that cannot be edited here. Open and save the page in the Visual Builder first.', $address, $name ) );
+			}
+		}
+		return array( $element['start'], strlen( $old ), $new );
+	}
+}

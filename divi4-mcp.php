@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 const VERSION  = '0.1.0';
 const CATEGORY = 'divi4-mcp';
 
-foreach ( array( 'refusal', 'bridge', 'ability', 'structure', 'layout-writer', 'page-abilities', 'library', 'library-abilities' ) as $divi4_mcp_file ) {
+foreach ( array( 'refusal', 'bridge', 'ability', 'structure', 'layout-writer', 'page-abilities', 'library', 'library-abilities', 'site-styles', 'style-abilities' ) as $divi4_mcp_file ) {
 	require_once __DIR__ . '/includes/class-' . $divi4_mcp_file . '.php';
 }
 unset( $divi4_mcp_file );
@@ -49,6 +49,7 @@ add_action(
 		}
 		Page_Abilities::register();
 		Library_Abilities::register();
+		Style_Abilities::register();
 	}
 );
 

@@ -21,8 +21,8 @@ final class Bridge {
 
 	const NEEDED = array(
 		Builder_Registry::class => array( 'get', 'start_version' ),
-		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'layout_refusal', 'writes_here' ),
-		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'is_divi_type', 'after_save' ),
+		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'layout_refusal', 'field_refusal', 'value_refusal', 'module_reader', 'writes_here' ),
+		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'field_refusal', 'is_divi_type', 'after_save' ),
 		Layout_Adapter::class   => array( 'editing_user' ),
 		Layout_Lock::class      => array( 'acquire', 'holds', 'release' ),
 	);
@@ -147,6 +147,31 @@ final class Bridge {
 			$refusal = $refusal ?? self::remove_refusal( $child );
 		}
 		return $refusal;
+	}
+
+	/** Why these attributes of the last element of a path may not be changed by this account, or null. */
+	public static function restyle_refusal( array $path, array $fields, bool $colors ): ?string {
+		$element = array_pop( $path );
+		$refusal = Divi_Access::op_refusal( 'set_fields', '', true ) ?? self::adapter()->layout_refusal( $element, 'edit' );
+		foreach ( $path as $parent ) {
+			$refusal = $refusal ?? self::inside_refusal( $parent );
+		}
+		foreach ( $fields as $field ) {
+			$refusal = $refusal ?? self::adapter()->field_refusal( $element, $field );
+		}
+		if ( $colors ) {
+			$refusal = $refusal ?? Divi_Access::field_refusal( 'color', 'color_option' );
+		}
+		return $refusal;
+	}
+
+	/** Every module Divi and its add-ons register, with their raw field definitions. */
+	public static function modules(): array {
+		return Divi4_Adapter::module_reader();
+	}
+
+	public static function value_refusal( string $tag, string $field, string $value ): ?string {
+		return self::adapter()->value_refusal( $tag, $field, $value );
 	}
 
 	public static function save_problems( string $content ): array {
