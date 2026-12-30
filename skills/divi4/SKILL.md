@@ -1,0 +1,103 @@
+---
+name: divi4
+description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, use the Divi Library, global colors or presets, or create Theme Builder templates.
+---
+
+# Divi 4 through MCP
+
+Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi4_mcp_` come from divi4-mcp and do what Easy MCP AI does not. In the table, `…` stands for that prefix.
+
+| Task | Tool |
+|---|---|
+| Read a page, Library item or template layout | `wp_get_page_layout` |
+| Find modules, their settings and options | `wp_list_layout_elements` with `builder: "divi4"` |
+| Add, fill, change, move, copy or remove modules | `wp_update_page_layout` |
+| New page | `…create_page` |
+| New sections or rows, also on an empty page | `…add_section`, `…add_row` |
+| Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item` |
+| Global colors | `…list_global_colors`, `…update_global_colors` |
+| Presets | `…list_presets`, `…update_presets` |
+| Give elements of a page a preset or a global color | `…style_elements` |
+| Theme Builder | `…list_template_conditions`, `…create_template`, `…update_template` |
+
+**Before you create anything**, check that the tools for the whole task are in your tool list, `wp_update_page_layout` above all: without it a new page stays empty. If one is missing, `wp_list_disabled_tools` says whether it is switched off on the site. Tell the person which tools to turn on and stop there. Do not leave half a page, and do not work around it by writing `post_content` with another tool.
+
+## Rules
+
+1. **Never write Divi shortcodes yourself**, and never change a Divi page with `wp_update_page` or another tool that writes the whole content.
+2. **Read first, then change.** Every change needs the `version` of the last read or the last reply. If it is refused because something changed, read again and check that your change still makes sense.
+3. **Look up field names.** Get a module's fields from `wp_list_layout_elements` with `type` and `tab: "all"`; without `tab` only the content fields are listed. Do not guess.
+4. **Dry run first** when the page is published, and for every change that reaches several pages: colors, presets, templates, global Library items.
+5. **Make related changes in one call.** A call is saved completely or not at all.
+6. **Do not invent facts** such as prices, names, reviews or contact details. Leave a clear placeholder and tell the person.
+7. **Leave new pages as drafts.** Publish, or turn a template on, only when the person asked for it.
+
+## Addresses
+
+An address counts from 0: `1.0.2.3` is section 1, row 0, column 2, module 3. In a fullwidth section, modules sit directly in the section: `0.0`. Addresses change when something is added, moved or removed before them, so take them from the last read or reply. Within one call they mean the page as it was before the call; an element the call adds is `$op1` for the first operation, `$op2` for the second. A read also lists the text inside a module as a `#text` child; leave that one alone.
+
+## Values
+
+- In an `insert`, `value` is the main text: the body of `et_pb_text`, but the title of modules that have one, such as `et_pb_blurb`. Send the title there or in `fields`, not in both. The body of such a module needs its own operation: `set_text` with `field: "content"`. `fields.content` is always refused.
+- The `kind` of a field decides its value. In `wp_update_page_layout` a `boolean` takes `true` or `false`, and a `select` takes one of its `options` as text, also when these are `on` and `off`. Presets take `"on"` and `"off"`.
+- A value equal to the default may be left out when it is saved, so it can be missing when you read the page back.
+- Shortcodes inside a text are stored as plain text and do not run. Use the module of that plugin instead, such as its form module.
+
+## Build a new page
+
+1. Plan the sections. Ask only for what you cannot leave as a placeholder.
+2. Create the page with all sections and rows. The reply holds the `version` and the address of each column:
+
+```json
+{ "title": "About us", "sections": [ { "type": "fullwidth" }, { "rows": ["4_4", "1_3,1_3,1_3"] }, { "rows": ["1_2,1_2"] } ] }
+```
+
+3. Look up the fields of the modules you will use.
+   A page that links to another new page needs that one first. A draft has no final address yet: use its `?page_id=` address and tell the person to check the link after publishing.
+4. Add all modules in one `wp_update_page_layout` call:
+
+```json
+{
+  "post_id": 42,
+  "version": "<version from the reply>",
+  "ops": [
+    { "op": "insert", "element_type": "et_pb_text", "parent": "1.0.0" },
+    { "op": "set_text", "element": "$op1", "value": "<h2>Our story</h2><p>…</p>" },
+    { "op": "insert", "element_type": "et_pb_blurb", "parent": "1.1.0", "fields": { "title": "Care" } },
+    { "op": "set_text", "element": "$op3", "field": "content", "value": "<p>…</p>" }
+  ]
+}
+```
+
+5. Read the page back with `include_settings: true` and compare it with the plan. Give the person a link from `wp_create_preview_link` and list the placeholders.
+
+A fullwidth section takes only fullwidth modules, such as `et_pb_fullwidth_header`, with the section itself as `parent` (`"0"`); columns take the others. Specialty sections cannot be created: duplicate one that exists.
+
+## Change a page
+
+Read it, find the element by its text, change only that, read the reply. Undo with `wp_list_revisions` and `wp_restore_revision`.
+
+A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one.
+
+## Colors and presets
+
+- `wp_update_page_layout` refuses `gcid-…` values and presets. Use `…style_elements` for them.
+- To use one color in many places, add a global color and refer to its ID. To repeat a whole look, make a preset.
+- `…style_elements` accepts some color fields that `wp_list_layout_elements` does not list. If a field is refused, the message lists the color fields of that module.
+- The background of a button is `button_bg_color`. It shows only when the button has `custom_button` set to `true`; on other modules with a button, look for the matching `custom_…` switch.
+- Global colors have no names. Tell the person the ID and value of a new one and where it is used.
+- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Name this effect before you save.
+- Send all color changes in one call, and all preset changes in one call. Keep the `previous` values from the reply for undo.
+- These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying.
+
+## Theme Builder
+
+1. List the conditions and templates. Conditions for single pages are under a `parent`; use `search`.
+2. Create the template. It starts turned off. On a site without templates, Divi's empty default template is added with it. An area with `layout_id` 0 shows the theme's own header or footer, or the page itself for the body. An area you leave out uses the layout of the default template, and **editing that layout changes the whole site**. To change an area for this template only, start it with `empty` or `library_item_id`.
+3. Build the area like a page, with its `layout_id` as `post_id`. An empty layout reads as `builder: null`; use the `version` of that read with `…add_section`. A body layout needs `et_pb_post_content` where the page's own content should appear.
+4. Tell the person which pages it will change, then turn it on when they agree.
+5. Undo with the `previous` state from the reply.
+
+## Finish
+
+Say what changed and where, which placeholders are left, what is still a draft or turned off, and what you did not check. Reading a page back does not show how it looks: ask the person to view it on desktop and mobile unless you opened it yourself.
