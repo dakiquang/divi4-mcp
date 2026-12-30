@@ -64,7 +64,7 @@ final class Site_Styles {
 		}
 		try {
 			self::forget_loaded();
-			$open     = self::open_builders();
+			$open     = Open_Builders::all();
 			$warnings = array();
 			if ( array() !== $open ) {
 				$text = sprintf( 'These pages are open in an editor: %s. Divi saves all global colors and presets from there, which would undo this change.', implode( '; ', $open ) );
@@ -79,24 +79,6 @@ final class Site_Styles {
 				Bridge::unlock( 0, $lock );
 			}
 		}
-	}
-
-	/** Divi posts someone has open in an editor now. */
-	private static function open_builders(): array {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- locks are only useful as stored now.
-		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_edit_lock' AND meta_value > %s ORDER BY meta_value DESC LIMIT 200", (string) ( time() - (int) apply_filters( 'wp_check_post_lock_window', 150 ) ) ) );
-		$open   = array();
-		foreach ( $rows as $row ) {
-			$post = get_post( (int) $row->post_id );
-			if ( ! $post instanceof \WP_Post || ( ! Bridge::is_divi_type( $post->post_type ) && 'on' !== get_post_meta( $post->ID, '_et_pb_use_builder', true ) ) ) {
-				continue;
-			}
-			$user   = get_userdata( (int) ( explode( ':', $row->meta_value )[1] ?? 0 ) );
-			$title  = current_user_can( 'edit_post', $post->ID ) ? sprintf( '"%1$s" (%2$d)', $post->post_title, $post->ID ) : 'a page this account cannot edit';
-			$open[] = $title . ( $user ? ' by ' . $user->display_name : '' );
-		}
-		return $open;
 	}
 
 	public static function save_colors( array $colors ): void {

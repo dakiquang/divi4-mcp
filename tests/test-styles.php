@@ -124,6 +124,24 @@ return static function ( int $admin ): void {
 	delete_post_meta( end( T::$posts ), '_et_pb_use_builder' );
 	T::same( true, $try( array( 'color' => '#123456' ) )['saved'] ?? null, 'pages without Divi do not matter' );
 
+	// Divi's builders mark what they have open, which WordPress only does for its own editor.
+	remove_filter( 'wp_check_post_lock_window', $window );
+	$lock = static function ( int $id ): int {
+		return (int) ( explode( ':', (string) get_post_meta( $id, '_edit_lock', true ) )[1] ?? 0 );
+	};
+	apply_filters( 'heartbeat_received', array(), array( 'et' => array( 'post_id' => (string) $post ) ), 'front' );
+	T::same( $admin, $lock( $post ), 'a heartbeat of the Visual Builder marks its page as open' );
+	T::refused( T::run( 'add-section', array( 'post_id' => $post, 'version' => T::version( $post ), 'sections' => array( array() ) ) ), 'open in the editor', 'so a layout edit waits' );
+	wp_set_current_user( $editor );
+	apply_filters( 'heartbeat_received', array(), array( 'et' => array( 'post_id' => (string) $post ) ), 'front' );
+	T::same( $admin, $lock( $post ), 'the mark of someone else is not taken over' );
+	delete_post_meta( $post, '_edit_lock' );
+	wp_set_current_user( T::user( 'subscriber' ) );
+	apply_filters( 'heartbeat_received', array(), array( 'et' => array( 'post_id' => (string) $post ) ), 'front' );
+	T::same( 0, $lock( $post ), 'an account that cannot edit the page leaves no mark' );
+	wp_set_current_user( $admin );
+	add_filter( 'wp_check_post_lock_window', $window );
+
 	// Two changes at once.
 	$lock = Divi4_MCP\Bridge::lock( 0 );
 	T::refused( $try( array( 'color' => '#123456' ) ), 'being saved', 'two changes do not overlap' );
