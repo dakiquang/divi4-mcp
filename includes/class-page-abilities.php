@@ -11,11 +11,6 @@ final class Page_Abilities {
 	const EXCLUDED_TYPES = array( 'et_pb_layout', 'et_template', 'et_theme_builder', 'et_header_layout', 'et_body_layout', 'et_footer_layout', 'attachment', 'revision' );
 
 	public static function register(): void {
-		$added = array(
-			'type'        => 'array',
-			'description' => 'The new elements with their addresses, for wp_update_page_layout.',
-			'items'       => array( 'type' => 'object' ),
-		);
 		Ability::register(
 			'create-page',
 			array(
@@ -44,7 +39,7 @@ final class Page_Abilities {
 					'saved'   => array( 'type' => 'boolean' ),
 					'post_id' => array( 'type' => 'integer' ),
 					'version' => array( 'type' => 'string' ),
-					'added'   => $added,
+					'added'   => self::added_output(),
 				),
 			)
 		);
@@ -70,7 +65,7 @@ final class Page_Abilities {
 				'required'    => array( 'post_id', 'version', 'sections' ),
 				'can'         => array( self::class, 'can_edit' ),
 				'run'         => array( self::class, 'add_section' ),
-				'output'      => self::edit_output( $added ),
+				'output'      => self::edit_output(),
 			)
 		);
 		Ability::register(
@@ -100,7 +95,7 @@ final class Page_Abilities {
 				'required'    => array( 'post_id', 'version', 'section', 'rows' ),
 				'can'         => array( self::class, 'can_edit' ),
 				'run'         => array( self::class, 'add_row' ),
-				'output'      => self::edit_output( $added ),
+				'output'      => self::edit_output(),
 			)
 		);
 	}
@@ -240,11 +235,20 @@ final class Page_Abilities {
 		);
 	}
 
-	private static function edit_output( array $added ): array {
+	private static function added_output(): array {
+		return array(
+			'type'        => 'array',
+			'description' => 'The new elements with their addresses, for wp_update_page_layout.',
+			'items'       => array( 'type' => 'object' ),
+		);
+	}
+
+	/** Reply of every ability that edits a layout. */
+	public static function edit_output(): array {
 		return array(
 			'saved'               => array( 'type' => 'boolean' ),
 			'version'             => array( 'type' => 'string' ),
-			'added'               => $added,
+			'added'               => self::added_output(),
 			'restore_revision_id' => array( 'type' => 'integer' ),
 		);
 	}

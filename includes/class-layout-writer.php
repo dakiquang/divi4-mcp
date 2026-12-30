@@ -31,7 +31,13 @@ final class Layout_Writer {
 			$post_id,
 			$version,
 			$dry_run,
-			static function () use ( $markup ): array {
+			static function ( string $content, array $items ) use ( $markup ): array {
+				foreach ( $items as $item ) {
+					$refusal = Bridge::remove_refusal( $item );
+					if ( null !== $refusal ) {
+						throw new Refusal( 'The present layout cannot be replaced: ' . $refusal );
+					}
+				}
 				return array( $markup, Structure::outline( Bridge::items( $markup ), 0, strlen( $markup ) ) );
 			}
 		);

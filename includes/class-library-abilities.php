@@ -1,0 +1,304 @@
+<?php
+
+namespace Divi4_MCP;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Lists, uses and stores Divi Library items. */
+final class Library_Abilities {
+
+	public static function register(): void {
+		Ability::register(
+			'list-library-items',
+			array(
+				'label'       => 'List Divi Library items',
+				'description' => 'Lists the saved layouts, sections, rows and modules of the Divi Library. Read the content of one with wp_get_page_layout.',
+				'readonly'    => true,
+				'properties'  => array(
+					'type'     => array(
+						'type' => 'string',
+						'enum' => Library::TYPES,
+					),
+					'global'   => array(
+						'type'        => 'boolean',
+						'description' => 'true for global items only, false for the others only.',
+					),
+					'category' => array(
+						'type'        => 'string',
+						'description' => 'Name or slug of a Library category.',
+					),
+					'search'   => array( 'type' => 'string' ),
+					'page'     => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'default' => 1,
+					),
+					'per_page' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => 100,
+						'default' => 50,
+					),
+				),
+				'can'         => static function (): bool {
+					return current_user_can( 'edit_posts' );
+				},
+				'run'         => array( self::class, 'list_items' ),
+				'output'      => array(
+					'total' => array( 'type' => 'integer' ),
+					'items' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'object' ),
+					),
+				),
+			)
+		);
+		Ability::register(
+			'apply-library-item',
+			array(
+				'label'       => 'Use a Divi Library item on a page',
+				'description' => 'Adds a Library item to a Divi 4 layout or an empty page: layouts and sections between the sections, a row into a section, a module into a column. A global item stays linked to the Library. With mode "replace" a layout or section takes the place of everything on the page.',
+				'destructive' => true,
+				'properties'  => array(
+					'item_id'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'post_id'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'version'  => Ability::version_property( 'wp_get_page_layout or the previous edit' ),
+					'mode'     => array(
+						'type'    => 'string',
+						'enum'    => array( 'add', 'replace' ),
+						'default' => 'add',
+					),
+					'parent'   => array(
+						'type'        => 'string',
+						'pattern'     => '^[0-9]+(\.[0-9]+)*$',
+						'description' => 'Address of the section for a row, or of the column (or fullwidth section) for a module.',
+					),
+					'position' => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'description' => 'Position among the elements of the parent, from 0. Default: the end.',
+					),
+					'dry_run'  => Ability::dry_run_property(),
+				),
+				'required'    => array( 'item_id', 'post_id', 'version' ),
+				'can'         => array( Page_Abilities::class, 'can_edit' ),
+				'run'         => array( self::class, 'apply_item' ),
+				'output'      => Page_Abilities::edit_output(),
+			)
+		);
+		Ability::register(
+			'create-library-item',
+			array(
+				'label'       => 'Save to the Divi Library',
+				'description' => 'Saves a whole layout, or one section, row or module of it, as a new Library item. The item is a copy: the page is not changed and not linked to it.',
+				'properties'  => array(
+					'post_id'    => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'version'    => Ability::version_property( 'wp_get_page_layout or the previous edit' ),
+					'address'    => array(
+						'type'        => 'string',
+						'pattern'     => '^[0-9]+(\.[0-9]+)*$',
+						'description' => 'Address of the element to save. Leave out to save the whole layout.',
+					),
+					'name'       => array(
+						'type'      => 'string',
+						'minLength' => 1,
+					),
+					'categories' => self::names_property( 'Library category names. Missing ones are created.' ),
+					'tags'       => self::names_property( 'Library tag names. Missing ones are created.' ),
+					'dry_run'    => Ability::dry_run_property(),
+				),
+				'required'    => array( 'post_id', 'version', 'name' ),
+				'can'         => static function ( array $input ): bool {
+					return Page_Abilities::can_edit( $input ) && current_user_can( get_post_type_object( Library::POST_TYPE )->cap->create_posts );
+				},
+				'run'         => array( self::class, 'create_item' ),
+				'output'      => array(
+					'saved'   => array( 'type' => 'boolean' ),
+					'item_id' => array( 'type' => 'integer' ),
+					'type'    => array( 'type' => 'string' ),
+				),
+			)
+		);
+	}
+
+	private static function names_property( string $description ): array {
+		return array(
+			'type'        => 'array',
+			'maxItems'    => 20,
+			'description' => $description,
+			'items'       => array( 'type' => 'string' ),
+		);
+	}
+
+	public static function list_items( array $input ): array {
+		Library::require_role( 'divi_library' );
+		$tax_query = array( 'relation' => 'AND' );
+		if ( isset( $input['type'] ) ) {
+			$slugs       = array( $input['type'], 'fullwidth_' . $input['type'], 'specialty_' . $input['type'] );
+			$tax_query[] = array(
+				'taxonomy' => 'layout_type',
+				'field'    => 'slug',
+				'terms'    => $slugs,
+			);
+		}
+		if ( isset( $input['global'] ) ) {
+			$tax_query[] = array(
+				'taxonomy' => 'scope',
+				'field'    => 'slug',
+				'terms'    => array( 'global' ),
+				'operator' => $input['global'] ? 'IN' : 'NOT IN',
+			);
+		}
+		if ( '' !== trim( (string) ( $input['category'] ?? '' ) ) ) {
+			$term        = get_term_by( 'name', $input['category'], 'layout_category' );
+			$term        = $term instanceof \WP_Term ? $term : get_term_by( 'slug', $input['category'], 'layout_category' );
+			$tax_query[] = array(
+				'taxonomy' => 'layout_category',
+				'terms'    => array( $term instanceof \WP_Term ? $term->term_id : 0 ),
+			);
+		}
+		$query = new \WP_Query(
+			array(
+				'post_type'      => Library::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => (int) ( $input['per_page'] ?? 50 ),
+				'paged'          => (int) ( $input['page'] ?? 1 ),
+				'orderby'        => array(
+					'title' => 'ASC',
+					'ID'    => 'ASC',
+				),
+				's'              => (string) ( $input['search'] ?? '' ),
+				'tax_query'      => $tax_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Divi stores the type and scope of an item as terms.
+			)
+		);
+		return array(
+			'total' => (int) $query->found_posts,
+			'items' => array_map( array( Library::class, 'describe' ), $query->posts ),
+		);
+	}
+
+	public static function apply_item( array $input ): array {
+		Bridge::require_tested_divi();
+		Library::require_role( 'divi_library', 'add_library' );
+		$post_id = (int) $input['post_id'];
+		$item    = Library::item( (int) $input['item_id'] );
+		$type    = Library::type( $item );
+		$markup  = Library::markup( $item );
+		$parent  = isset( $input['parent'] ) ? (string) $input['parent'] : null;
+		$whole   = in_array( $type, array( 'layout', 'section' ), true );
+		if ( 'layout' === $type ) {
+			Library::require_role( 'load_layout' );
+		}
+		if ( Library::POST_TYPE === get_post_type( $post_id ) && false !== strpos( $markup, ' global_module="' ) ) {
+			throw new Refusal( 'A Library item cannot hold a global item here: two items that hold each other would never finish rendering.' );
+		}
+		if ( $whole && null !== $parent ) {
+			throw new Refusal( sprintf( 'A %s goes between the sections of the page, so leave out "parent".', $type ) );
+		}
+		if ( ! $whole && null === $parent ) {
+			throw new Refusal( sprintf( 'Set "parent" to the address of the %s this item goes into.', 'row' === $type ? 'section' : 'column' ) );
+		}
+		$dry_run = ! empty( $input['dry_run'] );
+		$version = (string) $input['version'];
+		if ( 'replace' === ( $input['mode'] ?? 'add' ) ) {
+			if ( ! $whole || isset( $input['position'] ) ) {
+				throw new Refusal( 'Mode "replace" takes a layout or a section, and no position.' );
+			}
+			return Layout_Writer::replace( $post_id, $version, $dry_run, $markup );
+		}
+		return Layout_Writer::insert(
+			$post_id,
+			$version,
+			$dry_run,
+			static function ( string $content, array $items ) use ( $input, $markup, $type, $parent, $whole ): array {
+				$position = $input['position'] ?? null;
+				if ( $whole ) {
+					return array( Structure::offset( $items, Structure::SECTION, $position, strlen( $content ), 'the page' ), $markup );
+				}
+				$path = Structure::path( $items, $parent );
+				if ( 'row' === $type ) {
+					return array( Page_Abilities::row_offset( $path[ count( $path ) - 1 ], $parent, $position ), $markup );
+				}
+				return array( Library::module_offset( $path, $parent, Bridge::items( $markup )[0]['tag'], $position ), $markup );
+			}
+		);
+	}
+
+	public static function create_item( array $input ): array {
+		Bridge::require_tested_divi();
+		Library::require_role( 'divi_library', 'save_library' );
+		$post = get_post( (int) $input['post_id'] );
+		if ( ! $post instanceof \WP_Post || 'trash' === $post->post_status || ! Bridge::owns( $post ) ) {
+			throw new Refusal( sprintf( 'Post %d holds no Divi 4 layout.', $input['post_id'] ) );
+		}
+		if ( Bridge::version( $post ) !== (string) $input['version'] ) {
+			throw new Refusal( sprintf( 'Post %d changed since it was read. Read it again with wp_get_page_layout.', $post->ID ) );
+		}
+		$name = trim( sanitize_text_field( (string) $input['name'] ) );
+		if ( '' === $name ) {
+			throw new Refusal( 'The name is empty.' );
+		}
+
+		$content = (string) $post->post_content;
+		$kind    = array( 'layout', array(), 'regular' );
+		if ( isset( $input['address'] ) ) {
+			$path    = Structure::path( Bridge::items( $content ), (string) $input['address'] );
+			$kind    = Library::element_kind( $path, (string) $input['address'] );
+			$element = $path[ count( $path ) - 1 ];
+			$content = substr( $content, $element['start'], $element['end'] - $element['start'] );
+		}
+		list( $type, $meta, $width ) = $kind;
+
+		$problems = Bridge::save_problems( $content );
+		if ( array() !== $problems ) {
+			throw new Refusal( implode( ' ', $problems ) );
+		}
+
+		$dry_run = ! empty( $input['dry_run'] );
+		$terms   = array(
+			'scope'           => 'not_global',
+			'layout_type'     => $type,
+			'module_width'    => $width,
+			'layout_category' => Library::term_ids( $input['categories'] ?? array(), 'layout_category', $dry_run ),
+			'layout_tag'      => Library::term_ids( $input['tags'] ?? array(), 'layout_tag', $dry_run ),
+		);
+		$reply   = array(
+			'dry_run' => $dry_run,
+			'saved'   => false,
+			'type'    => $type,
+			'name'    => $name,
+		) + ( 'module' === $type ? array( 'module' => $meta['_et_pb_module_type'] ) : array() );
+		if ( $dry_run ) {
+			return $reply;
+		}
+
+		$meta['_et_pb_built_for_post_type'] = Bridge::is_divi_type( $post->post_type ) ? 'page' : $post->post_type;
+
+		// Divi passes both texts straight to wp_insert_post(), which removes one level of slashes.
+		$item_id = (int) et_pb_create_layout( wp_slash( $name ), wp_slash( $content ), $meta, $terms );
+		if ( $item_id < 1 ) {
+			throw new Refusal( 'Divi did not create the Library item.' );
+		}
+		$warnings = array();
+		wp_cache_delete( $item_id, 'posts' );
+		if ( (string) get_post( $item_id )->post_content !== $content ) {
+			$warnings[] = 'The stored item differs from the element on the page: a plugin or filter changed it while saving.';
+		}
+		return Layout_Writer::with_warnings(
+			array(
+				'saved'   => true,
+				'item_id' => $item_id,
+			) + $reply,
+			$warnings
+		);
+	}
+}

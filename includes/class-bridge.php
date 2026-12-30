@@ -22,7 +22,7 @@ final class Bridge {
 	const NEEDED = array(
 		Builder_Registry::class => array( 'get', 'start_version' ),
 		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'layout_refusal', 'writes_here' ),
-		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'is_divi_type', 'after_save' ),
+		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'is_divi_type', 'after_save' ),
 		Layout_Adapter::class   => array( 'editing_user' ),
 		Layout_Lock::class      => array( 'acquire', 'holds', 'release' ),
 	);
@@ -123,6 +123,30 @@ final class Bridge {
 	/** Why nothing may be added inside this element (locked, or part of a global element), or null. */
 	public static function inside_refusal( array $item ): ?string {
 		return self::adapter()->layout_refusal( $item, 'inside' );
+	}
+
+	/** Why this account may not add the element or something inside it (Role Editor, Module Use), or null. */
+	public static function module_refusals( array $item ): ?string {
+		if ( self::is_text( $item ) ) {
+			return null;
+		}
+		$refusal = Divi_Access::module_refusal( $item['tag'] );
+		foreach ( $item['children'] as $child ) {
+			$refusal = $refusal ?? self::module_refusals( $child );
+		}
+		return $refusal;
+	}
+
+	/** Why the element, or something inside it, may not be removed by this account, or null. */
+	public static function remove_refusal( array $item ): ?string {
+		if ( self::is_text( $item ) ) {
+			return null;
+		}
+		$refusal = self::adapter()->layout_refusal( $item, 'own' );
+		foreach ( $item['children'] as $child ) {
+			$refusal = $refusal ?? self::remove_refusal( $child );
+		}
+		return $refusal;
 	}
 
 	public static function save_problems( string $content ): array {

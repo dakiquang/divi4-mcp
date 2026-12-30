@@ -72,13 +72,13 @@ final class Structure {
 	/**
 	 * Byte offset at which a new child goes.
 	 *
-	 * @param array    $siblings Parsed items at that level.
-	 * @param string   $tag      The only element allowed at that level.
-	 * @param int|null $position Position among the elements, from 0; null for the end.
-	 * @param int      $empty_at Offset to use when the level holds no element.
-	 * @param string   $where    Name of the level for messages.
+	 * @param array       $siblings Parsed items at that level.
+	 * @param string|null $tag      The only element allowed at that level; null for any module.
+	 * @param int|null    $position Position among the elements, from 0; null for the end.
+	 * @param int         $empty_at Offset to use when the level holds no element.
+	 * @param string      $where    Name of the level for messages.
 	 */
-	public static function offset( array $siblings, string $tag, ?int $position, int $empty_at, string $where ): int {
+	public static function offset( array $siblings, ?string $tag, ?int $position, int $empty_at, string $where ): int {
 		$elements = array_values(
 			array_filter(
 				$siblings,
@@ -88,8 +88,8 @@ final class Structure {
 			)
 		);
 		foreach ( $elements as $element ) {
-			if ( $element['tag'] !== $tag ) {
-				throw new Refusal( sprintf( '%1$s holds a %2$s, so a %3$s cannot be added to it.', $where, $element['tag'], $tag ) );
+			if ( null === $tag ? in_array( $element['tag'], Library::STRUCTURE, true ) : $element['tag'] !== $tag ) {
+				throw new Refusal( sprintf( '%1$s holds a %2$s, so a %3$s cannot be added to it.', $where, $element['tag'], $tag ?? 'module' ) );
 			}
 		}
 		$count = count( $elements );

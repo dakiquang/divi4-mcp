@@ -19,6 +19,7 @@ final class Divi4_MCP_Tests {
 	public static $passed = 0;
 	public static $posts  = array();
 	public static $users  = array();
+	public static $terms  = array();
 
 	public static function ok( bool $condition, string $what, $got = null ): void {
 		if ( $condition ) {
@@ -103,6 +104,12 @@ final class Divi4_MCP_Tests {
 		if ( is_multisite() ) {
 			require_once ABSPATH . 'wp-admin/includes/ms.php';
 		}
+		foreach ( self::$terms as $taxonomy => $name ) {
+			$term = get_term_by( 'name', $name, $taxonomy );
+			if ( $term ) {
+				wp_delete_term( $term->term_id, $taxonomy );
+			}
+		}
 		foreach ( self::$users as $id ) {
 			is_multisite() ? wpmu_delete_user( $id ) : wp_delete_user( $id );
 		}
@@ -127,7 +134,11 @@ try {
 		}
 		wp_set_current_user( $divi4_mcp_admin );
 		$divi4_mcp_before = Divi4_MCP_Tests::$passed;
-		( require $divi4_mcp_file )( $divi4_mcp_admin );
+		try {
+			( require $divi4_mcp_file )( $divi4_mcp_admin );
+		} catch ( Throwable $divi4_mcp_error ) {
+			Divi4_MCP_Tests::ok( false, sprintf( '%s stopped at line %d: %s', $divi4_mcp_name, $divi4_mcp_error->getLine(), $divi4_mcp_error->getMessage() ) );
+		}
 		WP_CLI::log( sprintf( '%-14s %d passed', $divi4_mcp_name, Divi4_MCP_Tests::$passed - $divi4_mcp_before ) );
 	}
 } finally {
