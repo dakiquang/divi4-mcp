@@ -65,8 +65,8 @@ The user the AI signs in as needs the WordPress permission below, the right to e
 
 - Every write supports a dry run and checks both WordPress capabilities and the Divi Role Editor.
 - A write is refused when the layout changed since it was read. Earlier versions can be restored from revisions.
-- Shortcodes outside the change stay byte-for-byte the same.
-- Divi does not tell WordPress that a page is open in one of its builders. This plugin does, so an edit is refused while another user has the page open. Changes to colors and presets are refused while any Divi page is open, because the builder would save its own copy over them.
+- Shortcodes outside the change stay byte-for-byte the same. WordPress itself may rewrite characters such as `&` for an account without `unfiltered_html`; the reply then warns that the stored layout differs.
+- Divi does not tell WordPress that a page is open in one of its builders. This plugin does, so an edit is refused while another user has the page open. Changes to colors and presets are refused while any Divi page is open, because the builder would save its own copy over them. A builder that nobody touches for an hour stops reporting itself and no longer counts as open.
 
 ## Limits
 

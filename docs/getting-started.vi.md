@@ -185,7 +185,7 @@ mkdir -p ~/.claude/skills && cp -R skills/divi4 ~/.claude/skills/
 
 ### Trước khi đổi màu, preset và template
 
-Đóng mọi Divi Builder. Builder đang mở giữ bản riêng của toàn bộ màu và preset, rồi lưu đè lên bản mới hơn. Plugin từ chối các thay đổi này khi có builder đang mở và trong khoảng 3 phút sau khi đóng.
+Đóng mọi Divi Builder. Builder đang mở giữ bản riêng của toàn bộ màu và preset, rồi lưu đè lên bản mới hơn. Plugin từ chối các thay đổi này khi có builder đang mở và trong khoảng 3 phút sau khi đóng. Plugin không nhận ra builder bị bỏ yên hơn 1 giờ: hãy tải lại tab đó trước khi bấm lưu.
 
 ### Hoàn tác
 
@@ -193,7 +193,7 @@ mkdir -p ~/.claude/skills && cp -R skills/divi4 ~/.claude/skills/
 |---|---|
 | Trang, mẫu Library hoặc layout | `wp_list_revisions` rồi `wp_restore_revision`, hoặc **Easy MCP AI → Change history** |
 | Màu global | Nhờ AI gửi lại giá trị cũ có trong kết quả của lần đổi |
-| Preset | Lịch sử preset trong Visual Builder, hoặc giá trị cũ trong kết quả |
+| Preset | Lịch sử preset trong Visual Builder, hoặc thiết lập, tên và preset mặc định cũ trong kết quả |
 | Template | Nhờ AI khôi phục trạng thái cũ có trong kết quả, hoặc tắt template |
 
 ### Gỡ bỏ

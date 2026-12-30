@@ -28,7 +28,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 2. **Read first, then change.** Every change needs the `version` of the last read or the last reply. If it is refused because something changed, read again and check that your change still makes sense.
 3. **Look up field names.** Get a module's fields from `wp_list_layout_elements` with `type` and `tab: "all"`; without `tab` only the content fields are listed. Do not guess.
 4. **Dry run first** when the page is published, and for every change that reaches several pages: colors, presets, templates, global Library items.
-5. **Make related changes in one call.** A call is saved completely or not at all.
+5. **Make related changes in one call.** A refused call changes no layout.
 6. **Do not invent facts** such as prices, names, reviews or contact details. Leave a clear placeholder and tell the person.
 7. **Leave new pages as drafts.** Publish, or turn a template on, only when the person asked for it.
 
@@ -87,8 +87,8 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - The background of a button is `button_bg_color`. It shows only when the button has `custom_button` set to `true`; on other modules with a button, look for the matching `custom_…` switch.
 - Global colors have no names. Tell the person the ID and value of a new one and where it is used.
 - Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Name this effect before you save.
-- Send all color changes in one call, and all preset changes in one call. Keep the `previous` values from the reply for undo.
-- These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying.
+- Send all color changes in one call, and all preset changes in one call. Keep the `previous…` values from the reply for undo.
+- These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
 
 ## Theme Builder
 

@@ -185,7 +185,7 @@ mkdir -p ~/.claude/skills && cp -R skills/divi4 ~/.claude/skills/
 
 ### Before colors, presets and templates
 
-Close all Divi builders. An open builder holds its own copy of all colors and presets and saves it over newer ones. The plugin refuses these changes while a builder is open and for about 3 minutes after it was closed.
+Close all Divi builders. An open builder holds its own copy of all colors and presets and saves it over newer ones. The plugin refuses these changes while a builder is open and for about 3 minutes after it was closed. It does not notice a builder that nobody touched for an hour: reload such a tab before you save there.
 
 ### Undo
 
@@ -193,7 +193,7 @@ Close all Divi builders. An open builder holds its own copy of all colors and pr
 |---|---|
 | Page, Library item or layout | `wp_list_revisions`, then `wp_restore_revision`, or **Easy MCP AI → Change history** |
 | Global color | Ask the AI to send the previous values back, from the reply of the change |
-| Preset | The preset history in the Visual Builder, or the previous values from the reply |
+| Preset | The preset history in the Visual Builder, or the previous settings, name and default from the reply |
 | Template | Ask the AI to restore the previous state from the reply, or turn the template off |
 
 ### Remove
