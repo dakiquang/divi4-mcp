@@ -23,7 +23,8 @@ A design system in Divi 4 is made of global colors and presets. This skill carri
 
 ## Work in this order
 
-1. **Read what is there:** `…list_global_colors`, `…list_presets`, and one or two good pages. Extend an existing system. Do not build a second one beside it, unless the presets belong to something else, such as a campaign or another brand: then leave them alone and start your names with a prefix.
+1. **Read what is there:** `…get_site_design` for the fonts, text sizes and Customizer colors, `…list_global_colors`, `…list_presets`, and one or two good pages. Extend an existing system. Do not build a second one beside it, unless the presets belong to something else, such as a campaign or another brand: then leave them alone and start your names with a prefix.
+   One font for all headings or all text of the site belongs in `…update_site_design`, not in every preset. It changes every page, so ask first.
 2. **Colors:** add what is missing with `…update_global_colors`. Four come from the Customizer and can only be changed there: `gcid-primary-color`, `gcid-secondary-color`, `gcid-heading-color`, `gcid-body-color`. On many sites they still hold Divi's original values, so check them before you use them.
 3. **Presets:** create them in one call, with a dry run first. Give every preset a different name; the reply lists the IDs in the order you sent them.
 4. **Build** the page as described in `divi4`, then give elements their presets with `…style_elements`. Set single values on an element only for a real exception.

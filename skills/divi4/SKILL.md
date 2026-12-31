@@ -1,6 +1,6 @@
 ---
 name: divi4
-description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, or create Theme Builder templates.
+description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, change the fonts or settings of the site, create or change Theme Builder templates, or undo such a change.
 ---
 
 # Divi 4 through MCP
@@ -109,7 +109,7 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - `…style_elements` accepts some color fields that `wp_list_layout_elements` does not list. If a field is refused, the message lists the color fields of that module.
 - The background of a button is `button_bg_color`. It shows only when the button has `custom_button` set to `true`; on other modules with a button, look for the matching `custom_…` switch.
 - Global colors have no names. Tell the person the ID and value of a new one and where it is used.
-- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Before you save, call `…inspect_styles` for it and tell the person which pages change and how many elements. When `done` is `false`, read the other parts first. Say that something is unused only when `layouts_unread` is 0 in every part, `hidden` has no use either, and for a color `presets` is empty.
+- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Before you save, call `…inspect_styles` for it and tell the person which pages change and how many elements. When they asked for exactly this change and nothing unexpected turns up, save it; otherwise wait for a yes. When `done` is `false`, read the other parts first. Say that something is unused only when `layouts_unread` is 0 in every part, `hidden` has no use either, and for a color `presets` is empty.
 - Send all color changes in one call, and all preset changes in one call. The reply has a `change_id`.
 - To undo a change of colors, presets or templates, call `…undo_site_change` with its `change_id`; `…list_site_changes` finds an older one. Do a dry run first and tell the person what comes back. If it is refused because something changed again later, name the later change and ask; do not overwrite it.
 - `…remove_unused_styles` removes one color or preset that nothing uses. Remove only what the person asked you to remove. When it is refused, the message says where it is used.
@@ -131,12 +131,21 @@ If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use th
 
 ## Theme Builder
 
-1. List the conditions and templates. Conditions for single pages are under a `parent`; use `search`.
+1. List the conditions and templates. Conditions for single pages are under a `parent`; use `search`. The header or footer of a page is not in the page: find the template whose `use_on` covers it, or else the default template, and read the `layout_id` of that area.
 2. Create the template. It starts turned off. On a site without templates, Divi's empty default template is added with it. An area with `layout_id` 0 shows the theme's own header or footer, or the page itself for the body. An area you leave out uses the layout of the default template, and **editing that layout changes the whole site**. To change an area for this template only, start it with `empty` or `library_item_id`.
 3. Build the area like a page, with its `layout_id` as `post_id`. An empty layout reads as `builder: null`; use the `version` of that read with `…add_section`. A body layout needs `et_pb_post_content` where the page's own content should appear.
 4. Tell the person which pages it will change, then turn it on when they agree.
-5. To change the header, body or footer of a template that is **on**, work on a copy: `…create_template` with `copy_of`, edit the layouts of the copy, set its `use_on` to one draft page and turn it on so the person can look. When they agree, call `…update_template` on the original with `header: {"layout_id": …}` of the copy, then turn the copy off and send it to the Trash. If the reply says that an area is the layout of the default template, do not edit that one for this template only.
+5. To change the header, body or footer of a template that is **on**, work on a copy: `…create_template` with `copy_of`, edit the layouts of the copy, set its `use_on` to one draft page and turn it on. A link from `wp_create_preview_link` for that draft shows it to the person. When they agree, call `…update_template` on the original with `header: {"layout_id": …}` of the copy, then turn the copy off and send it to the Trash. The layout stays, because the original uses it now. If the reply says that an area is the layout of the default template, do not edit that one for this template only.
 6. Undo with `…undo_site_change` and the `change_id` from the reply. Undoing a new template puts it in the Trash.
+
+## Undo
+
+| What changed | How to undo it |
+|---|---|
+| A page, or the content of a Library item or template layout | `wp_list_revisions`, then `wp_restore_revision` |
+| Colors, presets, templates, site settings; name, categories or Trash of a Library item | `…undo_site_change` with the `change_id` of the reply, or from `…list_site_changes`, up to 30 days later |
+
+`wp_history_apply` does not undo the second row. Before you undo something you did not just do yourself, say what comes back and wait for an answer.
 
 ## Finish
 

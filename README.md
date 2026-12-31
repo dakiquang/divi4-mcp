@@ -20,6 +20,8 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 - "Save the price table of page 42 to the Library and add it to page 57."
 - "Make a global color for our green and use it for all buttons on page 42."
 - "Create a template for the search page with its own footer. Leave it off."
+- "Try a new menu in the header on a copy of the template, and show it to me on a draft page first."
+- "Undo the color change you made yesterday."
 
 ## Features
 
@@ -34,6 +36,8 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 | Create, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
 | Global colors and presets | No (Divi 5 only) | Yes |
 | Find where a global color or preset is used | No | Yes |
+| Undo a change of colors, presets, templates or site settings | No | Yes, for 30 days |
+| Change the fonts, logo and social links of the site | No | Yes |
 | Skills that teach an AI client to work with Divi 4 | No | [Yes, three](#skills) |
 
 Compared with Easy MCP AI 2.9.1.
@@ -136,7 +140,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 ## Limitations
 
 - Specialty sections cannot be created, only duplicated.
-- Global colors, presets and templates cannot be deleted. The four colors from the Customizer are read-only.
+- A global color or preset can be removed only when nothing uses it. Templates and Library items only go to the Trash, which WordPress empties after 30 days. The four colors from the Customizer are read-only.
 - The default template of the Theme Builder cannot be changed.
 - Text and images are replaced on one page per call.
 - Corners, borders and shadows are set through custom CSS in a preset, except on buttons.
