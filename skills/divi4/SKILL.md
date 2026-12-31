@@ -1,6 +1,6 @@
 ---
 name: divi4
-description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, change the fonts or settings of the site, create or change Theme Builder templates, or undo such a change.
+description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, change the fonts or settings of the site, create or change Theme Builder templates, fill a layout with dynamic content, show an element only under conditions, find icons, change the custom CSS of a page, add a font, make elements global, move a layout to another site, or undo such a change.
 ---
 
 # Divi 4 through MCP
@@ -15,14 +15,22 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | New page | `…create_page` |
 | New sections or rows, also on an empty page | `…add_section`, `…add_row` |
 | Replace a text or an image everywhere on a page | `…replace_in_layout` |
+| Take settings off elements, or change one value everywhere on a page | `…change_attributes` |
+| Lock elements against mistakes | `…lock_elements` |
 | Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item`, `…update_library_item` |
+| Make an element global, or give a page its own copy | `…change_global_element` |
+| Move a layout to another site | `…export_layout`, `…import_layout` |
 | Work on a copy of a published page | `wp_duplicate_post`, `wp_create_preview_link`, `wp_republish_post` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
 | Where a color or preset is used | `…inspect_styles` |
-| Fonts, colors and settings of the site | `…get_site_design`, `…update_site_design`, `…clear_css_cache` |
+| Turn a look that repeats into a preset | `…inspect_styles` with `repeated`, `…promote_styles` |
+| Fonts, colors and settings of the site | `…get_site_design`, `…update_site_design`, `…add_font`, `…clear_css_cache` |
+| Custom CSS of one page | `…get_site_design` with `post_id`, `…update_page_css` |
 | Undo site-wide changes, remove unused styles | `…list_site_changes`, `…undo_site_change`, `…remove_unused_styles` |
-| Give elements of a page a preset, a global color or an ID | `…style_elements` |
+| Give elements of a page a preset, a global color, an icon or an ID | `…style_elements`, `…find_icons` |
+| Fill fields from the post, such as its title or image | `…list_dynamic_content`, `…set_dynamic_content` |
+| Show an element only to some visitors or for some time | `…set_display_conditions` |
 | Theme Builder | `…list_template_conditions`, `…create_template`, `…update_template` |
 
 **Before you create anything**, check that the tools for the whole task are in your tool list, `wp_update_page_layout` above all: without it a new page stays empty. If one is missing, `wp_list_disabled_tools` says whether it is switched off on the site. Tell the person which tools to turn on and stop there. Do not leave half a page, and do not work around it by writing `post_content` with another tool.
@@ -102,6 +110,8 @@ Use `…replace_in_layout`, with `dry_run: true` first. Give the text as a visit
 
 A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one. `…update_library_item` does not move one to the Trash while something uses it; do not remove it from the pages just to get around that.
 
+When only one page should change, give it its own copy with `…change_global_element` and `action: "detach"`. The other pages stay linked.
+
 ## Colors and presets
 
 - `wp_update_page_layout` refuses `gcid-…` values and presets. Use `…style_elements` for them.
@@ -115,19 +125,29 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - `…remove_unused_styles` removes one color or preset that nothing uses. Remove only what the person asked you to remove. When it is refused, the message says where it is used.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
 - Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.
+- An element's own setting wins over its preset. When a preset seems to do nothing, read the element's settings and take the old one off with `…change_attributes`.
+- The same look on several elements becomes a preset with `…promote_styles`, and the page looks as before. Find candidates with `…inspect_styles` and `repeated: true`.
 - Corners, borders and shadows are set in presets too: `border_radii` as `on|8px|8px|8px|8px`, `border_width_all`, `border_color_all`, and `box_shadow_style` as `preset1` to `preset7`. `wp_update_page_layout` refuses them. The corners and border of a button are `button_border_radius` and `button_border_width`.
 
-If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use the first to style a page or site and the second when the look is still open.
+If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use the first to style a page or site and the second when the look is still open. `divi4-workflows` has the steps for larger jobs, such as a redesign, a form, a blog template or a page for phones.
 
 ## Fonts and settings of the site
 
 - Before you design a new page, read `…get_site_design`: its fonts, colors and text sizes are what a module without its own style gets.
 - `…update_site_design` changes every page at once. Do a dry run, tell the person, and ask them to close the Theme Options and the Customizer. Modules and presets with a font of their own do not follow.
+- A font that Divi does not have is added with `…add_font`: a TTF or OTF file at a public address. Ask whether the person may use it on the web.
+- Prefer presets to custom CSS. For what they cannot do, on one page: `…update_page_css`. It replaces all CSS of that page, so send the present CSS with your addition. There is no revision of it; keep `previous_css` from the reply until the person is content.
 - Do not call `…clear_css_cache` after edits: they clear the CSS they affect. Use it for one page that still shows an old design.
 
 ## Links within a page
 
 `…style_elements` gives a section or module an ID with `css_id: "contact"`. A button or link with the address `#contact` then leads to it. An ID is used once on a page.
+
+## Dynamic content, conditions and icons
+
+- A field bound with `…set_dynamic_content` shows the present value of the post. Do not write a text over it: remove the binding first, with an empty `source`. Everybody who sees the page sees a bound custom field.
+- `…set_display_conditions` replaces the whole list of an element. A condition hides an element but protects nothing, and page caches can show the wrong version. Tell the person both.
+- Take icon values from `…find_icons`, then set them with `…style_elements` and `icons`. A blurb also needs `use_icon` on, a button `custom_button`.
 
 ## Theme Builder
 
@@ -143,7 +163,8 @@ If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use th
 | What changed | How to undo it |
 |---|---|
 | A page, or the content of a Library item or template layout | `wp_list_revisions`, then `wp_restore_revision` |
-| Colors, presets, templates, site settings; name, categories or Trash of a Library item | `…undo_site_change` with the `change_id` of the reply, or from `…list_site_changes`, up to 30 days later |
+| The custom CSS of a page | `…update_page_css` with the `previous_css` of the reply |
+| Colors, presets, templates, site settings; name, categories, `global` or Trash of a Library item | `…undo_site_change` with the `change_id` of the reply, or from `…list_site_changes`, up to 30 days later |
 
 `wp_history_apply` does not undo the second row. Before you undo something you did not just do yourself, say what comes back and wait for an answer.
 

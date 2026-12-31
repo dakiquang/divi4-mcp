@@ -11,11 +11,26 @@ return static function (): void {
 	$modules = Divi4_MCP\Bridge::modules();
 	$presets = 0;
 	$ids     = 0;
-	foreach ( glob( dirname( __DIR__ ) . '/skills/*/SKILL.md' ) as $file ) {
-		$skill = basename( dirname( $file ) );
-		$text  = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
-		T::ok( 1 === preg_match( '/\A---\nname: ' . preg_quote( $skill, '/' ) . '\ndescription: .{40,1000}\n---\n/', $text ), "$skill has the name of its folder and a description" );
-		preg_match_all( '/\bet_pb_[a-z_]+\b/', $text, $named );
+	$others  = 0;
+	$files   = array_merge( glob( dirname( __DIR__ ) . '/skills/*/SKILL.md' ), glob( dirname( __DIR__ ) . '/skills/*/references/*.md' ) );
+	foreach ( $files as $file ) {
+		$text = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
+		if ( 'SKILL.md' === basename( $file ) ) {
+			$skill = basename( dirname( $file ) );
+			T::ok( 1 === preg_match( '/\A---\nname: ' . preg_quote( $skill, '/' ) . '\ndescription: .{40,1000}\n---\n/', $text ), "$skill has the name of its folder and a description" );
+		} else {
+			$skill = basename( dirname( $file, 2 ) ) . '/' . basename( $file, '.md' );
+		}
+		preg_match_all( '/\]\(([a-z\/-]+\.md)\)/', $text, $links );
+		foreach ( array_unique( $links[1] ) as $link ) {
+			T::ok( is_file( dirname( $file ) . '/' . $link ), "$skill: the file $link exists" );
+		}
+		// Tools are written with three dots for the prefix of this plugin.
+		preg_match_all( '/`…([a-z_]+)`/', $text, $tools );
+		foreach ( array_unique( $tools[1] ) as $tool ) {
+			T::ok( null !== wp_get_ability( 'divi4-mcp/' . str_replace( '_', '-', $tool ) ), "$skill: the tool $tool exists" );
+		}
+		preg_match_all( '/\bet_pb_[a-z_]*[a-z]\b/', $text, $named );
 		foreach ( array_unique( $named[0] ) as $module ) {
 			T::ok( isset( $modules[ $module ] ) || 'et_pb_section_fullwidth' === $module, "$skill: $module exists" );
 		}
@@ -45,9 +60,24 @@ return static function (): void {
 				$request['version'] = T::version( $post );
 				T::same( true, T::run( 'style-elements', $request )['saved'] ?? null, "$skill: the elements are changed" );
 				++$ids;
+			} elseif ( isset( $request['conditions'] ) ) {
+				$request['post_id'] = T::post( str_repeat( '[et_pb_section fb_built="1" _builder_version="4.27.9"][/et_pb_section]', 2 ) );
+				$request['version'] = T::version( $request['post_id'] );
+				T::same( true, T::run( 'set-display-conditions', $request )['saved'] ?? null, "$skill: the conditions are accepted" );
+				++$others;
+			} elseif ( isset( $request['use_on'] ) ) {
+				$reply = T::run( 'create-template', $request + array( 'dry_run' => true ) );
+				T::ok( is_array( $reply ) && $request['use_on'] === $reply['template']['use_on'], "$skill: the template is accepted", $reply );
+				++$others;
+			} elseif ( isset( $request['fields'] ) ) {
+				$request['post_id'] = T::post( str_replace( ' v', ' _builder_version="4.27.9"', '[et_pb_section fb_built="1" v][et_pb_row v][et_pb_column type="4_4" v][et_pb_heading v][/et_pb_heading][et_pb_text v][/et_pb_text][et_pb_image v][/et_pb_image][/et_pb_column][/et_pb_row][/et_pb_section]' ) );
+				$request['version'] = T::version( $request['post_id'] );
+				$reply              = T::run( 'set-dynamic-content', $request );
+				T::ok( is_array( $reply ) && count( $request['fields'] ) === count( $reply['changes'] ), "$skill: the fields are bound", $reply );
+				++$others;
 			}
 		}
 	}
-	T::same( array( 1, 1 ), array( $presets, $ids ), 'the examples were found' );
+	T::same( array( 1, 1, 3 ), array( $presets, $ids, $others ), 'the examples were found' );
 	remove_filter( 'wp_check_post_lock_window', $window );
 };

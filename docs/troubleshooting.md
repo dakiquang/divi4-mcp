@@ -10,7 +10,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 |---|---|
 | "AI clients can't connect. The site isn't on HTTPS." | Browser sign-in needs HTTPS. On a local site, use an [API token](connecting-clients.md#local-site-without-https-api-token) |
 | 401 | The token is wrong, expired, revoked or from another site. Check that `WP_MCP_TOKEN` is set in this terminal |
-| Browser sign-in does not start or finish | Some servers block every address that starts with `/.well-known/`, where clients look for the sign-in details. Open `https://example.com/.well-known/oauth-authorization-server` on your site: a 403 page from the server means that it is blocked. Ask your host to allow it, or use an API token |
+| Browser sign-in does not start or finish | Some servers block every address that starts with `/.well-known/`, where clients look for the sign-in details. Open `https://example.com/.well-known/oauth-authorization-server` on your site: a 403 page from the server means that it is blocked. Easy MCP AI then points clients to copies of these details below `/wp-json/`. Its diagnostics say that ChatGPT and Claude connect that way, and that a client that looks only at the root of the domain can fail; we have not tried it. If it does not work, ask your host to allow the address, or use an API token |
 | "The tool policy could not be saved. Nothing was changed; try again." | Easy MCP AI has not finished its setup, for example right after activation with WP-CLI. Open `/wp-json/easy-mcp-ai/v1/mcp` on that site once, then save again |
 | Notice that Divi 4 or Easy MCP AI is missing | Activate it on this site. On a multisite, each site needs its own activation |
 
@@ -40,6 +40,8 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | "Template … is already used on …" | Divi allows one template for each place. Change the conditions of the other template first |
 | "Template … is turned on. Turn it off first …" | Only a template that is turned off goes to the Trash. Turn it off, look at its pages, then try again |
 | "This is the default template of the whole site …" | The tools do not change it. Use the Theme Builder |
+| "… is locked in Divi …" | The element is locked, and this account has no right to **Lock Item** in the Divi Role Editor. Unlock it in the builder, or let an account with that right make the change |
+| "Element …: it has no _builder_version …" | The layout is older than Divi 3.0.48 or was written by hand. Open and save the page in the Divi Builder once |
 | "Divi has no font …" | Use the exact name from Divi's font list. The message suggests similar names. Add a font that Divi does not have with `add-font`, or upload it in the Divi Builder |
 | "Change … is no longer in place …" | The same color, preset, template or setting was changed again later. Undo the later change first |
 | "… is still named in …" | Something uses this color or preset, perhaps in the Trash. Change it there first |
@@ -57,6 +59,9 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | Symptom | Cause and solution |
 |---|---|
 | The old page still shows | A cache plugin or CDN keeps it. Clear the cache, and check in a private window |
+| A preset has no effect on an element | The element has settings of its own, which win. Remove them with [`change-attributes`](reference.md#divi4-mcpchange-attributes) |
+| An element with a display condition shows to the wrong visitors | A page cache or CDN keeps the page made for somebody else. Leave the page out of the cache |
+| Images of an imported layout disappear later | They still load from the first site. Upload them and change the addresses |
 | An edit of a page disappeared after a copy went live | The page was edited while the copy waited. Restore the edit from the revisions of the page |
 | A change of a color or preset disappeared | A builder that was left open saved its own copy. Close or reload all builders, then make the change again |
 | A preset setting has no effect | The element may have its own value for that setting, which wins. Divi also leaves out a value that equals its default |

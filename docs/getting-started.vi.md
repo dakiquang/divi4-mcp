@@ -46,21 +46,26 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 1. Tải [`divi4-mcp.zip`](https://github.com/dakiquang/divi4-mcp/releases/latest) ở bản phát hành mới nhất. Đừng dùng file "Source code": WordPress coi mỗi phiên bản của file đó là một plugin khác.
 2. Vào **Plugins → Add New Plugin → Upload Plugin**, chọn file ZIP, bấm **Install Now** rồi **Activate**. Nếu thiếu Divi 4 hoặc Easy MCP AI, trang quản trị hiện thông báo.
 3. Mở **Easy MCP AI → Tools**, tìm các ability của `divi4-mcp` trong nhóm **Plugin / Theme abilities**.
-4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, bảy công cụ chỉ đọc đang bật, các công cụ ghi đang tắt.
+4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, mười công cụ chỉ đọc đang bật, các công cụ ghi đang tắt.
 
 | Việc | Bật |
 |---|---|
 | Dựng và mở rộng trang | `create-page`, `add-section`, `add-row` |
 | Thay chữ và ảnh trên cả trang | `replace-in-layout` |
+| Đổi hoặc gỡ thiết lập, khóa phần tử | `change-attributes`, `lock-elements` |
+| Nội dung động, điều kiện hiển thị | `set-dynamic-content`, `set-display-conditions` |
 | Dùng lại thiết kế | **`apply-library-item`**, `create-library-item` |
 | Đổi tên, xếp loại, bỏ mẫu Library | **`update-library-item`** |
-| Màu và preset | **`update-global-colors`**, **`update-presets`**, `style-elements` |
+| Biến phần tử thành global hoặc tách riêng | **`change-global-element`** |
+| Nhập layout từ site khác | **`import-layout`** |
+| Màu và preset | **`update-global-colors`**, **`update-presets`**, **`promote-styles`**, `style-elements` |
 | Header, footer và template | `create-template`, **`update-template`** |
-| Font, logo, link mạng xã hội của site | **`update-site-design`**, `clear-css-cache` |
+| Font, logo, link mạng xã hội của site | **`update-site-design`**, **`add-font`**, `clear-css-cache` |
+| CSS riêng của một trang | **`update-page-css`** |
 | Hoàn tác thay đổi về màu, preset, template, cài đặt site và mẫu Library | **`undo-site-change`** |
 | Gỡ màu và preset không dùng | **`remove-unused-styles`** |
 
-Các công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt năm dòng cuối.
+Các công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì bốn dòng đầu là đủ.
 
 Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác trên trang, cần `wp_list_revisions` và `wp_restore_revision`. Muốn sửa trang đang công khai qua bản sao, cần `wp_duplicate_post`, `wp_create_preview_link` và `wp_republish_post` (công cụ cuối nằm ở nhóm **Destructive**).
 
@@ -138,6 +143,7 @@ mkdir -p ~/.agents/skills && cp -R divi4-mcp/skills/divi4* ~/.agents/skills/
 | Skill | Dùng khi |
 |---|---|
 | `divi4` | Mọi việc với Divi 4 |
+| `divi4-workflows` | Việc lớn, nhiều bước: làm lại giao diện, form liên hệ, template bài viết, sửa cho điện thoại, chuyển layout sang site khác |
 | `divi4-ui-styling` | Tạo giao diện nhất quán bằng màu global và preset |
 | `divi4-ui-ux-pro-max` | Chưa có phong cách: chọn màu, font, bố cục, hoặc rà soát một trang. Phần tìm kiếm cần Python 3 trên máy chạy AI |
 
@@ -162,6 +168,14 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 - "Tạo màu global cho màu xanh #1f7a4d và dùng cho mọi nút ở trang 42."
 - "Màu xanh #1f7a4d đang dùng ở những trang nào?"
 - "Tạo preset 'Button / main' màu xanh này, chữ trắng, bo góc. Không đặt làm mặc định."
+- "Các nút giống nhau ở trang 42 chưa có preset: tạo preset từ nút đầu rồi gắn cho tất cả." Trang trông như cũ, nhưng từ đó chỉ cần sửa một preset.
+- "Biến phần liên hệ của trang 42 thành global rồi thêm vào trang 57."
+- "Xuất trang 42 ở site này rồi nhập sang site kia, cho xem trước." Layout vào Library của site kia. Ảnh không được chép theo.
+
+**Nội dung động và điều kiện hiển thị**
+
+- "Tạo template bài viết: tiêu đề, ngày, ảnh đại diện rồi tới nội dung. Để tắt." Custom field đã gắn vào trang thì ai xem trang cũng thấy.
+- "Chỉ hiện section thứ hai của trang 42 đến hết 15/03/2027." Điều kiện chỉ ẩn phần tử, **không bảo vệ nội dung**. Nếu site có cache trang hoặc CDN, hãy loại trang này khỏi cache.
 
 **Font và cài đặt của site**
 
@@ -200,6 +214,7 @@ Lưu xong, mở trang để kiểm trên máy tính và điện thoại. Công c
 | Thay đổi | Cách làm |
 |---|---|
 | Trang, mẫu Library hoặc layout | Nhờ AI "hoàn tác lần sửa cuối ở trang 42", hoặc dùng **Easy MCP AI → Change history** |
+| CSS riêng của trang | Nhờ AI trả lại CSS cũ ngay trong cuộc trò chuyện đó. Không có revision |
 | Màu global, preset, template, cài đặt site; tên và danh mục của mẫu Library | Nhờ AI "hoàn tác lần đổi màu cuối", hoặc hỏi "tuần này đã đổi những preset nào?" |
 
 Dòng cuối dùng `list-site-changes` và `undo-site-change`. Hai công cụ này giữ 50 thay đổi gần nhất trong 30 ngày, và chỉ gồm thay đổi do plugin này thực hiện. Thay đổi làm trong Divi thì dùng lịch sử của Divi. Change history của Easy MCP AI có ghi các thay đổi này nhưng không khôi phục được.

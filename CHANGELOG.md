@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+Twelve new tools. Those that write start switched off, so turn on what you need under **Easy MCP AI → Tools**.
+
+- New: `list-dynamic-content` and `set-dynamic-content` fill fields from the post, such as its title, featured image or a custom field.
+- New: `set-display-conditions` shows an element only to some visitors, on some pages or for some time.
+- New: `find-icons` finds icons of Divi and Font Awesome. `style-elements` sets them.
+- New: `change-attributes` removes settings from elements, or changes one value everywhere on a page. `lock-elements` locks and unlocks elements.
+- New: `promote-styles` turns the look of an element into a preset and gives it to others, without changing how the page looks. `inspect-styles` with `repeated` finds elements that look the same.
+- New: `update-page-css` changes the custom CSS of a page. `add-font` adds a TTF or OTF font.
+- New: `change-global-element` makes an element global, or gives a page its own copy. `update-library-item` makes a Library item global or local.
+- New: `export-layout` and `import-layout` move a layout to another site with its presets and global colors. The files fit Divi's own Import & Export both ways.
+- New skill `divi4-workflows` with the steps of larger jobs. The skills `divi4` and `divi4-ui-styling` cover the new tools. Copy the skills again after the update.
+- Fixed: `update-presets` did not know the settings for corners, borders, shadows and transforms and refused them, except on buttons.
+- Documentation: how to give an AI the rules of one site.
+
 ## 0.3.1 (31 December 2026)
 
 Fixes for 0.3.0. Stored changes and tool choices stay.

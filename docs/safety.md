@@ -15,7 +15,12 @@ A tool runs only when all three allow it:
 | Ability | WordPress permission |
 |---|---|
 | `create-page` | Create posts of that type |
-| `add-section`, `add-row`, `replace-in-layout`, `apply-library-item`, `style-elements` | Edit the page |
+| `add-section`, `add-row`, `replace-in-layout`, `change-attributes`, `lock-elements`, `apply-library-item`, `style-elements`, `list-dynamic-content`, `set-dynamic-content`, `set-display-conditions`, `update-page-css`, `export-layout` | Edit the page |
+| `promote-styles` | Edit the page, and `switch_themes` for a new preset |
+| `change-global-element` | Edit the page, and create Library items for `make_global` |
+| `import-layout` | Create Library items, and `switch_themes` when the layout brings new colors or presets |
+| `find-icons` | `edit_posts` |
+| `add-font` | `upload_files` |
 | `create-library-item` | Edit the page, create Library items |
 | `update-library-item` | Edit the Library item, and delete it for the Trash |
 | `list-library-items`, `list-global-colors`, `list-presets`, `inspect-styles` | `edit_posts`. `inspect-styles` names only posts this account may edit and counts the others |
@@ -35,7 +40,7 @@ With WordPress's standard roles, editors can work on pages and the Library but c
 - **Version check.** A write needs the `version` of the last read. It is refused when something changed since, so it does not overwrite a change the AI has not seen.
 - **All or nothing.** A refused call changes no layout.
 - **Nothing else is touched.** Shortcodes outside the change stay the same, byte for byte. WordPress itself may rewrite characters such as `&` for an account without `unfiltered_html`; the reply then warns that the stored layout differs.
-- **A way back.** Edits of pages can be undone from revisions. Changes of colors, presets, templates, site settings and the names and categories of Library items are remembered for 30 days, and nothing is changed when the present values cannot be saved first. See [Undo](usage.md#undo).
+- **A way back.** Edits of pages can be undone from revisions. Changes of colors, presets, templates, site settings and the names and categories of Library items are remembered for 30 days, and nothing is changed when the present values cannot be saved first. Two things have no such memory: the custom CSS of a page, which the reply returns as it was, and a font, which you remove in the Divi Builder. See [Undo](usage.md#undo).
 
 New pages are saved as drafts and new templates are turned off.
 
@@ -67,6 +72,9 @@ It does not notice:
 - **A page that is edited while its copy waits.** `wp_republish_post` puts the copy in its place and does not warn about the newer edit. A revision keeps it.
 - **Changes that reach many pages.** A global color, a preset, a global Library item or a template changes every page that uses it. For colors and presets, [`inspect-styles`](reference.md#divi4-mcpinspect-styles) lists them.
 - **Caches.** The plugin clears Divi's own cache only, and WordPress tells other plugins as for any saved page. A cache plugin or CDN may keep showing the old page.
+- **Display conditions.** They hide an element, but its text stays on the site and can be found, for example by search. A page cache or CDN may show the version made for somebody else.
+- **Dynamic content.** Everybody who sees a page sees the custom fields bound on it. Fields whose names start with `_` are refused.
+- **Imported layouts.** They can hold code, and images that load from the other site. The reply warns of both. Import only files you trust.
 - **What the AI reads.** Text on a page, such as a comment or a form entry, can contain instructions meant for the AI. Turn on only the tools a job needs, and check changes before you publish.
 - **Other tools.** Easy MCP AI has many tools beyond Divi. See [Limit its tools](installation.md#limit-its-tools).
 

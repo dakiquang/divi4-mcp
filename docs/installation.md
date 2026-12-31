@@ -54,22 +54,27 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 ## Turn the tools on
 
 1. Open **Easy MCP AI → Tools** and find the abilities of `divi4-mcp` under **Plugin / Theme abilities**.
-2. Check what is on. In the order above, the seven that only read are on and the ones that write are off.
+2. Check what is on. In the order above, the ten that only read are on and the ones that write are off.
 3. Turn on what the job needs and click **Save changes**.
 
 | Job | Turn on |
 |---|---|
 | Build and extend pages | `create-page`, `add-section`, `add-row` |
 | Replace text and images | `replace-in-layout` |
+| Change or remove settings, lock elements | `change-attributes`, `lock-elements` |
+| Dynamic content, display conditions | `set-dynamic-content`, `set-display-conditions` |
 | Reuse designs | **`apply-library-item`**, `create-library-item` |
 | Rename, sort and throw away Library items | **`update-library-item`** |
-| Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
+| Make elements global or local | **`change-global-element`** |
+| Bring a layout from another site | **`import-layout`** |
+| Colors and presets | **`update-global-colors`**, **`update-presets`**, **`promote-styles`**, `style-elements` |
 | Headers, footers and templates | `create-template`, **`update-template`** |
-| Fonts, logo and social links of the site | **`update-site-design`**, `clear-css-cache` |
+| Fonts, logo and social links of the site | **`update-site-design`**, **`add-font`**, `clear-css-cache` |
+| Custom CSS of a page | **`update-page-css`** |
 | Undo changes of colors, presets, templates, settings and Library items | **`undo-site-change`** |
 | Remove unused colors and presets | **`remove-unused-styles`** |
 
-Those in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last five rows off for an AI that only writes content.
+Those in bold count as **Destructive**, because they can replace a page or change many pages at once. For an AI that only writes content, the first four rows are enough.
 
 Editing modules also needs `wp_get_page_layout`, `wp_list_layout_elements` and `wp_update_page_layout` of Easy MCP AI. Undo on pages needs `wp_list_revisions` and `wp_restore_revision`.
 

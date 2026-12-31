@@ -88,11 +88,13 @@ It extends Easy MCP AI from the outside and is not a fork, so Easy MCP AI keeps 
 
 | Area | Abilities |
 |---|---|
-| Pages | [`create-page`](docs/reference.md#divi4-mcpcreate-page), [`add-section`](docs/reference.md#divi4-mcpadd-section), [`add-row`](docs/reference.md#divi4-mcpadd-row), [`replace-in-layout`](docs/reference.md#divi4-mcpreplace-in-layout) |
-| Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item), [`update-library-item`](docs/reference.md#divi4-mcpupdate-library-item) |
-| Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`inspect-styles`](docs/reference.md#divi4-mcpinspect-styles), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
+| Pages | [`create-page`](docs/reference.md#divi4-mcpcreate-page), [`add-section`](docs/reference.md#divi4-mcpadd-section), [`add-row`](docs/reference.md#divi4-mcpadd-row), [`replace-in-layout`](docs/reference.md#divi4-mcpreplace-in-layout), [`change-attributes`](docs/reference.md#divi4-mcpchange-attributes), [`lock-elements`](docs/reference.md#divi4-mcplock-elements), [`update-page-css`](docs/reference.md#divi4-mcpupdate-page-css) |
+| Dynamic content and conditions | [`list-dynamic-content`](docs/reference.md#divi4-mcplist-dynamic-content), [`set-dynamic-content`](docs/reference.md#divi4-mcpset-dynamic-content), [`set-display-conditions`](docs/reference.md#divi4-mcpset-display-conditions), [`find-icons`](docs/reference.md#divi4-mcpfind-icons) |
+| Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item), [`update-library-item`](docs/reference.md#divi4-mcpupdate-library-item), [`change-global-element`](docs/reference.md#divi4-mcpchange-global-element) |
+| Between sites | [`export-layout`](docs/reference.md#divi4-mcpexport-layout), [`import-layout`](docs/reference.md#divi4-mcpimport-layout) |
+| Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`inspect-styles`](docs/reference.md#divi4-mcpinspect-styles), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements), [`promote-styles`](docs/reference.md#divi4-mcppromote-styles) |
 | Theme Builder | [`list-template-conditions`](docs/reference.md#divi4-mcplist-template-conditions), [`create-template`](docs/reference.md#divi4-mcpcreate-template), [`update-template`](docs/reference.md#divi4-mcpupdate-template) |
-| Site design | [`get-site-design`](docs/reference.md#divi4-mcpget-site-design), [`update-site-design`](docs/reference.md#divi4-mcpupdate-site-design), [`clear-css-cache`](docs/reference.md#divi4-mcpclear-css-cache) |
+| Site design | [`get-site-design`](docs/reference.md#divi4-mcpget-site-design), [`update-site-design`](docs/reference.md#divi4-mcpupdate-site-design), [`add-font`](docs/reference.md#divi4-mcpadd-font), [`clear-css-cache`](docs/reference.md#divi4-mcpclear-css-cache) |
 | Undo and clean up | [`list-site-changes`](docs/reference.md#divi4-mcplist-site-changes), [`undo-site-change`](docs/reference.md#divi4-mcpundo-site-change), [`remove-unused-styles`](docs/reference.md#divi4-mcpremove-unused-styles) |
 
 ## Skills
@@ -101,7 +103,8 @@ A skill is a folder with instructions that the AI client reads when a task calls
 
 | Skill | What it teaches | Example |
 |---|---|---|
-| [`divi4`](skills/divi4/SKILL.md) | The tools, their order and their rules. The other two build on it, so always install it | "Add a section with two columns below the second section of page 42." |
+| [`divi4`](skills/divi4/SKILL.md) | The tools, their order and their rules. The others build on it, so always install it | "Add a section with two columns below the second section of page 42." |
+| [`divi4-workflows`](skills/divi4-workflows/SKILL.md) | The steps of larger jobs: a redesign, a contact form, a blog or product template, a page for phones, a layout on another site, checking a page | "Use divi4-workflows to make a template for our blog posts. Leave it off." |
 | [`divi4-ui-styling`](skills/divi4-ui-styling/SKILL.md) | A consistent style from global colors and presets, also from a design described in Tailwind or shadcn/ui terms | "Use divi4-ui-styling to make presets for headings, text and buttons from the colors of this site." |
 | [`divi4-ui-ux-pro-max`](skills/divi4-ui-ux-pro-max/SKILL.md) | Choosing colors, fonts and page structure from a searchable library, and reviewing a page | "Use divi4-ui-ux-pro-max to suggest colors and fonts for a small law firm. Do not change the site yet." |
 

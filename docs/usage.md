@@ -9,11 +9,17 @@ Ask in plain language. Name the page and the exact change. The sections below sh
 - [Change a published page through a copy](#change-a-published-page-through-a-copy)
 - [Build a new page](#build-a-new-page)
 - [Replace text and images](#replace-text-and-images)
+- [Change or remove a setting everywhere on a page](#change-or-remove-a-setting-everywhere-on-a-page)
 - [Reuse designs from the Divi Library](#reuse-designs-from-the-divi-library)
+- [Move a layout to another site](#move-a-layout-to-another-site)
 - [Colors and presets](#colors-and-presets)
+- [Icons](#icons)
 - [Links within a page](#links-within-a-page)
+- [Dynamic content](#dynamic-content)
+- [Show something only to some visitors](#show-something-only-to-some-visitors)
 - [Headers, footers and templates](#headers-footers-and-templates)
 - [Fonts, logo and other settings of the site](#fonts-logo-and-other-settings-of-the-site)
+- [Custom CSS of a page](#custom-css-of-a-page)
 - [Undo](#undo)
 - [Remove unused colors and presets](#remove-unused-colors-and-presets)
 
@@ -93,6 +99,18 @@ One call changes one page, Library item or template layout. The reply lists each
 
 Tool: [`replace-in-layout`](reference.md#divi4-mcpreplace-in-layout). To find the pages that hold a text, the client can use `wp_find_in_site`.
 
+## Change or remove a setting everywhere on a page
+
+- "On page 42, change the heading color #1a2b3c to our global green wherever it is set."
+- "Remove the background images of all buttons on page 42, so they follow their preset."
+- "Lock the header section of page 42."
+
+A setting on an element wins over its preset. Removing it lets the element follow the preset again. The reply lists each change with the value before, and what it left alone.
+
+A lock guards against mistakes in the Divi Builder. It does not keep out accounts that may unlock elements.
+
+Tools: [`change-attributes`](reference.md#divi4-mcpchange-attributes), [`lock-elements`](reference.md#divi4-mcplock-elements).
+
 ## Reuse designs from the Divi Library
 
 - "List the sections in the Divi Library."
@@ -101,12 +119,26 @@ Tool: [`replace-in-layout`](reference.md#divi4-mcpreplace-in-layout). To find th
 - "Put all pricing sections of the Library into the category 'Pricing'."
 - "Rename the Library item 'Price table' to 'Price table 2027'."
 - "Move the Library item 'Old banner' to the Trash."
+- "Make the contact section of page 42 global, and add it to pages 57 and 58."
+- "Give page 57 its own copy of the contact section."
 
 A normal item is copied into the page and is independent from then on. A **global** item stays linked: a later change of the item shows on every page that uses it. `mode: "replace"` puts the item in place of everything on the page.
 
 A global item that is still in use does not go to the Trash. The message says where it is used.
 
-Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item), [`update-library-item`](reference.md#divi4-mcpupdate-library-item).
+Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item), [`update-library-item`](reference.md#divi4-mcpupdate-library-item), [`change-global-element`](reference.md#divi4-mcpchange-global-element).
+
+## Move a layout to another site
+
+- "Export page 42 of the first site and import it on the second one. Show me first what it would add there."
+
+The client needs a connection to both sites. The layout arrives as a Library item, and no page changes. Colors and presets that the second site has with other values get new IDs, so nothing changes there.
+
+- **Images are not copied.** They keep loading from the first site until you upload them and change the addresses.
+- **Fonts, menus and settings of the site** are not part of a layout.
+- For a very large page, use Import & Export in the Divi Builder. The files fit both ways.
+
+Tools: [`export-layout`](reference.md#divi4-mcpexport-layout), [`import-layout`](reference.md#divi4-mcpimport-layout), then [`apply-library-item`](reference.md#divi4-mcpapply-library-item).
 
 ## Colors and presets
 
@@ -117,9 +149,22 @@ Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`creat
 
 Every page that uses a color or preset changes with it. A preset that becomes the **default** changes all elements of that module that have no preset of their own, on the whole site. Ask first where it is used: [`inspect-styles`](reference.md#divi4-mcpinspect-styles) lists the pages, Library items and templates, with the number of elements in each.
 
+### Turn a look that repeats into a preset
+
+- "Which buttons on page 42 look the same without a preset?"
+- "Make a preset 'Main button' from the first one and give it to all of them."
+
+The page looks the same afterwards, but one preset now changes them all. An element that would look different is left alone and named.
+
 Fonts, spacing, widths and custom CSS are set in presets. The skill [`divi4-ui-styling`](skills.md) has a set to start from.
 
-Tools: [`update-global-colors`](reference.md#divi4-mcpupdate-global-colors), [`update-presets`](reference.md#divi4-mcpupdate-presets), [`style-elements`](reference.md#divi4-mcpstyle-elements).
+Tools: [`update-global-colors`](reference.md#divi4-mcpupdate-global-colors), [`update-presets`](reference.md#divi4-mcpupdate-presets), [`style-elements`](reference.md#divi4-mcpstyle-elements), [`promote-styles`](reference.md#divi4-mcppromote-styles).
+
+## Icons
+
+- "Give the three blurbs on page 42 fitting icons."
+
+Tools: [`find-icons`](reference.md#divi4-mcpfind-icons), then [`style-elements`](reference.md#divi4-mcpstyle-elements).
 
 ## Links within a page
 
@@ -128,6 +173,24 @@ Tools: [`update-global-colors`](reference.md#divi4-mcpupdate-global-colors), [`u
 The client gives the section an ID, such as `contact`, and links the button to `#contact`.
 
 Tool: [`style-elements`](reference.md#divi4-mcpstyle-elements) with `css_id`.
+
+## Dynamic content
+
+- "Make a template for blog posts: title, date, featured image, then the text. Leave it off."
+- "On page 42, show the title of the page in the first heading."
+
+A bound field takes its value from the post each time the page is shown. Custom fields can be bound too. **Every visitor sees the value of a bound field**, so do not bind one that holds something private.
+
+Tools: [`list-dynamic-content`](reference.md#divi4-mcplist-dynamic-content), [`set-dynamic-content`](reference.md#divi4-mcpset-dynamic-content).
+
+## Show something only to some visitors
+
+- "Show the second section of page 42 only until 15 March 2027."
+- "Show this button only to visitors who are not signed in."
+
+A condition hides an element. It is **not a protection**: the text can still be found in other ways, such as search. With a page cache or CDN, leave the page out of the cache, or visitors may see the wrong version.
+
+Tool: [`set-display-conditions`](reference.md#divi4-mcpset-display-conditions).
 
 ## Headers, footers and templates
 
@@ -151,12 +214,21 @@ Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditio
 - "Which fonts and colors does this site use?"
 - "Use Lora for all headings. Show me first what changes."
 - "Page 42 still shows the old design. Clear its CSS."
+- "Add our font from https://example.com/fonts/BrandSans-Regular.ttf and use it for headings."
 
 A change here reaches every page at once, except modules and presets with a font of their own. Close the Theme Options and the Customizer first: they save all their settings, and the plugin does not notice when they are open.
 
 The logo, navigation bar and social links show only where the theme's own header or footer is used. For a header made in the Theme Builder, change the template instead.
 
-Tools: [`get-site-design`](reference.md#divi4-mcpget-site-design), [`update-site-design`](reference.md#divi4-mcpupdate-site-design), [`clear-css-cache`](reference.md#divi4-mcpclear-css-cache).
+Tools: [`get-site-design`](reference.md#divi4-mcpget-site-design), [`update-site-design`](reference.md#divi4-mcpupdate-site-design), [`add-font`](reference.md#divi4-mcpadd-font), [`clear-css-cache`](reference.md#divi4-mcpclear-css-cache).
+
+## Custom CSS of a page
+
+- "Add CSS to page 42 that keeps the lines of the main heading balanced."
+
+Use it for what modules and presets cannot do. WordPress keeps no revisions of this CSS. The reply holds the CSS from before, so ask for it back in the same conversation.
+
+Tool: [`update-page-css`](reference.md#divi4-mcpupdate-page-css).
 
 ## Undo
 
@@ -164,6 +236,7 @@ Tools: [`get-site-design`](reference.md#divi4-mcpget-site-design), [`update-site
 |---|---|
 | Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
 | Page that was replaced by a copy | The same. The title comes back too |
+| Custom CSS of a page | Ask for the CSS from before in the same conversation. There are no revisions |
 | Global color, preset, template, site setting, or name and categories of a Library item | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
 
 Tools for the last row: [`list-site-changes`](reference.md#divi4-mcplist-site-changes) and [`undo-site-change`](reference.md#divi4-mcpundo-site-change). They reach back 30 days, or 50 changes, and cover what tools of this plugin changed. For a change made in Divi itself, use the history in Divi. The change history of Easy MCP AI lists changes of colors, presets and templates too, but cannot put them back. Library items and templates that went to the Trash can also be restored from there, as long as WordPress keeps them.

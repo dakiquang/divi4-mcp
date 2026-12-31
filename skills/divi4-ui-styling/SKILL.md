@@ -13,7 +13,7 @@ A design system in Divi 4 is made of global colors and presets. This skill carri
 | Component variant (`variant="outline"`) | Preset, named `Button / outline` |
 | Default variant | `make_default`, which also changes **every** element of that module without a preset |
 | Utility class (`p-6`, `text-lg`) | A setting in a preset |
-| `rounded-lg`, `border`, `shadow-md` | `custom_css_main_element` in a preset. These tools reach the fields for corners and borders only on buttons |
+| `rounded-lg`, `border`, `shadow-md` | `border_radii`, `border_width_all` with `border_color_all`, and `box_shadow_style` in a preset; on buttons `button_border_radius` and `button_border_width` |
 | `md:`, `lg:` (small screen first) | The plain value is for desktop; `_tablet` applies up to 980 px and `_phone` up to 767 px |
 | `hover:` | The suffix `__hover` with `__hover_enabled` |
 | `dark:` | Does not exist. Make a second preset for text on dark sections |
@@ -27,6 +27,7 @@ A design system in Divi 4 is made of global colors and presets. This skill carri
    One font for all headings or all text of the site belongs in `…update_site_design`, not in every preset. It changes every page, so ask first.
 2. **Colors:** add what is missing with `…update_global_colors`. Four come from the Customizer and can only be changed there: `gcid-primary-color`, `gcid-secondary-color`, `gcid-heading-color`, `gcid-body-color`. On many sites they still hold Divi's original values, so check them before you use them.
 3. **Presets:** create them in one call, with a dry run first. Give every preset a different name; the reply lists the IDs in the order you sent them.
+   On a page that exists, look for repeated looks first: `…inspect_styles` with `repeated: true`, then `…promote_styles`.
 4. **Build** the page as described in `divi4`, then give elements their presets with `…style_elements`. Set single values on an element only for a real exception.
 5. **Look** at the page on desktop and phone.
 
