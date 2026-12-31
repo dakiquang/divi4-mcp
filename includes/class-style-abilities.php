@@ -170,7 +170,7 @@ final class Style_Abilities {
 			'style-elements',
 			array(
 				'label'       => 'Use presets and global colors on a Divi 4 page',
-				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it. Also gives them the ID that a link such as #contact leads to.',
+				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it. Also sets icons, and the ID that a link such as #contact leads to.',
 				'properties'  => array(
 					'post_id'  => array(
 						'type'    => 'integer',
@@ -197,6 +197,11 @@ final class Style_Abilities {
 								'global_colors' => array(
 									'type'                 => 'object',
 									'description'          => 'Color field to global color ID, such as {"background_color": "gcid-primary-color"}.',
+									'additionalProperties' => array( 'type' => 'string' ),
+								),
+								'icons'         => array(
+									'type'                 => 'object',
+									'description'          => 'Icon field to a value from find-icons, such as {"font_icon": "&#x24;||divi||400"}. "" removes the icon. A blurb shows its icon only with use_icon on, a button with custom_button on.',
 									'additionalProperties' => array( 'type' => 'string' ),
 								),
 								'css_id'        => array(
@@ -507,6 +512,7 @@ final class Style_Abilities {
 					$path    = Structure::path( $items, $address );
 					$element = $path[ count( $path ) - 1 ];
 					$set     = array();
+					$icons   = array();
 					if ( isset( $edits[ $element['start'] ] ) ) {
 						throw new Refusal( sprintf( 'Element %s is listed twice.', $address ) );
 					}
@@ -528,6 +534,16 @@ final class Style_Abilities {
 						}
 						$set[ (string) $field ] = (string) $color;
 					}
+					foreach ( (array) ( $wanted['icons'] ?? array() ) as $field => $icon ) {
+						if ( ! in_array( (string) $field, Icons::fields( $element['tag'] ), true ) ) {
+							throw new Refusal( sprintf( 'Element %1$s: "%2$s" is not an icon field of %3$s. Its icon fields: %4$s.', $address, $field, $element['tag'], implode( ', ', Icons::fields( $element['tag'] ) ) ) );
+						}
+						if ( '' !== $icon && ! Icons::is_value( (string) $icon ) ) {
+							throw new Refusal( sprintf( 'Element %1$s: "%2$s" is not an icon. Take a value from find-icons.', $address, $icon ) );
+						}
+						$set[ (string) $field ] = '' === $icon ? null : (string) $icon;
+						$icons[]                = (string) $field;
+					}
 					if ( isset( $wanted['css_id'] ) ) {
 						if ( ! isset( Site_Styles::fields( $element['tag'] )['module_id'] ) ) {
 							throw new Refusal( sprintf( 'Element %1$s: a %2$s cannot have an ID. Give it to the module, column, row or section around it.', $address, $element['tag'] ) );
@@ -536,16 +552,19 @@ final class Style_Abilities {
 						$new_ids[ $address ] = $set['module_id'];
 					}
 					if ( array() === $set ) {
-						throw new Refusal( sprintf( 'Element %s: send preset_id, global_colors or css_id.', $address ) );
+						throw new Refusal( sprintf( 'Element %s: send preset_id, global_colors, icons or css_id.', $address ) );
 					}
-					$refusal = Bridge::restyle_refusal( $path, array_keys( $set ), isset( $wanted['global_colors'] ) );
+					$refusal = Bridge::restyle_refusal( $path, array_diff( array_keys( $set ), $icons ), isset( $wanted['global_colors'] ) );
+					foreach ( $icons as $field ) {
+						$refusal = $refusal ?? Bridge::replace_field_refusal( $element, $field, $field );
+					}
 					if ( null !== $refusal ) {
 						throw new Refusal( sprintf( 'Element %1$s cannot be changed: %2$s', $address, $refusal ) );
 					}
 					if ( isset( $wanted['global_colors'] ) ) {
 						$set['global_colors_info'] = str_replace( array( '"', '[', ']' ), array( '%22', '%91', '%93' ), Site_Styles::colors_info( $set + $element['atts'] ) );
 					}
-					$edits[ $element['start'] ] = self::opening_tag( $content, $element, $address, $set );
+					$edits[ $element['start'] ] = Opening_Tag::edit( $content, $element, $address, $set );
 				}
 				$ids = $new_ids + $ids;
 				foreach ( $new_ids as $address => $id ) {
@@ -573,30 +592,5 @@ final class Style_Abilities {
 			$ids += self::css_ids( $item['children'], $address . '.' );
 		}
 		return $ids;
-	}
-
-	/** The edit that puts attributes into an opening tag and leaves its other bytes alone. */
-	private static function opening_tag( string $content, array $element, string $address, array $set ): array {
-		$end = $element['content_at'] >= 0 ? $element['content_at'] : $element['end'];
-		$old = substr( $content, $element['start'], $end - $element['start'] );
-		$new = $old;
-		foreach ( $set as $name => $value ) {
-			$pattern = '/(\s' . preg_quote( $name, '/' ) . '=")[^"]*(")/';
-			$found   = preg_match_all( $pattern, $new );
-			if ( 1 === $found ) {
-				$new = preg_replace_callback(
-					$pattern,
-					static function ( array $part ) use ( $value ): string {
-						return $part[1] . $value . $part[2];
-					},
-					$new
-				);
-			} elseif ( 0 === $found && preg_match( '/\s*\/?\]$/', $new, $close ) && ! isset( $element['atts'][ $name ] ) ) {
-				$new = substr( $new, 0, -strlen( $close[0] ) ) . sprintf( ' %s="%s"', $name, $value ) . $close[0];
-			} else {
-				throw new Refusal( sprintf( 'Element %1$s writes "%2$s" in a form that cannot be edited here. Open and save the page in the Visual Builder first.', $address, $name ) );
-			}
-		}
-		return array( $element['start'], strlen( $old ), $new );
 	}
 }

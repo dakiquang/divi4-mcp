@@ -33,6 +33,8 @@ Add names to run a part, such as `styles docs`:
 | `library` | Library items |
 | `replace` | Texts and images replaced across a layout |
 | `styles` | Global colors, presets and `style-elements` |
+| `dynamic` | Dynamic content and icons |
+| `conditions` | Display conditions, each type shown and hidden |
 | `style-usage` | Where colors and presets are used |
 | `theme-builder` | Templates, undoing their changes, and open builders |
 | `site-changes` | Undoing changes of colors and presets, and removing unused ones |
@@ -59,6 +61,7 @@ GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 | `includes/class-bridge.php` | The only place that calls Easy MCP AI |
 | `includes/class-layout-writer.php` | Checks and saves layouts |
 | `includes/class-site-styles.php`, `class-site-settings.php`, `class-theme-builder.php`, `class-library.php` | Divi's own storage |
+| `includes/class-dynamic-content.php`, `class-display-conditions.php`, `class-icons.php` | Sources of fields, when elements show, and the icon list |
 | `includes/class-replacement.php`, `class-image-swap.php` | Replacing texts and images |
 | `includes/class-style-usage.php` | Counts where colors and presets are used |
 | `includes/class-site-changes.php`, `class-*-items.php` | Remembered changes, and how each kind is read and put back |

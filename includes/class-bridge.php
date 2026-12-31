@@ -157,13 +157,21 @@ final class Bridge {
 			$refusal = $refusal ?? self::inside_refusal( $parent );
 		}
 		foreach ( $fields as $field ) {
-			// Easy MCP AI leaves the Advanced tab alone, where Divi keeps the ID.
-			$refusal = $refusal ?? ( 'module_id' === $field ? self::style_refusal( $element['tag'], $field ) : self::adapter()->field_refusal( $element, $field ) );
+			// Easy MCP AI leaves the Advanced tab alone, where Divi keeps the ID and the display conditions.
+			$refusal = $refusal ?? ( in_array( $field, array( 'module_id', 'display_conditions' ), true ) ? self::style_refusal( $element['tag'], $field ) : self::adapter()->field_refusal( $element, $field ) );
 		}
 		if ( $colors ) {
 			$refusal = $refusal ?? self::color_refusal();
 		}
 		return $refusal;
+	}
+
+	/** Why this field of the last element of a path may not get, change or lose dynamic content by this account, or null. */
+	public static function bind_refusal( array $path, string $field ): ?string {
+		// Easy MCP AI protects a field that has a binding, which is what is changed here.
+		$last = count( $path ) - 1;
+		unset( $path[ $last ]['atts']['_dynamic_attributes'] );
+		return self::restyle_refusal( $path, array(), false ) ?? Divi_Access::module_refusal( $path[ $last ]['tag'] ) ?? self::style_refusal( $path[ $last ]['tag'], $field );
 	}
 
 	/** Why nothing in the last element of a path may be replaced by this account, or null. */

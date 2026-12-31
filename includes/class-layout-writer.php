@@ -247,8 +247,14 @@ final class Layout_Writer {
 		return $post instanceof \WP_Post ? (string) $post->post_content : '';
 	}
 
+	/** Elements and the text between them. Whether an element without elements holds text is not structure. */
 	private static function tags( array $items ): array {
 		$tags = array();
+		if ( array() === array_filter( $items, static function ( array $item ): bool {
+			return ! Bridge::is_text( $item );
+		} ) ) {
+			return $tags;
+		}
 		foreach ( $items as $item ) {
 			$tags[] = array( $item['tag'], self::tags( $item['children'] ) );
 		}

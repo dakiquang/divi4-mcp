@@ -28,6 +28,10 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/get-site-design`](#divi4-mcpget-site-design) | No | No |
 | [`divi4-mcp/update-site-design`](#divi4-mcpupdate-site-design) | Yes | Yes |
 | [`divi4-mcp/clear-css-cache`](#divi4-mcpclear-css-cache) | Yes | No |
+| [`divi4-mcp/list-dynamic-content`](#divi4-mcplist-dynamic-content) | No | No |
+| [`divi4-mcp/set-dynamic-content`](#divi4-mcpset-dynamic-content) | Yes | No |
+| [`divi4-mcp/set-display-conditions`](#divi4-mcpset-display-conditions) | Yes | No |
+| [`divi4-mcp/find-icons`](#divi4-mcpfind-icons) | No | No |
 | [`divi4-mcp/list-site-changes`](#divi4-mcplist-site-changes) | No | No |
 | [`divi4-mcp/undo-site-change`](#divi4-mcpundo-site-change) | Yes | Yes |
 | [`divi4-mcp/remove-unused-styles`](#divi4-mcpremove-unused-styles) | Yes | Yes |
@@ -390,7 +394,7 @@ Posts this account may not edit are only counted, in `hidden`. Without a color o
 
 ### `divi4-mcp/style-elements`
 
-Gives elements of a page a preset, a global color or an ID for links.
+Gives elements of a page a preset, a global color, an icon or an ID for links.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -406,6 +410,7 @@ Each element has:
 | `address` | Required |
 | `preset_id` | From `list-presets`, or `default` |
 | `global_colors` | Color field to global color ID |
+| `icons` | Icon field, such as `font_icon` or `button_icon`, to a value from [`find-icons`](#divi4-mcpfind-icons). An empty text removes the icon. A blurb shows its icon only with `use_icon` on, a button with `custom_button` on; set those with `wp_update_page_layout` |
 | `css_id` | ID for links, without `#`. Starts with a letter, then letters, digits, `-` and `_`, 64 characters at most. Used once on a page. An empty text removes it |
 
 ```json
@@ -576,6 +581,175 @@ Clearing the whole site also clears the page cache of many cache plugins, so it 
 **Returns** `saved` and `cleared`, which is `page` or `site`.
 
 **Permission:** edit the page, or `edit_theme_options` for the whole site.
+
+## Dynamic content, conditions and icons
+
+### `divi4-mcp/list-dynamic-content`
+
+Lists where a field can take its value from, and which fields of a page do so now.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `address` | string | No | [Address](#addresses) of an element, to list its fields that can be bound |
+
+```json
+{ "post_id": 42, "address": "0.0.0.1" }
+```
+
+**Returns** `version`, and:
+
+- `sources`: each with `source`, `label`, `type` (`text`, `url`, `image` or `any`) and its `settings` with their options
+- `bound`: each bound field with `address`, `module`, `field`, `source` and `settings`
+- `fields`: with `address`, each field of the element and the type it takes
+
+The Divi Role Editor hides custom fields from accounts without **Dynamic Content Custom Fields**. Such an account sees that a field is bound to a custom field, but not to which.
+
+**Permission:** edit the page.
+
+### `divi4-mcp/set-dynamic-content`
+
+Fills fields from the post itself, such as its title, featured image, date or a custom field. Divi puts in the present value each time it shows the page.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `list-dynamic-content`, `wp_get_page_layout` or the previous edit |
+| `fields` | array | Yes | The fields. See below |
+| `dry_run` | boolean | No | Default `false` |
+
+Each field has:
+
+| Key | Description |
+|---|---|
+| `address` | Required |
+| `field` | Required. Such as `title`, `src` or `background_image`. The text of a module is `content` |
+| `source` | Required. From `list-dynamic-content`. An empty text removes the binding and leaves the field empty |
+| `settings` | Settings of the source, such as `before`, `after` or `date_format` |
+
+```json
+{
+  "post_id": 42,
+  "version": "<version>",
+  "fields": [
+    { "address": "0.0.0.0", "field": "title", "source": "post_title" },
+    { "address": "0.0.0.1", "field": "src", "source": "post_featured_image" },
+    { "address": "0.0.0.2", "field": "content", "source": "post_date", "settings": { "before": "Updated on " } }
+  ]
+}
+```
+
+**Returns** `saved`, `version`, `restore_revision_id` and `changes`: each field with `address`, `module`, `field`, `source` and the `previous` value or binding.
+
+A bound custom field shows its value to every visitor of the page. Fields that WordPress keeps hidden, whose names start with `_`, are refused.
+
+**Permission:** edit the page. HTML in `before` and `after`, and `enable_html`, need the right to post unfiltered HTML.
+
+### `divi4-mcp/set-display-conditions`
+
+Decides when an element is shown.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `address` | string | Yes | [Address](#addresses) of the element |
+| `match` | string | No | `any` or `all` of the conditions must be true. Left out, it stays as it is; a new list has `any` |
+| `conditions` | array | No | The whole new list. See below. `[]` removes all |
+| `dry_run` | boolean | No | Default `false`. Without `conditions` it returns the present ones |
+
+Each condition has:
+
+| Key | Description |
+|---|---|
+| `id` | ID of a present condition. Alone it keeps that condition as it is; with `type` it replaces its settings |
+| `type` | Required for a new condition. See the next table |
+| `rule` | Required, except for `numberOfViews` |
+| `values` | List of names or IDs |
+| `user_ids` | Single users, for `userRole` |
+| `name` | Name of the custom field, cookie or URL parameter |
+| `value` | What it is compared with |
+| `date` | Such as `2027-01-31`, in the time zone of the site |
+| `time` | For `isAfter` and `isBefore`. Default `00:00` |
+| `from_time` | With `until_time`: only during these hours |
+| `until_time` | Such as `17:30` |
+| `repeat` | `monthly` or `annually`, for `isOnSpecificDate` |
+| `repeat_until` | Last date of the repetition |
+| `repeat_times` | Or how often it repeats, 1 to 10 |
+| `views` | For `numberOfViews`: how often a visitor sees the element |
+| `again_after` | For `numberOfViews`: start again after so many `again_unit` |
+| `again_unit` | `days`, `hours` or `minutes` |
+| `label` | Shown in the builder |
+| `enabled` | `false` keeps the condition without using it |
+
+The types and what they use:
+
+| Type | Rules | Uses |
+|---|---|---|
+| `loggedInStatus` | `loggedIn`, `loggedOut` | |
+| `userRole` | `is`, `isNot` | Roles in `values`, `user_ids` |
+| `dateTime` | `isAfter`, `isBefore` | `date`, `time` |
+| | `isOnSpecificDate`, `isNotOnSpecificDate` | `date`, `from_time`, `until_time`; the first also `repeat` |
+| | `isOnSpecificDays` | Days such as `monday` in `values`, `from_time`, `until_time` |
+| | `isFirstDayOfMonth`, `isLastDayOfMonth` | `from_time`, `until_time` |
+| `postType` | `is`, `isNot` | Post types in `values` |
+| `page`, `post` or another post type | `is`, `isNot` | IDs in `values` |
+| `author` | `is`, `isNot` | User IDs in `values` |
+| `categories`, `tags` | `is`, `isNot` | Term IDs in `values`, or `all_category`, `all_post_tag`. For a post that has them |
+| `categoryPage`, `tagPage` | `is`, `isNot` | The same, for the archive page |
+| `dateArchive` | `isAfter`, `isBefore` | `date` |
+| `searchResults` | `specificSearchQueries`, `excludedSearchQueries` | Search texts in `values` |
+| `customField` | `is`, `isNot`, `contains`, `doesNotContain`, `isAnyValue`, `hasNoValue`, `isGreaterThan`, `isLessThan` | `name`, `value`. A post without the field never shows the element |
+| `pageVisit`, `postVisit` | `hasVisitedSpecificPage`, `hasNotVisitedSpecificPage` | IDs in `values` |
+| `numberOfViews` | | `views`, `again_after`, `again_unit` |
+| `urlParameter` | `equals`, `doesNotEqual`, `contains`, `doesNotContain`, `exist`, `doesNotExist` | `name`, `value`. Without `name` every parameter counts |
+| `cookie` | `cookieExists`, `cookieDoesNotExist`, `cookieValueEquals`, `cookieValueDoesNotEqual` | `name`, `value` |
+| `browser`, `operatingSystem` | `is`, `isNot` | Names in `values`, such as `safari` or `iphone` |
+| `productPurchase` | `hasBoughtProduct`, `hasNotBoughtProduct`, `hasBoughtSpecificProduct`, `hasNotBoughtSpecificProduct` | Product IDs in `values` for the last two. Needs WooCommerce, as do the next two |
+| `cartContents` | `hasProducts`, `isEmpty`, `hasSpecificProduct`, `doesNotHaveSpecificProduct` | Product IDs in `values` for the last two |
+| `productStock` | `isInStock`, `isOutOfStock` | Product IDs in `values` |
+
+```json
+{
+  "post_id": 42,
+  "version": "<version>",
+  "address": "3",
+  "match": "all",
+  "conditions": [
+    { "type": "loggedInStatus", "rule": "loggedOut" },
+    { "type": "dateTime", "rule": "isBefore", "date": "2027-03-01" }
+  ],
+  "dry_run": true
+}
+```
+
+**Returns** `saved`, `version`, `restore_revision_id`, `match`, `conditions` and `previous`, the list from before. A condition of an add-on or an old Divi version is returned with `divi_settings`; it can be kept or left out, not changed.
+
+**Not a protection.** A condition hides an element from the page. It does not keep its content secret, for example from search or the REST API.
+
+**Page caches.** Conditions about the visitor or the time do not work on a page that a cache plugin, the host or a CDN stores. Leave such a page out of the cache. The reply reminds of it.
+
+With `match` `any`, Divi uses only one condition of most types, so two of the same type are refused.
+
+**Permission:** edit the page, and **Advanced Settings** in the Divi Role Editor. `customField` also needs **Dynamic Content Custom Fields**.
+
+### `divi4-mcp/find-icons`
+
+Finds icons of Divi and Font Awesome. Put the `value` into an icon field with [`style-elements`](#divi4-mcpstyle-elements).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `search` | string | Yes | English words, such as `phone` or `arrow right`. Every word must match |
+| `style` | string | No | `divi`, `fa`, `line` or `solid` |
+| `limit` | integer | No | 1 to 100. Default `20` |
+
+```json
+{ "search": "phone", "style": "solid", "limit": 5 }
+```
+
+**Returns** `found`, the number of matches, and `icons`: each with `name`, `value` and `styles`.
+
+**Permission:** edit posts.
 
 ## Undo and clean up
 
