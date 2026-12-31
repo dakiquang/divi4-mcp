@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (31 December 2026)
 
-- New: `inspect-styles` shows which pages, Library items and Theme Builder layouts use a global color or preset, and how many elements in each. It counts elements that follow a default preset too.
+- New: `inspect-styles` shows which pages, Library items and Theme Builder layouts use a global color or preset, and how many elements in each. It counts elements that follow a default preset too, and names the layouts it could not read. It changes nothing.
 
 ## 0.2.0 (31 December 2026)
 

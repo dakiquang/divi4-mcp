@@ -3,7 +3,7 @@
  * Plugin Name:       Divi 4 MCP
  * Plugin URI:        https://github.com/dakiquang/divi4-mcp
  * Description:       Extends Easy MCP AI with Divi 4 operations: new pages, sections and rows, replacing text and images, Library items, global colors, presets and Theme Builder templates.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Requires Plugins:  easy-mcp-ai
@@ -20,7 +20,7 @@ namespace Divi4_MCP;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION  = '0.2.0';
+const VERSION  = '0.2.1';
 const CATEGORY = 'divi4-mcp';
 
 foreach ( array( 'refusal', 'bridge', 'open-builders', 'ability', 'structure', 'layout-writer', 'page-abilities', 'library', 'library-abilities', 'site-styles', 'style-usage', 'style-abilities', 'attributes', 'stored-text', 'image-swap', 'replacement', 'replace-abilities', 'theme-builder', 'template-abilities' ) as $divi4_mcp_file ) {
