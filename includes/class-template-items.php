@@ -39,7 +39,7 @@ final class Template_Items {
 	}
 
 	public static function same( $one, $two ): bool {
-		return self::flat( $one ) === self::flat( $two );
+		return Site_Changes::with_stored_name( self::flat( $one ) ) === Site_Changes::with_stored_name( self::flat( $two ) );
 	}
 
 	public static function flat( $template ): array {
@@ -63,8 +63,9 @@ final class Template_Items {
 				Theme_Builder::check_trash( (int) $id );
 				continue;
 			}
-			Theme_Builder::check_conditions( $template['use_on'], $template['exclude_from'], Theme_Builder::templates(), (int) $id );
-			if ( null === self::read( array( $id ) )[ $id ] ) {
+			$now = self::read( array( $id ) )[ $id ];
+			Theme_Builder::check_conditions( $template['use_on'], $template['exclude_from'], Theme_Builder::templates(), (int) $id, array_merge( $now['use_on'] ?? array(), $now['exclude_from'] ?? array() ) );
+			if ( null === $now ) {
 				Theme_Builder::check_restore( (int) $id, Theme_Builder::TEMPLATE_TYPE );
 			}
 			foreach ( $template['layouts'] as $area => $layout ) {

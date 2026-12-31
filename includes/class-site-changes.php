@@ -137,10 +137,28 @@ final class Site_Changes {
 		return maybe_serialize( get_option( self::OPTION ) ) === maybe_serialize( $changes );
 	}
 
+	/** An item whose name reads as WordPress stores it for an account that may not post any HTML: "&" as "&amp;". */
+	public static function with_stored_name( array $flat ): array {
+		return isset( $flat['name'] ) ? array( 'name' => wp_kses_normalize_entities( $flat['name'] ) ) + $flat : $flat;
+	}
+
+	/** What the items of these changes are now, as kind => values, read once. */
+	public static function present( array $changes ): array {
+		$items = array();
+		foreach ( $changes as $change ) {
+			$items[ $change['kind'] ] = ( $items[ $change['kind'] ] ?? array() ) + $change['after'];
+		}
+		$now = array();
+		foreach ( $items as $kind => $values ) {
+			$now[ $kind ] = self::KINDS[ $kind ]::read( array_keys( $values ) );
+		}
+		return $now;
+	}
+
 	/** Items that no longer have the value the change gave them. */
-	public static function moved_on( array $change ): array {
+	public static function moved_on( array $change, array $present = array() ): array {
 		$items = self::KINDS[ $change['kind'] ];
-		$now   = $items::read( array_keys( $change['after'] ) );
+		$now   = ( $present ? $present : self::present( array( $change ) ) )[ $change['kind'] ];
 		$moved = array();
 		foreach ( $change['after'] as $item => $value ) {
 			if ( ! $items::same( $value, $now[ $item ] ) ) {

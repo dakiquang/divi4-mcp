@@ -176,6 +176,10 @@ return static function ( int $admin ): void {
 	T::ok( $new_head > 0 && $new_head !== $head, 'its own layout is a new one' );
 	T::same( array( $section, get_post_meta( $head, '_et_pb_custom_css', true ), '' ), array( T::content( $new_head ), get_post_meta( $new_head, '_et_pb_custom_css', true ), get_post_meta( $new_head, '_et_pb_ab_subjects', true ) ), 'with the same content and page settings' );
 	T::same( $orig, $list()[ $orig['template_id'] ], 'the original is as before' );
+	foreach ( array( array( 'visible' => false ), array( 'empty' => false ) ) as $area ) {
+		$part = $run( 'create-template', array( 'name' => 'Part', 'copy_of' => $orig['template_id'], 'header' => $area ) )['template']['layouts']['header'];
+		T::same( array( true, $area['visible'] ?? true ), array( ! in_array( $part['layout_id'], array( 0, $head ), true ), $part['visible'] ), 'a copy has its own layout, also when only ' . key( $area ) . ' is sent' );
+	}
 	$swap = $run( 'update-template', array( 'template_id' => $orig['template_id'], 'version' => $orig['version'], 'header' => array( 'layout_id' => $new_head ) ) );
 	T::same( $new_head, $swap['template']['layouts']['header']['layout_id'] ?? null, 'the original can take over the layout of the copy in one call' );
 	$undo( $swap );
@@ -216,6 +220,33 @@ return static function ( int $admin ): void {
 	et_theme_builder_trash_draft_and_unused_posts();
 	T::same( array( 'publish', 'publish' ), array( get_post_status( $tid ), get_post_status( $head ) ), 'Divi\'s cleanup leaves it' );
 
+	// Places that are gone since, and an account that may not post any HTML.
+	$left  = T::post( '', array( 'post_status' => 'publish' ) );
+	$stay  = T::post( '', array( 'post_status' => 'publish' ) );
+	$at    = array( "singular:post_type:page:id:$left", "singular:post_type:page:id:$stay" );
+	$code  = '[et_pb_code]<script>1</script><iframe src="https://example.com"></iframe>[/et_pb_code]';
+	$embed = T::post( $code, array( 'post_type' => 'et_footer_layout', 'post_status' => 'publish' ) );
+	$place = $run( 'create-template', array( 'name' => 'Places', 'use_on' => $at, 'footer' => array( 'layout_id' => $embed ) ) )['template']['template_id'];
+	$named = $bin( $place, array( 'name' => 'Places 2' ) );
+	wp_trash_post( $left );
+	T::same( array( true, 'Places', $at ), array( $undo( $named )['saved'] ?? null, $list()[ $place ]['name'], $list()[ $place ]['use_on'] ), 'a rename can be undone after a page of the template went to the Trash' );
+	$moved = $bin( $place, array( 'use_on' => array() ) );
+	T::refused( $undo( $moved ), 'not a place', 'but a place that is gone is not given back' );
+	wp_set_current_user( T::user( 'administrator' ) );
+	$named = $bin( $place, array( 'name' => 'Food & Wine' ) );
+	$again = $bin( $place, array( 'name' => 'Other' ) );
+	T::same( true, $undo( $again )['saved'] ?? null, 'a name with & can be put back' );
+	$bin( $place, array( 'trashed' => true ) );
+	wp_set_current_user( $admin );
+	wp_trash_post( $embed );
+	T::same( $code, T::content( $embed ), 'the footer holds code' );
+	wp_set_current_user( T::user( 'administrator' ) );
+	T::same( array( true, 'publish', $code ), array( $bin( $place, array( 'trashed' => false ) )['saved'] ?? null, get_post_status( $embed ), T::content( $embed ) ), 'a layout from the Trash keeps code this account could not post' );
+	$bin( $place, array( 'trashed' => true ) );
+	wp_set_current_user( $admin );
+	wp_delete_post( $embed, true );
+	T::refused( $bin( $place, array( 'trashed' => false, 'footer' => array( 'visible' => true ) ) ), 'was deleted', 'a layout that is gone is noticed, also when only visible is sent' );
+
 	// Someone has the Theme Builder open.
 	apply_filters( 'heartbeat_received', array(), array(), 'divi_page_et_theme_builder' );
 	T::refused( $change( array( 'enabled' => true ) ), 'Theme Builder open', 'changes wait while the Theme Builder is open' );
@@ -239,7 +270,6 @@ return static function ( int $admin ): void {
 
 	wp_set_current_user( $admin );
 	wp_delete_post( $builder, true );
-	et_theme_builder_trash_draft_and_unused_posts(); // Takes back the marks set above on templates that were there before.
 
 	// A Theme Builder without a default template, as on a site that never used it.
 	$empty = wp_insert_post(

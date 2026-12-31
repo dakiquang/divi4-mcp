@@ -51,7 +51,7 @@ final class Library_Items {
 	}
 
 	public static function same( $one, $two ): bool {
-		return self::flat( $one ) === self::flat( $two );
+		return Site_Changes::with_stored_name( self::flat( $one ) ) === Site_Changes::with_stored_name( self::flat( $two ) );
 	}
 
 	public static function flat( $item ): array {
@@ -113,7 +113,7 @@ final class Library_Items {
 		foreach ( $values as $id => $planned ) {
 			$now = self::read( array( $id ) )[ $id ];
 			if ( $planned['trashed'] ) {
-				if ( ! $now['trashed'] && ! wp_trash_post( $id ) ) {
+				if ( ! $now['trashed'] && ! Layout_Writer::keep_text( $id, 'wp_trash_post' ) ) {
 					throw new Refusal( sprintf( 'WordPress did not put Library item %d in the Trash.', $id ) );
 				}
 				continue;
@@ -139,21 +139,20 @@ final class Library_Items {
 		if ( '' === $lock ) {
 			throw new Refusal( sprintf( 'Another change of Library item %d is being saved. Try again in a moment.', $id ) );
 		}
-		clean_post_cache( $id );
-		$content = wp_slash( (string) get_post_field( 'post_content', $id, 'raw' ) );
-		$keep    = static function () use ( $content ): string {
-			return $content;
-		};
-		add_filter( 'content_save_pre', $keep, PHP_INT_MAX );
 		try {
-			wp_update_post(
-				array(
-					'ID'         => $id,
-					'post_title' => wp_slash( $name ),
-				)
+			Layout_Writer::keep_text(
+				$id,
+				static function ( int $id ) use ( $name ) {
+					return wp_update_post(
+						array(
+							'ID'         => $id,
+							'post_title' => wp_slash( $name ),
+						)
+					);
+				},
+				array( 'post_content' )
 			);
 		} finally {
-			remove_filter( 'content_save_pre', $keep, PHP_INT_MAX );
 			Bridge::unlock( $id, $lock );
 		}
 	}

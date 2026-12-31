@@ -104,13 +104,12 @@ final class Change_Abilities {
 		if ( isset( $input['change_id'] ) ) {
 			$changes = array( self::allowed( (string) $input['change_id'] ) );
 		}
-		$list = array();
+		$changes = array_filter( $changes, array( Site_Changes::class, 'can' ) );
+		$present = Site_Changes::present( $changes );
+		$list    = array();
 		foreach ( array_reverse( $changes ) as $change ) {
-			if ( ! Site_Changes::can( $change ) ) {
-				continue;
-			}
 			$user   = get_userdata( (int) $change['user'] );
-			$moved  = Site_Changes::moved_on( $change );
+			$moved  = Site_Changes::moved_on( $change, $present );
 			$list[] = array(
 				'change_id' => $change['id'],
 				'time'      => gmdate( 'Y-m-d\TH:i:s\Z', $change['time'] ),

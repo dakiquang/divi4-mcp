@@ -141,10 +141,14 @@ final class Theme_Builder {
 		return $list;
 	}
 
-	/** Refuses conditions Divi does not know, and conditions another template already has. */
-	public static function check_conditions( array $use_on, array $exclude_from, array $templates, int $template_id ): void {
+	/**
+	 * Refuses conditions Divi does not know, and conditions another template already has.
+	 *
+	 * @param array $present Conditions the template has now. They stay even when Divi no longer knows them, such as a page in the Trash.
+	 */
+	public static function check_conditions( array $use_on, array $exclude_from, array $templates, int $template_id, array $present = array() ): void {
 		$settings = et_theme_builder_get_flat_template_settings_options();
-		foreach ( array_merge( $use_on, $exclude_from ) as $condition ) {
+		foreach ( array_diff( array_merge( $use_on, $exclude_from ), $present ) as $condition ) {
 			if ( isset( $settings[ $condition ] ) ? ! empty( $settings[ $condition ]['options'] ) : ! self::is_child( $condition, $settings ) ) {
 				throw new Refusal( sprintf( '"%s" is not a place a template can be used on. Use list-template-conditions.', $condition ) );
 			}
@@ -334,7 +338,7 @@ final class Theme_Builder {
 
 	/** Takes a template out of the live Theme Builder and puts it in the Trash. Its layouts stay: Divi trashes them when nothing uses them for a week. */
 	public static function trash( int $id ): void {
-		if ( ! wp_trash_post( $id ) ) {
+		if ( ! Layout_Writer::keep_text( $id, 'wp_trash_post' ) ) {
 			throw new Refusal( sprintf( 'WordPress did not put template %d in the Trash.', $id ) );
 		}
 		delete_post_meta( Open_Builders::theme_builder_id(), '_et_template', $id );
@@ -361,7 +365,7 @@ final class Theme_Builder {
 				return 'publish';
 			};
 			add_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
-			wp_untrash_post( $id );
+			Layout_Writer::keep_text( $id, 'wp_untrash_post' );
 			remove_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
 		}
 		delete_post_meta( $id, '_et_theme_builder_marked_as_unused' );

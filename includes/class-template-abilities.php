@@ -206,7 +206,7 @@ final class Template_Abilities {
 					}
 					foreach ( $source['layouts'] as $area => $layout ) {
 						$shared = ! $source['default'] && $layout['layout_id'] === $template['layouts'][ $area ]['layout_id'];
-						if ( $layout['layout_id'] > 0 && empty( $input[ $area ] ) ) {
+						if ( $layout['layout_id'] > 0 && ! self::picks_layout( $input[ $area ] ?? array() ) ) {
 							if ( $shared ) {
 								$warnings[] = sprintf( 'The %1$s is the layout of the default template (%2$d), in the copy too. Editing it changes the whole site.', $area, $layout['layout_id'] );
 							} else {
@@ -246,7 +246,7 @@ final class Template_Abilities {
 				}
 				if ( ! isset( $templates[ $id ] ) ) {
 					foreach ( $template['layouts'] as $area => $layout ) {
-						if ( $layout['layout_id'] > 0 && empty( $input[ $area ] ) ) {
+						if ( $layout['layout_id'] > 0 && ! self::picks_layout( $input[ $area ] ?? array() ) ) {
 							Theme_Builder::check_restore( $layout['layout_id'], Theme_Builder::AREAS[ $area ] );
 						}
 					}
@@ -256,6 +256,11 @@ final class Template_Abilities {
 				return self::apply( $template, $input, $templates, $dry_run, $warnings ) + array( 'previous' => $template );
 			}
 		);
+	}
+
+	/** Whether what was sent for an area says which layout it gets. If not, it keeps the one it has. */
+	private static function picks_layout( array $wanted ): bool {
+		return array() !== array_filter( array_diff_key( $wanted, array( 'visible' => 1 ) ) );
 	}
 
 	private static function trash( array $template, array $input, bool $dry_run, array $warnings ): array {

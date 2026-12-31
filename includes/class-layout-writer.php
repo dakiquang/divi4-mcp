@@ -7,6 +7,29 @@ defined( 'ABSPATH' ) || exit;
 /** The one path by which this plugin changes a stored layout. */
 final class Layout_Writer {
 
+	/**
+	 * Lets WordPress save a post for another reason and keeps its text as stored. WordPress sends the text
+	 * through its filters on every save, and would take code out of it when this account may not post code.
+	 *
+	 * @param callable $save Gets the ID of the post.
+	 */
+	public static function keep_text( int $post_id, callable $save, array $fields = array( 'post_title', 'post_content' ) ) {
+		clean_post_cache( $post_id );
+		$text = array();
+		foreach ( $fields as $field ) {
+			$text[ $field ] = wp_slash( (string) get_post_field( $field, $post_id, 'raw' ) );
+		}
+		$keep = static function ( array $data, array $post ) use ( $post_id, $text ): array {
+			return (int) ( $post['ID'] ?? 0 ) === $post_id ? array_merge( $data, $text ) : $data;
+		};
+		add_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX, 2 );
+		try {
+			return $save( $post_id );
+		} finally {
+			remove_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX );
+		}
+	}
+
 	/** Inserts markup into a post without changing any other byte of its content. */
 	public static function insert( int $post_id, string $version, bool $dry_run, callable $plan ): array {
 		return self::write(

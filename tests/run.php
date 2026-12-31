@@ -153,6 +153,12 @@ $divi4_mcp_admin = get_users(
 $divi4_mcp_admin = is_multisite() ? (int) get_user_by( 'login', get_super_admins()[0] )->ID : (int) $divi4_mcp_admin[0];
 $divi4_mcp_only  = $args ?? array();
 $divi4_mcp_kept  = get_option( Divi4_MCP\Site_Changes::OPTION );
+// Divi marks templates it does not find in the newest Theme Builder, and tests make newer ones.
+$divi4_mcp_marked = static function (): array {
+	global $wpdb;
+	return $wpdb->get_col( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_et_theme_builder_marked_as_unused'" );
+};
+$divi4_mcp_marks  = $divi4_mcp_marked();
 
 try {
 	foreach ( glob( __DIR__ . '/test-*.php' ) as $divi4_mcp_file ) {
@@ -172,6 +178,9 @@ try {
 } finally {
 	wp_set_current_user( $divi4_mcp_admin );
 	Divi4_MCP_Tests::clean_up();
+	foreach ( array_diff( $divi4_mcp_marked(), $divi4_mcp_marks ) as $divi4_mcp_id ) {
+		delete_post_meta( (int) $divi4_mcp_id, '_et_theme_builder_marked_as_unused' );
+	}
 	false === $divi4_mcp_kept ? delete_option( Divi4_MCP\Site_Changes::OPTION ) : update_option( Divi4_MCP\Site_Changes::OPTION, $divi4_mcp_kept, false );
 }
 

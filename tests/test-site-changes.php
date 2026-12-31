@@ -128,6 +128,16 @@ return static function ( int $admin ): void {
 	$own = $preset( array( 'module' => 'et_pb_blurb', 'name' => 'New default', 'settings' => array( 'header_font_size' => '11px' ), 'make_default' => true ) );
 	T::same( array( true, '_initial' ), array( $undo( $own['change_id'] )['saved'] ?? null, Site_Styles::presets()->et_pb_blurb->default ), 'a new preset that was made the default at once goes with it' );
 
+	// The preset Divi starts with is there before anything is stored for the module.
+	$stored = Divi4_MCP\Preset_Items::copy( Site_Styles::presets() );
+	unset( $stored->et_pb_divider );
+	Site_Styles::save_presets( $stored );
+	$user  = T::post( $page( "[et_pb_blurb _module_preset=\"_initial\" $b][/et_pb_blurb]" ) );
+	$start = $preset( array( 'module' => 'et_pb_divider', 'preset_id' => '_initial', 'settings' => array( 'color' => '#123456' ) ) );
+	T::same( array( true, '{}' ), array( $undo( $start['change_id'] ?? null )['saved'] ?? $start, wp_json_encode( $get( 'et_pb_divider', '_initial' )->settings ?? null ) ), 'a first change of it can be undone' );
+	T::same( true, $preset( array( 'module' => 'et_pb_divider', 'preset_id' => '_initial', 'settings' => array( 'color' => '#654321' ) ) )['saved'] ?? null, 'and made again' );
+	wp_delete_post( $user, true );
+
 	// Nothing is changed that cannot be remembered, and what is remembered is what was stored.
 	$count = count( $list() );
 	$full  = static function ( $value, $before ) {

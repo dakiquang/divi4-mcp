@@ -237,6 +237,15 @@ return static function ( int $admin ): void {
 	$made = $change( $mine, array( 'name' => 'Mine 2' ) );
 	T::same( array( $made['change_id'] ?? $made ), array_column( T::run( 'list-site-changes', array() )['changes'], 'change_id' ), 'but sees changes of an own item' );
 	T::same( 'Mine', $undo( $made )['item']['name'] ?? null, 'and can undo them' );
+	$author = get_current_user_id();
+	wp_set_current_user( $admin );
+	$coded = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Food & Wine', 'post_author' => $author ) );
+	wp_set_current_user( $author );
+	$gone  = $change( $coded, array( 'trashed' => true ) );
+	T::same( array( true, $code ), array( $gone['saved'] ?? $gone, T::content( $coded ) ), 'the Trash keeps code this account could not post' );
+	T::same( array( true, 'publish', 'Food & Wine', $code ), array( $undo( $gone )['saved'] ?? null, get_post_status( $coded ), get_post( $coded )->post_title, T::content( $coded ) ), 'and so does coming back' );
+	$named = $change( $coded, array( 'name' => 'Bread & Butter' ) );
+	T::same( array( true, true, $code ), array( $named['saved'] ?? $named, $undo( $named )['saved'] ?? null, T::content( $coded ) ), 'a name with & is stored without a false alarm' );
 	T::role_off( 'author', 'divi_library' );
 	T::refused( T::run( 'update-library-item', array( 'item_id' => $mine, 'version' => 'x', 'name' => 'x' ) ), 'Role Editor', 'Role Editor: Divi Library' );
 	T::roles_back();

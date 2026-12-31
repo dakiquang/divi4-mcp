@@ -621,6 +621,7 @@ It is refused when:
 - a color, preset or global Library item it would remove is still used
 - another template now has the place of the one it would bring back
 - a layout of a template was deleted for good
+- a page or other place it would give back to a template is gone
 
 **Returns** `saved`, `undone`, `items` with the values before and after, and a new `change_id`, because an undo can be undone too.
 

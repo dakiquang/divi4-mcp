@@ -26,6 +26,10 @@ final class Preset_Items {
 		foreach ( $items as $item ) {
 			list( $module, $id ) = explode( '/', $item, 2 );
 			$found[ $item ]      = self::DEFAULT_ITEM === $id ? self::default_id( $presets, $module ) : ( $presets->$module->presets->$id ?? null );
+			if ( null === $found[ $item ] && \ET_Builder_Global_Presets_Settings::MODULE_INITIAL_PRESET_ID === $id ) {
+				// Divi stores its first preset only once something changes. Until then it is there, without settings.
+				$found[ $item ] = \ET_Builder_Global_Presets_Settings::generate_module_initial_presets_structure( $module, \ET_Builder_Element::get_modules() )->presets->$id;
+			}
 		}
 		return $found;
 	}
