@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (31 December 2026)
 
 - New: `undo-site-change` puts back a change of global colors, presets, templates, site settings or Library items, up to 30 days later. `list-site-changes` lists these changes with the values before and after. The tools that make them return a `change_id`.
 - New: `remove-unused-styles` removes a global color or preset that nothing uses.
@@ -8,6 +8,7 @@
 - New: `create-template` takes `copy_of`, to try a change on a copy of a template before visitors see it. `update-template` moves a template to the Trash and back, and `list-template-conditions` can list the Trash.
 - New: `get-site-design` reads the fonts, colors and design settings of the site, without API keys. `update-site-design` changes the fonts, logo, navigation, social links and default palette. `clear-css-cache` clears the CSS Divi generated.
 - Deleting the plugin removes its list of changes, on every site of a multisite network.
+- Skill `divi4`: how to change a live header or footer on a copy, change fonts of the site, and undo. Copy the skills again after the update.
 - Fixed: `inspect-styles` did not count a global color in Divi's page settings (background of the content area and of sections), so such a color could look unused.
 
 ## 0.2.1 (31 December 2026)
