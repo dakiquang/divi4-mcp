@@ -183,14 +183,14 @@ final class Dynamic_Content {
 		return false;
 	}
 
-	/** Why a text of a file may not be stored, or null. $bound says that Divi reads the whole text as dynamic content. */
-	public static function field_refusal( string $stored, bool $bound ): ?string {
+	/** Why a text of a file may not be stored, or null. $bound says that Divi reads all of it as dynamic content, $shown that it stands outside of the settings. */
+	public static function field_refusal( string $stored, bool $bound, bool $shown ): ?string {
 		$stored = trim( $stored );
 		$unsure = 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.';
 		// For excerpts Divi takes tags out and then fills what is left, without asking the element.
 		$bare   = html_entity_decode( wp_strip_all_tags( (string) preg_replace( '/\[[^\]]*\]/', '', $stored ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$whole  = '';
-		foreach ( array( $stored, $bare ) as $text ) {
+		foreach ( array( $stored, $bare ) as $copy => $text ) {
 			$found = preg_match_all( '~@ET-DC@([A-Za-z0-9+/]+=*)@~', $text, $parts );
 			// Before it had a code of its own, dynamic content was JSON, and Divi still reads that, with many kinds of quotes.
 			$json = preg_replace_callback(
@@ -207,8 +207,11 @@ final class Dynamic_Content {
 				$value = json_decode( (string) base64_decode( $code, true ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Divi stores it.
 				$token = $parts[0][ $index ];
 				$whole = '' === $whole ? $token : $whole;
-				// WordPress changes some letters of a text before Divi reads it.
-				if ( ! is_array( $value ) || true !== ( $value['dynamic'] ?? null ) || ! is_string( $value['content'] ?? null ) || ! is_array( $value['settings'] ?? null ) || wptexturize( $token ) !== $token ) {
+				if ( ! is_array( $value ) || true !== ( $value['dynamic'] ?? null ) || ! is_string( $value['content'] ?? null ) || ! is_array( $value['settings'] ?? null ) ) {
+					return $unsure;
+				}
+				// WordPress changes some letters of a text before Divi reads it, but none in settings.
+				if ( $shown && 1 === $copy && wptexturize( $token ) !== $token ) {
 					return $unsure;
 				}
 				$source = $value['content'];

@@ -288,7 +288,7 @@ final class Layout_Transfer {
 				}
 			}
 		);
-		$refusal = Dynamic_Content::field_refusal( $content, false );
+		$refusal = Dynamic_Content::field_refusal( $content, false, true );
 		if ( null !== $refusal ) {
 			throw new Refusal( 'A text in this file ' . $refusal );
 		}
@@ -306,7 +306,7 @@ final class Layout_Transfer {
 					throw new Refusal( sprintf( 'A display condition of a %1$s in this file %2$s', $tag, $refusal ) );
 				}
 			}
-			$refusal = Dynamic_Content::field_refusal( $value, in_array( (string) $name, $bound, true ) );
+			$refusal = Dynamic_Content::field_refusal( $value, in_array( (string) $name, $bound, true ), 'content' === $name );
 			if ( null !== $refusal ) {
 				throw new Refusal( sprintf( 'A %1$s in this file, or its preset, %2$s', $tag, $refusal ) );
 			}
