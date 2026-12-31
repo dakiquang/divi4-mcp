@@ -290,6 +290,7 @@ final class Template_Abilities {
 	private static function apply( array $template, array $input, array $templates, bool $dry_run, array $warnings, array $copies = array() ): array {
 		$id   = $template['template_id'];
 		$name = $template['name'];
+		$at   = $id > 0 ? array_merge( $template['use_on'], $template['exclude_from'] ) : array();
 		unset( $template['version'] );
 		foreach ( array( 'name', 'enabled', 'use_on', 'exclude_from' ) as $field ) {
 			if ( isset( $input[ $field ] ) && ( $id > 0 || 'enabled' !== $field ) ) {
@@ -300,7 +301,7 @@ final class Template_Abilities {
 			throw new Refusal( 'The template needs a name.' );
 		}
 		if ( isset( $input['use_on'] ) || isset( $input['exclude_from'] ) ) {
-			Theme_Builder::check_conditions( $template['use_on'], $template['exclude_from'], $templates, $id );
+			Theme_Builder::check_conditions( $template['use_on'], $template['exclude_from'], $templates, $id, $at );
 		}
 
 		$new = array();

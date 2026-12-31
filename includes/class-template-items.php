@@ -75,7 +75,7 @@ final class Template_Items {
 			if ( self::is_gone( $template ) ) {
 				Theme_Builder::check_trash( (int) $id );
 			} else {
-				$present = self::is_gone( $now ) ? array() : array_merge( $now['use_on'], $now['exclude_from'] );
+				$present = null === $now ? array() : array_merge( $now['use_on'], $now['exclude_from'] );
 				Theme_Builder::check_conditions( $template['use_on'], $template['exclude_from'], Theme_Builder::templates(), (int) $id, $present );
 			}
 			foreach ( $template['layouts'] as $area => $layout ) {

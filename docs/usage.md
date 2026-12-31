@@ -134,7 +134,7 @@ A new template is turned off, so no page changes until you turn it on. An area y
 
 "Copy the template 'Shop', give the copy a new header and show it on draft page 88 only."
 
-1. The AI copies the template. The copy is turned off and has its own layouts, so editing them changes no page.
+1. The AI copies the template. The copy is turned off and has its own layouts, so editing them changes no page. An area that uses the layout of the default template keeps sharing it, and the AI warns you: editing that layout changes the whole site.
 2. It changes the header of the copy, sets the copy to be used on page 88 only, and turns it on. Open that page to look at it.
 3. When you agree, the AI gives the template 'Shop' the header of the copy in one step, and moves the copy to the Trash. "Undo that" brings the old header back.
 

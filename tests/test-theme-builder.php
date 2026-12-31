@@ -228,8 +228,16 @@ return static function ( int $admin ): void {
 	$embed = T::post( $code, array( 'post_type' => 'et_footer_layout', 'post_status' => 'publish' ) );
 	$place = $run( 'create-template', array( 'name' => 'Places', 'use_on' => $at, 'footer' => array( 'layout_id' => $embed ) ) )['template']['template_id'];
 	$named = $bin( $place, array( 'name' => 'Places 2' ) );
+	wp_set_current_user( T::user( 'administrator' ) );
+	$twin = $run( 'create-template', array( 'name' => 'Twin', 'copy_of' => $place ) );
+	T::same( array( $code, false ), array( T::content( $twin['template']['layouts']['footer']['layout_id'] ), strpos( implode( ' ', $twin['warnings'] ?? array() ), 'differs' ) ), 'a copy keeps code this account could not post' );
+	wp_set_current_user( $admin );
 	wp_trash_post( $left );
 	T::same( array( true, 'Places', $at ), array( $undo( $named )['saved'] ?? null, $list()[ $place ]['name'], $list()[ $place ]['use_on'] ), 'a rename can be undone after a page of the template went to the Trash' );
+	$binned = $bin( $place, array( 'trashed' => true ) );
+	T::same( array( true, $at ), array( $undo( $binned )['saved'] ?? null, $list()[ $place ]['use_on'] ?? null ), 'so can moving it to the Trash' );
+	$bin( $place, array( 'trashed' => true ) );
+	T::same( array( true, $at ), array( $bin( $place, array( 'trashed' => false ) )['saved'] ?? null, $list()[ $place ]['use_on'] ?? null ), 'and it can be restored with its places' );
 	$moved = $bin( $place, array( 'use_on' => array() ) );
 	T::refused( $undo( $moved ), 'not a place', 'but a place that is gone is not given back' );
 	wp_set_current_user( T::user( 'administrator' ) );

@@ -217,16 +217,26 @@ final class Theme_Builder {
 		}
 	}
 
+	/** Stores a layout with exactly this markup, which another post holds already, also when this account may not post code. */
 	public static function insert_layout( string $area, string $name, string $markup ): int {
-		$id = et_theme_builder_insert_layout(
-			wp_slash(
-				array(
-					'post_type'    => self::AREAS[ $area ],
-					'post_title'   => $name,
-					'post_content' => $markup,
+		$type = self::AREAS[ $area ];
+		$keep = static function ( array $data ) use ( $type, $markup ): array {
+			return in_array( $data['post_type'], array( $type, 'revision' ), true ) ? array( 'post_content' => wp_slash( $markup ) ) + $data : $data;
+		};
+		add_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX );
+		try {
+			$id = et_theme_builder_insert_layout(
+				wp_slash(
+					array(
+						'post_type'    => $type,
+						'post_title'   => $name,
+						'post_content' => $markup,
+					)
 				)
-			)
-		);
+			);
+		} finally {
+			remove_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX );
+		}
 		if ( is_wp_error( $id ) || ! $id ) {
 			throw new Refusal( sprintf( 'WordPress did not create the %1$s layout%2$s.', $area, is_wp_error( $id ) ? ': ' . $id->get_error_message() : '' ) );
 		}
