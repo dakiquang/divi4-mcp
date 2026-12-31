@@ -36,10 +36,17 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | "Divi's Role Editor does not give this account …" | Allow it for that role under **Divi → Role Editor** |
 | "WordPress's save filters also change the rest of the page" | The page holds HTML this user may not post, such as an iframe. Let a user who may post it make the edit |
 | "Nothing was changed: the texts or the image were not found …" | Give the text as it shows on the page, without HTML, with the same capitals. A text that is partly bold or a link is not found as a whole. The message lists what was found but left alone |
+| "Another edit of post … is being saved" or "Another change of … is being saved" | Two changes came at the same moment. Read again and repeat the change |
+| "Template … is already used on …" | Divi allows one template for each place. Change the conditions of the other template first |
+| "Template … is turned on. Turn it off first …" | Only a template that is turned off goes to the Trash. Turn it off, look at its pages, then try again |
+| "This is the default template of the whole site …" | The tools do not change it. Use the Theme Builder |
+| "Divi has no font …" | Use the exact name from Divi's font list. The message suggests similar names. Add an uploaded font in Divi first |
 | "Change … is no longer in place …" | The same color, preset, template or setting was changed again later. Undo the later change first |
 | "… is still named in …" | Something uses this color or preset, perhaps in the Trash. Change it there first |
+| "There is no change … that this account may see …" | Changes are kept for 30 days, the last 50 at most, and an account sees only the kinds it may change itself |
 | "The Trash is turned off on this site …" | WordPress would delete for good, so the tool does nothing. Remove the item in Divi |
 | "WordPress cannot write to Divi's cache folder …" | The folder `wp-content/et-cache` belongs to another user of the server. Ask your host to correct its owner |
+| "The CSS of the whole site was cleared a moment ago …" | This works once in five minutes. Wait, or clear one page |
 | "The Divi Builder is off for post type …" | Turn it on under **Divi → Theme Options → Builder** |
 | "Post … holds content that is not a Divi 4 layout" | The page was made with another editor. Create a new page |
 | "… in a form that cannot be edited here" | Open the page in the Visual Builder, save it and try again |
@@ -55,7 +62,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | A preset setting has no effect | The element may have its own value for that setting, which wins. Divi also leaves out a value that equals its default |
 | Fonts, logo or social links went back | The Theme Options or the Customizer was open and saved its own copy. Close it, then make the change again |
 | A new logo or social link does not show | The page uses a header or footer from the Theme Builder. Change it in that template |
-| Another font shows | The name must match Google Fonts exactly. A wrong name is not refused |
+| Another font shows | In a preset, the name must match Google Fonts exactly. A wrong name is not refused there |
 | The color of a button does not show | `custom_button` must be on |
 | A template shows a header or footer you did not choose | An area you left out uses the default template |
 

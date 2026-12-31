@@ -59,6 +59,7 @@ It does not notice:
 - a builder that nobody has touched for an hour. Reload that tab before you save there
 - for `wp_update_page_layout` and `wp_republish_post`, a page that is open under the AI's own user. This is why the AI needs [its own user](connecting-clients.md#create-a-user-for-the-ai)
 - an open Theme Builder on a site where the Theme Builder was never saved. Close it before the AI creates the first template
+- open Theme Options or an open Customizer. Close them before the AI changes fonts, the logo or other settings of the site, or they save their old values over the new ones
 
 ## What is not protected
 

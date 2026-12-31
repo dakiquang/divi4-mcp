@@ -100,6 +100,8 @@ WordPress does not announce new versions of Divi 4 MCP, because it is not in the
 3. Look at **Easy MCP AI → Tools** for new tools. Your choices for the others stay, and new tools that write start switched off.
 4. If you use the [skills](skills.md), copy them again.
 
+Update 0.3.0 to 0.3.1 or later. In 0.3.0, undoing some changes failed or kept the new values, and a copy of a template could lose scripts and iframes. After the update you can still undo the changes 0.3.0 remembered. One exception: when 0.3.0 restored a template from the Trash and changed it in the same step, it did not keep the values from before.
+
 After an update of Divi or Easy MCP AI, let the AI read a page and do a dry run on staging before you go on.
 
 ## Remove

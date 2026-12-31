@@ -13,7 +13,9 @@ Ask in plain language. Name the page and the exact change. The sections below sh
 - [Colors and presets](#colors-and-presets)
 - [Links within a page](#links-within-a-page)
 - [Headers, footers and templates](#headers-footers-and-templates)
+- [Fonts, logo and other settings of the site](#fonts-logo-and-other-settings-of-the-site)
 - [Undo](#undo)
+- [Remove unused colors and presets](#remove-unused-colors-and-presets)
 
 ## Work safely
 
@@ -97,8 +99,12 @@ Tool: [`replace-in-layout`](reference.md#divi4-mcpreplace-in-layout). To find th
 - "Save the price table of page 42 to the Library as 'Price table'."
 - "Add the Library section 'Price table' to the end of page 57."
 - "Put all pricing sections of the Library into the category 'Pricing'."
+- "Rename the Library item 'Price table' to 'Price table 2027'."
+- "Move the Library item 'Old banner' to the Trash."
 
 A normal item is copied into the page and is independent from then on. A **global** item stays linked: a later change of the item shows on every page that uses it. `mode: "replace"` puts the item in place of everything on the page.
+
+A global item that is still in use does not go to the Trash. The message says where it is used.
 
 Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item), [`update-library-item`](reference.md#divi4-mcpupdate-library-item).
 
@@ -146,7 +152,9 @@ Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditio
 - "Use Lora for all headings. Show me first what changes."
 - "Page 42 still shows the old design. Clear its CSS."
 
-A change here reaches every page at once, except modules and presets with a font of their own. Close the Theme Options and the Customizer first.
+A change here reaches every page at once, except modules and presets with a font of their own. Close the Theme Options and the Customizer first: they save all their settings, and the plugin does not notice when they are open.
+
+The logo, navigation bar and social links show only where the theme's own header or footer is used. For a header made in the Theme Builder, change the template instead.
 
 Tools: [`get-site-design`](reference.md#divi4-mcpget-site-design), [`update-site-design`](reference.md#divi4-mcpupdate-site-design), [`clear-css-cache`](reference.md#divi4-mcpclear-css-cache).
 

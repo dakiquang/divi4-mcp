@@ -58,7 +58,9 @@ GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 | `includes/class-*-abilities.php` | The abilities: parameters, permissions and replies |
 | `includes/class-bridge.php` | The only place that calls Easy MCP AI |
 | `includes/class-layout-writer.php` | Checks and saves layouts |
-| `includes/class-site-styles.php`, `class-theme-builder.php`, `class-library.php` | Divi's own storage |
+| `includes/class-site-styles.php`, `class-site-settings.php`, `class-theme-builder.php`, `class-library.php` | Divi's own storage |
+| `includes/class-replacement.php`, `class-image-swap.php` | Replacing texts and images |
+| `includes/class-style-usage.php` | Counts where colors and presets are used |
 | `includes/class-site-changes.php`, `class-*-items.php` | Remembered changes, and how each kind is read and put back |
 | `includes/class-open-builders.php` | Notices open Divi builders |
 | `skills/` | Skills for AI clients |

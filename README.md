@@ -11,7 +11,7 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 **[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Tool reference](docs/reference.md)** · **[Skills](#skills)** · **[Tiếng Việt](docs/getting-started.vi.md)**
 
 > [!IMPORTANT]
-> This is an early release. The tools that write were tested on a local multisite only. On a live site, only the tools that list or read have been run. Start on a staging site and keep a backup.
+> This is an early release. The tools that write were tested on a local multisite only. On a live site, only the tools of version 0.1.1 that list or read have been run. Start on a staging site and keep a backup.
 
 ## What you can ask for
 
@@ -21,6 +21,8 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 - "Make a global color for our green and use it for all buttons on page 42."
 - "Create a template for the search page with its own footer. Leave it off."
 - "Try a new menu in the header on a copy of the template, and show it to me on a draft page first."
+- "Use Lora for all headings of the site. Show me first what changes."
+- "Which global colors are not used anywhere? Remove them."
 - "Undo the color change you made yesterday."
 
 ## Features
@@ -33,9 +35,9 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 | Replace a text or an image everywhere on a page | No | Yes |
 | Start a new page, add empty sections and rows | No | Yes |
 | Use Divi Library items, save a page or a part of it as an item | No | Yes |
-| Create, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
+| Create, copy, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
 | Global colors and presets | No (Divi 5 only) | Yes |
-| Find where a global color or preset is used | No | Yes |
+| Find where a global color or preset is used, remove unused ones | No | Yes |
 | Undo a change of colors, presets, templates or site settings | No | Yes, for 30 days |
 | Change the fonts, logo and social links of the site | No | Yes |
 | Skills that teach an AI client to work with Divi 4 | No | [Yes, three](#skills) |
@@ -65,6 +67,8 @@ On a site with Divi 5 the plugin adds no tools.
 5. Ask: "Read page 42 and list its sections and modules."
 
 The [installation guide](docs/installation.md) explains each step.
+
+Already installed? WordPress does not announce new versions of this plugin. [How to update](docs/installation.md#update)
 
 ## How it works
 
@@ -129,7 +133,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 |---|---|
 | [Installation](docs/installation.md) | Install, turn tools on, multisite, update, remove |
 | [Connect a client](docs/connecting-clients.md) | A user for the AI, browser sign-in, API tokens, Claude Code, Codex |
-| [Usage](docs/usage.md) | Pages, Library, colors, presets, templates and undo, with examples |
+| [Usage](docs/usage.md) | Pages, Library, colors, presets, templates, site settings and undo, with examples |
 | [Tool reference](docs/reference.md) | Every ability with its parameters, permission and reply |
 | [Skills](docs/skills.md) | What the three skills teach and how to install them |
 | [Permissions and safety](docs/safety.md) | Who may do what, what is refused and what is not protected |

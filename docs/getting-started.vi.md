@@ -20,7 +20,7 @@ Trang này hướng dẫn từ lúc cài đến lúc dùng: cho AI như Claude C
 - Tài khoản Administrator.
 - Site staging hoặc local để thử trước, và một bản sao lưu database.
 
-Đã thử với WordPress 7.2, Divi 4.27.9 và Easy MCP AI 2.9.1 trên multisite local. Trên site đang chạy thật (WordPress 7.1) mới chạy các công cụ liệt kê và đọc, chưa thử công cụ ghi.
+Đã thử với WordPress 7.2, Divi 4.27.9 và Easy MCP AI 2.9.1 trên multisite local. Trên site đang chạy thật (WordPress 7.1) mới chạy các công cụ liệt kê và đọc của bản 0.1.1, chưa thử công cụ ghi.
 
 Hãy làm đúng thứ tự trong trang này. Nếu kích hoạt hai plugin cùng lúc, Easy MCP AI coi phần lớn công cụ của Divi 4 MCP là đã được duyệt, và công cụ ghi sẽ bật sẵn.
 
@@ -158,6 +158,7 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 **Library, màu và preset**
 
 - "Lưu bảng giá của trang 42 vào Library rồi thêm vào trang 57."
+- "Đổi tên mẫu 'Bảng giá' trong Library thành 'Bảng giá 2027'." Mẫu global đang có trang dùng thì không bỏ vào Thùng rác được.
 - "Tạo màu global cho màu xanh #1f7a4d và dùng cho mọi nút ở trang 42."
 - "Màu xanh #1f7a4d đang dùng ở những trang nào?"
 - "Tạo preset 'Button / main' màu xanh này, chữ trắng, bo góc. Không đặt làm mặc định."
@@ -165,12 +166,13 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 **Font và cài đặt của site**
 
 - "Site này đang dùng font và màu nào?"
-- "Đổi font tiêu đề cả site sang Lora, cho xem trước." Hãy đóng Theme Options và Customizer trước khi đổi.
+- "Đổi font tiêu đề cả site sang Lora, cho xem trước." Hãy đóng Theme Options và Customizer trước khi đổi: plugin không nhận ra khi chúng đang mở, và chúng sẽ lưu đè giá trị cũ.
+- "Trang 42 vẫn hiện giao diện cũ. Xóa CSS của trang này."
 
 **Template**
 
 - "Tạo template cho trang tìm kiếm với footer riêng. Để tắt."
-- "Nhân bản template 'Shop', làm header mới cho bản sao và chỉ hiện ở trang nháp 88." Ưng rồi thì nhờ AI đưa header đó sang template 'Shop'.
+- "Nhân bản template 'Shop', làm header mới cho bản sao và chỉ hiện ở trang nháp 88." Ưng rồi thì nhờ AI đưa header đó sang template 'Shop'. Phần nào của 'Shop' đang dùng layout của template mặc định thì bản sao vẫn dùng chung: sửa layout đó là đổi cả site, và AI sẽ cảnh báo.
 
 | Việc | Điều xảy ra |
 |---|---|
@@ -219,6 +221,10 @@ Nếu cùng một màu, preset hoặc template đã bị đổi tiếp sau đó,
 | "… has post … open in the editor" | Nhờ người đó đóng builder, chờ khoảng 3 phút rồi thử lại |
 | "These pages are open in an editor …" / "… has the Theme Builder open …" | Đóng mọi Divi Builder trên site, chờ khoảng 3 phút rồi thử lại |
 | "Nothing was changed: the texts or the image were not found …" | Ghi chữ đúng như hiện trên trang, không kèm HTML, đúng hoa thường. Chữ có một phần in đậm hoặc là link thì không tìm được nguyên cụm |
+| "Change … is no longer in place …" | Màu, preset, template hoặc cài đặt đó đã bị đổi tiếp. Hoàn tác lần đổi sau trước |
+| "… is still named in …" | Màu hoặc preset vẫn còn nơi dùng, có thể trong Thùng rác. Đổi ở đó trước |
+| "Template … is already used on …" | Mỗi vị trí chỉ có một template. Sửa điều kiện của template kia trước |
+| "Divi has no font …" | Dùng đúng tên trong danh sách font của Divi. Font tự tải lên thì thêm trong Divi trước |
 | "Divi's Role Editor does not give this account …" | Cho phép quyền đó trong **Divi → Role Editor** |
 | "WordPress's save filters also change the rest of the page" | Trang có HTML mà tài khoản này không được đăng, ví dụ iframe. Nhờ tài khoản có quyền thực hiện |
 | Vẫn thấy trang cũ | Xóa cache của plugin cache hoặc CDN |
@@ -228,6 +234,8 @@ Danh sách đầy đủ có ở [Troubleshooting](troubleshooting.md) (tiếng A
 ## 9. Cập nhật và gỡ bỏ
 
 **Cập nhật:** WordPress không báo có bản mới, vì plugin không nằm trên WordPress.org. Muốn nhận tin, chọn **Watch → Custom → Releases** trên GitHub. Tải file ZIP mới lên như lần đầu, chọn thay bản hiện tại, bật công cụ mới ở **Tools** nếu cần (công cụ ghi mới đang tắt, các lựa chọn cũ giữ nguyên) và copy lại các skill. [Changelog](../CHANGELOG.md) ghi thay đổi của từng bản.
+
+Nếu đang dùng 0.3.0, hãy cập nhật lên 0.3.1 trở lên. Ở 0.3.0, hoàn tác một số thay đổi bị lỗi hoặc vẫn giữ giá trị mới, và bản sao của template có thể mất script, iframe. Cập nhật xong vẫn hoàn tác được những thay đổi đã lưu từ 0.3.0. Trừ một trường hợp: nếu 0.3.0 vừa khôi phục template từ Thùng rác vừa sửa nó trong cùng một bước, giá trị trước đó không được lưu.
 
 **Gỡ bỏ:** tắt rồi xóa Divi 4 MCP trong **Plugins**. Danh sách thay đổi của plugin cũng bị xóa, nên không hoàn tác được nữa. Trang, mẫu Library, màu, preset và template vẫn là nội dung Divi bình thường.
 
