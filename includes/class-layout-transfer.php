@@ -202,7 +202,7 @@ final class Layout_Transfer {
 
 		// The styles are planned once to learn whether the site needs any, and again alone when it does.
 		$styles = self::planned( $file, $content, $warnings );
-		$kind   = self::checked( $styles['content'], $styles['new_presets'], $warnings );
+		$kind   = self::checked( $styles['content'], $styles['all_presets'], $warnings );
 		if ( array() !== $styles['new_colors'] || array() !== $styles['new_presets'] ) {
 			if ( ! current_user_can( 'switch_themes' ) ) {
 				throw new Refusal( 'This layout brings presets or global colors that this site does not have, and this account may not add them. An Administrator has to import it.' );
@@ -213,7 +213,7 @@ final class Layout_Transfer {
 			}
 			$warnings = array();
 			$open     = Site_Styles::change( $dry_run, $plan );
-			$kind     = self::checked( $styles['content'], $styles['new_presets'], $warnings );
+			$kind     = self::checked( $styles['content'], $styles['all_presets'], $warnings );
 			$warnings = array_merge( $warnings, $open['warnings'] ?? array() );
 		}
 		$item_id = null;
@@ -273,10 +273,15 @@ final class Layout_Transfer {
 			static function ( array $path ): void {
 				$element = $path[ count( $path ) - 1 ];
 				$values  = array_filter( (array) $element['atts'], 'is_string' );
-				if ( '' !== ( $values[ Display_Conditions::ATTRIBUTE ] ?? '' ) ) {
+				$shown   = $values[ Display_Conditions::ATTRIBUTE ] ?? '';
+				if ( '' !== $shown ) {
 					$refusal = Bridge::style_refusal( $element['tag'], Display_Conditions::ATTRIBUTE );
 					if ( null !== $refusal ) {
 						throw new Refusal( $refusal );
+					}
+					$refusal = Display_Conditions::field_refusal( $shown );
+					if ( null !== $refusal ) {
+						throw new Refusal( sprintf( 'A display condition of a %1$s in this file %2$s', $element['tag'], $refusal ) );
 					}
 				}
 				foreach ( $element['children'] as $child ) {
@@ -301,6 +306,7 @@ final class Layout_Transfer {
 			'presets'     => array(),
 			'new_colors'  => array(),
 			'new_presets' => array(),
+			'all_presets' => array(),
 			'change_ids'  => array(),
 		);
 		$from = is_array( $file['presets'] ?? null ) ? $file['presets'] : array();
@@ -386,7 +392,8 @@ final class Layout_Transfer {
 			}
 			$stored = (array) ( $here->$module->presets ?? array() );
 			foreach ( $presets as $id => $preset ) {
-				$new = self::preset( $preset, $colors );
+				$new                   = self::preset( $preset, $colors );
+				$plan['all_presets'][] = $new;
 				foreach ( $stored as $stored_id => $other ) {
 					if ( Preset_Items::same( $other, $new ) ) {
 						$ids[ $module ][ $id ] = (string) $stored_id;

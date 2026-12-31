@@ -141,6 +141,9 @@ return static function ( int $admin ): void {
 	$risky                                         = $file( "[et_pb_button button_text=\"x\" $b][/et_pb_button]" );
 	$risky['presets']                              = array( 'et_pb_button' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Risky', 'version' => '4.27.9', 'settings' => array( 'button_url' => 'javascript:x()' ) ) ) ) );
 	T::ok( false !== strpos( implode( ' ', $import( $risky, array( 'dry_run' => true ) )['warnings'] ?? array() ), 'holds code' ), 'code in a preset is named, too' );
+	$import( $risky );
+	$again = $import( $risky, array( 'dry_run' => true ) );
+	T::same( array( array(), true ), array( $again['presets'] ?? $again, false !== strpos( implode( ' ', $again['warnings'] ?? array() ), 'holds code' ) ), 'also when the site has the preset already' );
 
 	// Dynamic content and conditions follow the rules of their own tools.
 	$bound = static function ( string $source, array $settings ) use ( $b, $file ): array {
@@ -157,8 +160,18 @@ return static function ( int $admin ): void {
 	T::ok( ! is_wp_error( $import( $bound( 'post_title', array() ), $dry ) ), 'the title' );
 	$shown = $file( "[et_pb_text display_conditions=\"W10=\" $b]<p>x</p>[/et_pb_text]" );
 	T::ok( false !== strpos( implode( ' ', $import( $shown, $dry )['warnings'] ?? array() ), 'display conditions' ), 'conditions are named, because they may hold IDs' );
+	$when = static function ( array $field ) use ( $b, $file ): array {
+		$list = array( array( 'id' => 'x', 'condition' => 'customField', 'conditionSettings' => array( 'selectConditionalMetaField' => base64_encode( wp_json_encode( $field ) ) ), 'operator' => 'OR' ) );
+		return $file( '[et_pb_text display_conditions="' . base64_encode( wp_json_encode( $list ) ) . "\" $b]<p>x</p>[/et_pb_text]" );
+	};
+	$by = array( 'displayRule' => 'isAnyValue', 'selectedFieldName' => 'manualCustomFieldName', 'customFieldName' => 'price', 'selectedFieldValue' => 'manualCustomFieldValue', 'customFieldValue' => '' );
+	T::ok( ! is_wp_error( $import( $when( $by ), $dry ) ), 'a condition on a custom field' );
+	foreach ( array( 'customFieldName', 'selectedFieldName', 'selectedFieldValue' ) as $place ) {
+		T::refused( $import( $when( array( $place => '_secret' ) + $by ), $dry ), 'keeps hidden', "a condition on a hidden custom field: $place" );
+	}
 	wp_set_current_user( T::user( 'editor' ) );
 	T::role_off( 'editor', 'read_dynamic_content_custom_fields' );
+	T::refused( $import( $when( $by ), $dry ), 'Custom Fields', 'Role Editor: a condition on a custom field' );
 	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => 'price' ) ), $dry ), 'Custom Fields', 'Role Editor: custom fields' );
 	T::roles_back();
 	wp_set_current_user( $admin );

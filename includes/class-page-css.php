@@ -161,7 +161,9 @@ final class Page_Css {
 	 * plugin that takes comments out, could read as an @import is refused, also inside comments and texts.
 	 */
 	private static function require_own_imports( string $css ): void {
-		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$server = static function ( string $url ): string {
+			return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) . ':' . (string) wp_parse_url( $url, PHP_URL_PORT );
+		};
 		foreach ( array( $css, (string) preg_replace( '~/\*.*?\*/~s', '', $css ) ) as $text ) {
 			// A browser reads "@\69mport" as "@import".
 			$plain = (string) preg_replace_callback(
@@ -175,8 +177,7 @@ final class Page_Css {
 			$fine  = 0;
 			preg_match_all( '~@import\s+(?:url\(\s*)?(["\']?)([^\s"\'()\\\\;]+)\1\s*\)?[^;{}"\'\\\\]*(?:;|$)~i', $text, $imports );
 			foreach ( $imports[2] as $url ) {
-				$host  = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
-				$fine += preg_match( '~^(?:https?:)?//~i', $url ) ? (int) ( $host === $own ) : (int) ( false === strpos( $url, ':' ) );
+				$fine += preg_match( '~^(?:https?:)?//~i', $url ) ? (int) ( $server( $url ) === $server( home_url() ) ) : (int) ( false === strpos( $url, ':' ) );
 			}
 			if ( substr_count( strtolower( $plain ), '@import' ) !== $fine ) {
 				throw new Refusal( '@import may load CSS from this site only, written as @import "address"; without escapes or comments in it. Add a font with add-font, or pick one that Divi has.' );

@@ -193,13 +193,16 @@ return static function ( int $admin ): void {
 	T::same( $page, T::content( $id ), 'the page stays as it is' );
 	$stop = static function ( int $saved ) use ( $id ): void {
 		if ( $saved === $id ) {
+			// Divi reads the link in single quotes, too.
+			$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => preg_replace( '/global_module="(\d+)"/', "global_module='$1'", get_post( $id )->post_content ) ), array( 'ID' => $id ) );
 			throw new RuntimeException( 'stop' );
 		}
 	};
 	add_action( 'save_post', $stop );
 	$reply = $change( $id, '0.0.0.0', 'make_global' );
 	remove_action( 'save_post', $stop );
-	preg_match( '/global_module="(\d+)"/', T::content( $id ), $link );
+	clean_post_cache( $id );
+	preg_match( "/global_module='(\d+)'/", T::content( $id ), $link );
 	T::$posts[] = (int) ( $link[1] ?? 0 );
 	T::refused( $reply, 'is global now', 'a save that was cut short after the page was stored' );
 	T::ok( get_post( (int) ( $link[1] ?? 0 ) ) instanceof WP_Post && ! empty( $link ), 'the item the page follows is kept' );

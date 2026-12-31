@@ -160,6 +160,29 @@ final class Display_Conditions {
 		return $list;
 	}
 
+	/** Why this account may not bring in stored conditions, or null. Reads as leniently as Divi, which takes the field name from three places. */
+	public static function field_refusal( string $stored ): ?string {
+		$read = static function ( $text ): array {
+			return is_string( $text ) ? (array) json_decode( (string) base64_decode( $text ), true ) : array(); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Divi stores it.
+		};
+		foreach ( $read( $stored ) as $entry ) {
+			if ( 'customField' !== ( $entry['condition'] ?? '' ) ) {
+				continue;
+			}
+			$field = $read( $entry['conditionSettings']['selectConditionalMetaField'] ?? '' );
+			foreach ( array( 'customFieldName', 'selectedFieldName', 'selectedFieldValue' ) as $place ) {
+				$name = $field[ $place ] ?? '';
+				if ( is_string( $name ) && ! in_array( $name, array( '', 'manualCustomFieldName', 'manualCustomFieldValue' ), true ) ) {
+					$refusal = Dynamic_Content::name_refusal( $name );
+					if ( null !== $refusal ) {
+						return $refusal;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
 	/** The way the builder encodes it. */
 	public static function encode( array $list ): string {
 		return base64_encode( self::json( $list ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- how Divi stores it.

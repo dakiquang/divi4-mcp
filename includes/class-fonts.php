@@ -162,6 +162,10 @@ final class Fonts {
 		if ( 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) || ! wp_http_validate_url( $url ) || ! $public ) {
 			throw new Refusal( 'url has to be a public https address of a font file.' );
 		}
+		$proxy = new \WP_HTTP_Proxy();
+		if ( ! $own && ( ! \WpOrg\Requests\Transport\Curl::test( array( 'ssl' => true ) ) || ( $proxy->is_enabled() && $proxy->send_through_proxy( $url ) ) ) ) {
+			throw new Refusal( 'This server downloads through a proxy or without cURL, so the address cannot be checked safely. Send the font as content.' );
+		}
 		$port = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?? 443 );
 		return static function ( $handle ) use ( $host, $port, $ip ): void {
 			if ( $ip !== $host ) {

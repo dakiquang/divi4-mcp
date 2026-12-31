@@ -766,7 +766,7 @@ Adds a TTF or OTF font that Divi does not have. After that it can be used in `up
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | Yes | Name for the font in Divi: letters without accents, digits, spaces, `_` and `-` |
-| `url` | string | No | Public `https` address of the font file. WordPress downloads it once. Addresses inside the network of the server are refused |
+| `url` | string | No | Public `https` address of the font file. WordPress downloads it once. Addresses inside the network of the server are refused, and so is every address of another site when the server downloads through a proxy or without cURL |
 | `content` | string | No | The font file in Base64, instead of `url` |
 | `weights` | array | No | Weights in the file, such as `["400"]`. All nine for a variable font. Without it `400` |
 | `type` | string | No | `serif`, `sans-serif` or `cursive`: what browsers show until the font is loaded. Default `sans-serif` |

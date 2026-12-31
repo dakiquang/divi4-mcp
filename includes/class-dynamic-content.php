@@ -190,11 +190,15 @@ final class Dynamic_Content {
 			return null;
 		}
 		$source = (string) $value->get_content();
-		$name   = self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) );
+		return self::name_refusal( self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) ) );
+	}
+
+	/** Why this account may not bring in an element that uses this custom field, or null. */
+	public static function name_refusal( string $name ): ?string {
 		if ( self::is_hidden( $name ) ) {
-			return 'shows a custom field that WordPress keeps hidden. Import it in the Visual Builder if the field is meant to be public.';
+			return 'uses a custom field that WordPress keeps hidden. Import it in the Visual Builder if the field is meant to be public.';
 		}
-		return self::sees_custom_fields() ? null : 'shows a custom field, and Divi\'s Role Editor does not give this account "Dynamic Content Custom Fields".';
+		return self::sees_custom_fields() ? null : 'uses a custom field, and Divi\'s Role Editor does not give this account "Dynamic Content Custom Fields".';
 	}
 
 	/** Whether Divi will drop most HTML of these settings, because of who wrote the post. */

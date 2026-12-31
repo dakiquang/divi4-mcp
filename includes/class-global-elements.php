@@ -92,7 +92,7 @@ final class Global_Elements {
 			$reply = self::link( $input, false, $item_id );
 		} catch ( \Throwable $e ) {
 			wp_cache_delete( $post->ID, 'posts' );
-			if ( false !== strpos( (string) get_post( $post->ID )->post_content, sprintf( 'global_module="%d"', $item_id ) ) ) {
+			if ( preg_match( sprintf( '/global_module\s*=\s*["\']?%d\b/', $item_id ), (string) get_post( $post->ID )->post_content ) ) {
 				throw new Refusal( sprintf( 'The element is global now and follows Library item %d, but another plugin stopped the save before it was complete. Read the page again.', $item_id ) );
 			}
 			// The item is seconds old and nothing links to it.

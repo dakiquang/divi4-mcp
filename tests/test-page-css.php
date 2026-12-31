@@ -44,6 +44,7 @@ return static function ( int $admin ): void {
 		'a::before{content:"open}'                           => 'not closed',
 		'@import url(https://fonts.example.com/css?x=1);'    => '@import',
 		'@import "//fonts.example.com/x.css";'               => '@import',
+		'@import "' . preg_replace( '/:\d+$/', '', home_url() ) . ':8443/x.css";' => '@import',
 		'@\\69mport url("https://example.com/x.css");'       => '@import',
 		'@im/**/port url(https://example.com/x.css);'        => '@import',
 		'@IMPORT \'data:text/css,a{}\';'                     => '@import',
