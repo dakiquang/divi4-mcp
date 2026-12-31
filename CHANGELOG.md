@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1 (31 December 2026)
+
+Fixes for 0.3.0. Stored changes and tool choices stay.
+
+- Fixed: undoing a restore that also changed the name, categories or tags of a Library item failed and left the item in the Trash with the new values.
+- Fixed: undoing a restore that also changed the name, conditions or areas of a template reported success but kept the new values.
+- Fixed: a copy of a template lost scripts, iframes and other code when the account may not post unfiltered HTML, such as an administrator of one site in a multisite network. The original was not changed.
+- Fixed: a template could not be restored with its conditions while a page it is used on was in the Trash.
+- Fixed: for such an account, the revision WordPress makes when a Library item is renamed or restored lost its code. The item itself kept it.
+- Fixed: moving a Library item or template to the Trash or back could replace a save someone else made at the same moment with the text from before.
+- Fixed: `inspect-styles` did not count a global color in the page settings of a page without a Divi layout. `remove-unused-styles` did find it.
+- Fixed: with a full list of changes, a call that changed nothing removed the oldest change that could be undone.
+- Fixed: an account that may change presets but not theme options can list and undo its own changes of presets, as documented.
+- Fixed: checking who may use `list-site-changes` and `undo-site-change` caused a PHP error when Easy MCP AI was not active.
+- Documentation: a copy of a template keeps sharing a layout with the default template.
+
 ## 0.3.0 (31 December 2026)
 
 - New: `undo-site-change` puts back a change of global colors, presets, templates, site settings or Library items, up to 30 days later. `list-site-changes` lists these changes with the values before and after. The tools that make them return a `change_id`.

@@ -613,7 +613,7 @@ Puts back what one change replaced, on every page it reaches. Later changes of o
 { "change_id": "3f9a1c07be52", "dry_run": true }
 ```
 
-Undoing a change that added or restored something takes it away again: a color is marked as removed, a preset is removed, and a template or Library item goes to the Trash.
+Undoing a change that added or restored something takes it away again: a color is marked as removed, a preset is removed, and a template or Library item goes to the Trash. If a restore changed other values too, such as the name, those are put back first.
 
 It is refused when:
 
