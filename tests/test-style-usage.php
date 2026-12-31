@@ -178,6 +178,25 @@ return static function ( int $admin ): void {
 	$GLOBALS['wpdb']->suppress_errors( false );
 	T::refused( $reply, 'database', 'a failed query is not the end of the list' );
 
+	// Divi has two color settings for a whole page, outside its content.
+	$tint     = $add_color( '#667788' );
+	$settings = T::post( $page( $blurb( '' ) ), array( 'post_status' => 'publish' ) );
+	update_post_meta( $settings, '_et_pb_section_background_color', $tint );
+	$found = $inspect( array( 'color_id' => $tint ) );
+	T::same( array( 0, 1 ), array( $found['places'][ $settings ]['elements'] ?? null, $found['places'][ $settings ]['page_settings'] ?? null ), 'a color in the page settings is a use', $found );
+	update_post_meta( $settings, '_et_pb_content_area_background_color', $tint );
+	T::same( 2, $inspect( array( 'color_id' => $tint ) )['places'][ $settings ]['page_settings'] ?? null, 'both settings count' );
+	$totals = array( 0, 0 );
+	$next   = null;
+	do {
+		$part = T::run( 'inspect-styles', null === $next ? array() : array( 'cursor' => $next ) );
+		$row  = array_column( $part['colors'], null, 'id' )[ $tint ];
+		$totals[0] += $row['places'];
+		$totals[1] += $row['page_settings'] ?? 0;
+		$next       = $part['next_cursor'];
+	} while ( ! $part['done'] );
+	T::same( array( 1, 2 ), $totals, 'the overview counts them too' );
+
 	// PHP gives up on a section beyond this limit, and the parser then returns it as text.
 	$large = T::post( $page( str_repeat( $blurb( '' ), 600 ) ), array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish' ) );
 	$users = array( T::post( $page( $blurb( "global_module=\"$large\"" ) ) ), T::post( $page( $blurb( "global_module=\"$large\"" ) ) ) );

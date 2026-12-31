@@ -18,6 +18,9 @@ final class Style_Usage {
 
 	const STATUSES = array( 'publish', 'future', 'draft', 'pending', 'private' );
 
+	/** Settings of a whole page, outside its content, that take a global color. */
+	const PAGE_COLORS = array( '_et_pb_content_area_background_color', '_et_pb_section_background_color' );
+
 	private $colors;
 	private $presets;
 
@@ -76,6 +79,11 @@ final class Style_Usage {
 						$here['colors'][ $id ]              = true;
 					}
 				}
+				foreach ( $post->page_colors as $id ) {
+					$colors[ $id ]                   = $colors[ $id ] ?? self::color_row( $id, null, count( $this->presets_with( $id ) ) );
+					$colors[ $id ]['page_settings'] += 1;
+					$here['colors'][ $id ]           = true;
+				}
 				foreach ( array_keys( $here['presets'] ?? array() ) as $key ) {
 					++$presets[ $key ]['places'];
 				}
@@ -105,7 +113,8 @@ final class Style_Usage {
 			'through_presets',
 			static function ( array $use ) use ( $id ): ?bool {
 				return isset( $use['colors'][ $id ] ) ? ! $use['colors'][ $id ] : null;
-			}
+			},
+			$id
 		);
 	}
 
@@ -129,9 +138,10 @@ final class Style_Usage {
 	/**
 	 * Lists the layouts with elements that match.
 	 *
-	 * @param callable $match Null for an element that does not match; otherwise whether it counts for $indirect too.
+	 * @param callable    $match Null for an element that does not match; otherwise whether it counts for $indirect too.
+	 * @param string|null $color A color to look for in the page settings as well.
 	 */
-	private function places( string $question, string $cursor, array $needles, string $indirect, callable $match ): array {
+	private function places( string $question, string $cursor, array $needles, string $indirect, callable $match, ?string $color = null ): array {
 		$places = array();
 		$hidden = array(
 			'places'   => 0,
@@ -141,12 +151,15 @@ final class Style_Usage {
 			$question,
 			$cursor,
 			$needles,
-			static function ( \stdClass $post, array $uses ) use ( &$places, &$hidden, $indirect, $match ): bool {
+			static function ( \stdClass $post, array $uses ) use ( &$places, &$hidden, $indirect, $match, $color ): bool {
 				$place = array(
 					'elements'             => 0,
 					$indirect              => 0,
 					'through_global_items' => 0,
 				);
+				if ( null !== $color ) {
+					$place['page_settings'] = count( array_keys( $post->page_colors, $color, true ) );
+				}
 				foreach ( $uses as $use ) {
 					$found = $match( $use );
 					if ( null !== $found ) {
@@ -155,7 +168,7 @@ final class Style_Usage {
 						$place['through_global_items'] += (int) $use['through_global_item'];
 					}
 				}
-				if ( 0 === $place['elements'] ) {
+				if ( 0 === $place['elements'] && empty( $place['page_settings'] ) ) {
 					return false;
 				}
 				if ( ! self::may_name( $post ) ) {
@@ -206,7 +219,7 @@ final class Style_Usage {
 			foreach ( $posts as $index => $post ) {
 				$last = (int) $post->ID;
 				++$checked;
-				if ( null === $needles || self::holds( $post->post_content, $needles ) ) {
+				if ( null === $needles || array() !== $post->page_colors || self::holds( $post->post_content, $needles ) ) {
 					try {
 						$stop = $each( $post, $this->uses( self::read( $post->post_content ) ) );
 					} catch ( Refusal $e ) {
@@ -236,6 +249,25 @@ final class Style_Usage {
 		// phpcs:ignore WordPress.DB -- counts must match what is stored now, and get_posts() lets other plugins hide posts.
 		$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE, self::BATCH ) ) ) );
 		self::require_database();
+		return self::with_page_colors( $posts );
+	}
+
+	private static function with_page_colors( array $posts ): array {
+		global $wpdb;
+		$colors = array();
+		if ( array() !== $posts ) {
+			$ids  = implode( ', ', array_map( 'intval', array_column( $posts, 'ID' ) ) );
+			$keys = implode( ', ', array_fill( 0, count( self::PAGE_COLORS ), '%s' ) );
+			// phpcs:ignore WordPress.DB -- read together with the posts above, for the same reason.
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN ( $ids ) AND meta_key IN ( $keys ) AND meta_value LIKE 'gcid-%%' ORDER BY meta_id DESC", self::PAGE_COLORS ) );
+			self::require_database();
+			foreach ( $rows as $row ) {
+				$colors[ $row->post_id ][ $row->meta_key ] = $row->meta_value;
+			}
+		}
+		foreach ( $posts as $post ) {
+			$post->page_colors = array_values( $colors[ $post->ID ] ?? array() );
+		}
 		return $posts;
 	}
 
@@ -413,6 +445,7 @@ final class Style_Usage {
 			'places'          => 0,
 			'elements'        => 0,
 			'through_presets' => 0,
+			'page_settings'   => 0,
 		);
 	}
 

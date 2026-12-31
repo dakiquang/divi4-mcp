@@ -346,6 +346,7 @@ For one color or preset, `places` lists each layout with its post ID, title, typ
 | `through_presets` | For a color: those that get it from a preset. `presets` lists the presets that hold it |
 | `by_default` | For a preset: those without a preset of their own. They follow the default of their module |
 | `through_global_items` | Those that a page shows from a global Library item |
+| `page_settings` | For a color: not elements, but the two background colors in Divi's page settings, for the content area and for sections |
 
 Posts this account may not edit are only counted, in `hidden`. Without a color or preset, the reply has `colors` and `presets` with the totals. A color whose `color` is `null` no longer exists, but layouts still name it.
 
