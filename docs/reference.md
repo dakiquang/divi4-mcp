@@ -12,6 +12,8 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/add-section`](#divi4-mcpadd-section) | Yes | No |
 | [`divi4-mcp/add-row`](#divi4-mcpadd-row) | Yes | No |
 | [`divi4-mcp/replace-in-layout`](#divi4-mcpreplace-in-layout) | Yes | No |
+| [`divi4-mcp/change-attributes`](#divi4-mcpchange-attributes) | Yes | No |
+| [`divi4-mcp/lock-elements`](#divi4-mcplock-elements) | Yes | No |
 | [`divi4-mcp/list-library-items`](#divi4-mcplist-library-items) | No | No |
 | [`divi4-mcp/apply-library-item`](#divi4-mcpapply-library-item) | Yes | Yes |
 | [`divi4-mcp/create-library-item`](#divi4-mcpcreate-library-item) | Yes | No |
@@ -179,6 +181,70 @@ The image has:
 A call that finds nothing is refused and says what was left alone.
 
 **Permission:** edit the page.
+
+### `divi4-mcp/change-attributes`
+
+Removes settings from elements, so they follow their preset or Divi's default again, or replaces one value with another across a page.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `settings` | array | Yes | The settings. See below |
+| `modules` | array | No | Only elements of these types, such as `et_pb_button` |
+| `elements` | array | No | Only these elements, by [address](#addresses). What they hold is left alone |
+| `dry_run` | boolean | No | Default `false` |
+
+Each setting has:
+
+| Key | Description |
+|---|---|
+| `name` | Required. Such as `background_image` or `header_font_size_phone` |
+| `from` | Only where the setting has exactly this value. Required with `to` |
+| `to` | The new value. Left out, the setting is removed |
+| `all_states` | `true` includes its values for tablet, phone, hover and sticky. Default `false` |
+| `expected_count` | How many values should change. The call is refused when it differs |
+
+```json
+{
+  "post_id": 42,
+  "version": "<version>",
+  "settings": [
+    { "name": "background_image" },
+    { "name": "header_text_color", "from": "#1a2b3c", "to": "gcid-primary-color", "all_states": true }
+  ],
+  "elements": ["0.0.1", "0.0.2.0"],
+  "dry_run": true
+}
+```
+
+**Returns** `saved`, `version`, `restore_revision_id`, `changes` (each with `address`, `module`, `name`, `before` and `after`) and `skipped` (each with the `reason`).
+
+**What stays.** Global elements, dynamic content, and settings that Divi does not know. Locked elements stay when the Divi Role Editor does not give this account **Lock Item**. Divi's own attributes, such as `_builder_version`, are refused. New texts and images go through [`replace-in-layout`](#divi4-mcpreplace-in-layout).
+
+**Permission:** edit the page, and what the Divi Role Editor asks for each setting.
+
+### `divi4-mcp/lock-elements`
+
+Locks sections, rows or modules, or unlocks them. In the Divi Builder nobody changes a locked element, or what it holds, before unlocking it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `elements` | array | Yes | [Addresses](#addresses). A column cannot be locked on its own |
+| `locked` | boolean | Yes | `true` locks, `false` unlocks |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "elements": ["0", "2.1"], "locked": true }
+```
+
+**Returns** `saved`, `version`, `restore_revision_id`, `changes` and `skipped`, the elements that were in that state already.
+
+A lock guards against mistakes. Accounts with **Lock Item** can still change a locked element with the tools.
+
+**Permission:** edit the page, and **Lock Item** in the Divi Role Editor.
 
 ## Divi Library
 

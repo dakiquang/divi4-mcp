@@ -32,6 +32,7 @@ Add names to run a part, such as `styles docs`:
 | `pages` | New pages, sections and rows, conflicts, permissions |
 | `library` | Library items |
 | `replace` | Texts and images replaced across a layout |
+| `attributes` | Settings removed or replaced on many elements, and locks |
 | `styles` | Global colors, presets and `style-elements` |
 | `dynamic` | Dynamic content and icons |
 | `conditions` | Display conditions, each type shown and hidden |
