@@ -183,14 +183,27 @@ final class Dynamic_Content {
 		return false;
 	}
 
-	/** Why this account may not store a value that shows a custom field, or null. */
-	public static function field_refusal( string $stored ): ?string {
-		$value = et_builder_parse_dynamic_content( $stored );
-		if ( ! $value->is_dynamic() || ! self::is_custom_field( (string) $value->get_content() ) ) {
-			return null;
+	/** Why this account may not store a value that shows a custom field, or null. $bound says that the element lists it as dynamic. */
+	public static function field_refusal( string $stored, bool $bound ): ?string {
+		$stored = trim( $stored );
+		// Divi reads all of these as quotes and takes line breaks out.
+		$plain = str_replace( array( '&#8220;', '&#8221;', '&#8243;', '%22', "\r", "\n" ), array( '"', '"', '"', '"', '', '' ), $stored );
+		$found = false;
+		foreach ( array_unique( array( $stored, $plain ) ) as $form ) {
+			$value  = et_builder_parse_dynamic_content( $form );
+			$source = $value->is_dynamic() ? (string) $value->get_content() : '';
+			$found  = $found || $value->is_dynamic();
+			if ( self::is_custom_field( $source ) ) {
+				$refusal = self::name_refusal( self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) ) );
+				if ( null !== $refusal ) {
+					return $refusal;
+				}
+			}
 		}
-		$source = (string) $value->get_content();
-		return self::name_refusal( self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) ) );
+		// Divi decodes damaged forms, too, and may find something else in them than this check does.
+		$coded  = false !== strpos( $stored, '@ET-DC@' );
+		$usable = $coded ? preg_match( '~^(?:<p>)?@ET-DC@[A-Za-z0-9+/]+=*@(?:</p>)?$~i', $stored ) : $found || ! preg_match( '/[{\\\\]/', $stored );
+		return $bound && ! $usable ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
 	}
 
 	/** Why this account may not bring in an element that uses this custom field, or null. */

@@ -512,8 +512,7 @@ final class Style_Usage {
 			$synced = 'all' === $item['atts']['saved_tabs'] || false !== strpos( (string) $item['atts']['saved_tabs'], 'general' );
 		}
 		if ( ! in_array( $item['tag'], Library::STRUCTURE, true ) ) {
-			// A module is shown with the preset the page names, not with the one of the item.
-			$apart[] = '_module_preset';
+			$apart = array_merge( $apart, Global_Elements::kept_by_page( (string) get_post( $global )->post_content, $root ) );
 		}
 		$item['atts'] = array_diff_key( (array) $root['atts'], array_flip( array_filter( $apart, 'is_string' ) ) ) + (array) $item['atts'];
 		if ( $synced ) {

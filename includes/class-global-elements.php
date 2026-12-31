@@ -87,7 +87,7 @@ final class Global_Elements {
 		$item_id = Library::store( $name, $content, $kind, $post->post_type, array(), true );
 		try {
 			if ( (string) get_post( $item_id )->post_content !== $content ) {
-				throw new Refusal( 'a plugin or filter changes the Library item while saving, so the page would look different.' );
+				throw new Refusal( current_user_can( 'unfiltered_html' ) ? 'a plugin or filter changes the Library item while saving, so the page would look different.' : 'WordPress changes the Library item while saving, because this account may not post any HTML (unfiltered_html). An account with that right can make this element global.' );
 			}
 			$reply = self::link( $input, false, $item_id );
 		} catch ( \Throwable $e ) {
@@ -217,13 +217,11 @@ final class Global_Elements {
 				throw new Refusal( sprintf( 'Library item %d was saved by an old version of Divi. Open and save it in the Divi Library first.', $item->ID ) );
 			}
 			$own_keys   = (array) json_decode( (string) get_post_meta( $item->ID, Library::LEFT_TO_PAGES, true ), true );
-			$own_keys[] = '_module_preset';
-			if ( preg_match( '/\s([\w-]+)="[^"]*"$/', substr( $text, $roots[0]['start'], $roots[0]['content_at'] - 1 - $roots[0]['start'] ), $last ) ) {
-				// Divi does not read the last setting of a module's item when "]" follows it at once.
-				$own_keys[] = $last[1];
-			}
-		} elseif ( Structure::SECTION === $element['tag'] ) {
-			$own_keys = array( 'next_background_color', 'prev_background_color' );
+			$own_keys = array_merge( $own_keys, self::kept_by_page( $text, $roots[0] ) );
+		} else {
+			// Of the page nothing is shown but the colors a section takes from its neighbors.
+			$own_keys = Structure::SECTION === $element['tag'] ? array( 'next_background_color', 'prev_background_color' ) : array();
+			$set     += array_fill_keys( array_diff( array_keys( Attributes::of( $element ) ), $own_keys, array( 'fb_built', '_builder_version' ) ), null );
 		}
 		foreach ( Attributes::of( $roots[0] ) as $name => list( , $value ) ) {
 			if ( ! in_array( $name, $own_keys, true ) && ! in_array( $name, self::LINK, true ) ) {
@@ -238,6 +236,13 @@ final class Global_Elements {
 		$close = '[/' . $element['tag'] . ']';
 		$inner = substr( $text, $roots[0]['content_at'], $roots[0]['end'] - strlen( $close ) - $roots[0]['content_at'] );
 		return substr( $copy, 0, $root['content_at'] ) . $inner . $close;
+	}
+
+	/** Settings a global module always takes from the page: its preset, and what Divi does not read from the Library item. */
+	public static function kept_by_page( string $text, array $root ): array {
+		// Divi does not read the last setting of the item when "]" follows it at once.
+		$tag = $root['content_at'] < 0 ? '' : substr( $text, $root['start'], $root['content_at'] - 1 - $root['start'] );
+		return array_merge( array( '_module_preset' ), preg_match( '/\s([\w-]+)="[^"]*"$/', $tag, $last ) ? array( $last[1] ) : array() );
 	}
 
 	private static function retagged( string $markup, array $set, string $address ): string {

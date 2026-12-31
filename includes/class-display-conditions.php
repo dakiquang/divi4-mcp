@@ -213,6 +213,9 @@ final class Display_Conditions {
 			if ( '' !== $id && array( 'id' ) === array_keys( $condition ) ) {
 				$list[] = $present[ $id ];
 			} else {
+				if ( '' !== $id && ! self::is_known( $present[ $id ]->condition ) ) {
+					throw new Refusal( sprintf( 'Condition "%1$s" (%2$s) is not one this tool can change. Send its id alone to keep it, or change it in the Divi Builder.', $id, $present[ $id ]->condition ) );
+				}
 				if ( ! isset( $condition['type'] ) ) {
 					throw new Refusal( sprintf( 'Condition %d needs a type. To keep a present condition send its id alone.', $index ) );
 				}

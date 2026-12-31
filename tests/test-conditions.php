@@ -83,6 +83,7 @@ return static function ( int $admin ): void {
 	$now = $raw();
 	T::refused( $set( array() ), 'Send its id to keep it', 'refused: removing a condition of an add-on' );
 	T::refused( $set( array( array( 'id' => 'own-1' ) ), array( 'match' => 'all' ) ), 'Keep the present match', 'refused: another match for a condition of an add-on' );
+	T::refused( $set( array( array( 'id' => 'own-1', 'type' => 'loggedInStatus', 'rule' => 'loggedIn' ) ) ), 'not one this tool can change', 'refused: another condition in its place' );
 	T::same( $now, $raw(), 'the condition of the add-on is still there' );
 	wp_update_post( wp_slash( array( 'ID' => $post, 'post_content' => preg_replace( '/ display_conditions="[^"]*"/', '', T::content( $post ) ) ) ) );
 	$roles = array( array( 'type' => 'userRole', 'rule' => 'is', 'values' => array( 'editor' ) ), array( 'type' => 'userRole', 'rule' => 'is', 'values' => array( 'author' ) ) );

@@ -188,7 +188,7 @@ final class Layout_Transfer {
 		}
 		$file     = (array) json_decode( $json, true );
 		$content  = self::content_of( $file );
-		self::require_open_bindings( $content );
+		self::require_open_bindings( $content, is_array( $file['presets'] ?? null ) ? $file['presets'] : array() );
 		$dry_run  = ! empty( $input['dry_run'] );
 		$styles   = array();
 		$warnings = array();
@@ -267,34 +267,48 @@ final class Layout_Transfer {
 	}
 
 	/** Refuses dynamic content and display conditions that this account could not set on a page. */
-	private static function require_open_bindings( string $content ): void {
+	private static function require_open_bindings( string $content, array $presets ): void {
 		self::each(
 			Bridge::items( $content ),
-			static function ( array $path ): void {
+			static function ( array $path ) use ( $presets ): void {
 				$element = $path[ count( $path ) - 1 ];
-				$values  = array_filter( (array) $element['atts'], 'is_string' );
-				$shown   = $values[ Display_Conditions::ATTRIBUTE ] ?? '';
-				if ( '' !== $shown ) {
-					$refusal = Bridge::style_refusal( $element['tag'], Display_Conditions::ATTRIBUTE );
-					if ( null !== $refusal ) {
-						throw new Refusal( $refusal );
-					}
-					$refusal = Display_Conditions::field_refusal( $shown );
-					if ( null !== $refusal ) {
-						throw new Refusal( sprintf( 'A display condition of a %1$s in this file %2$s', $element['tag'], $refusal ) );
-					}
+				$sets    = array( array_filter( (array) $element['atts'], 'is_string' ) );
+				$module  = Site_Styles::preset_module( $path );
+				$preset  = $presets[ $module ]['presets'][ self::named_in( $presets, $module, $path ) ] ?? null;
+				if ( is_array( $preset ) && is_array( $preset['settings'] ?? null ) ) {
+					// Divi adds the settings of the preset to the element before it looks for bindings.
+					$sets[] = (array) self::preset( $preset, array() )->settings;
 				}
 				foreach ( $element['children'] as $child ) {
-					$values[] = Bridge::is_text( $child ) ? (string) $child['content'] : '';
-				}
-				foreach ( $values as $value ) {
-					$refusal = Dynamic_Content::field_refusal( str_replace( '%22', '"', $value ) );
-					if ( null !== $refusal ) {
-						throw new Refusal( sprintf( 'A %1$s in this file %2$s', $element['tag'], $refusal ) );
+					if ( Bridge::is_text( $child ) ) {
+						$sets[] = array( 'content' => (string) $child['content'] );
 					}
+				}
+				$bound = explode( ',', implode( ',', array_column( $sets, '_dynamic_attributes' ) ) );
+				foreach ( $sets as $values ) {
+					self::require_open_values( $element['tag'], $values, $bound );
 				}
 			}
 		);
+	}
+
+	private static function require_open_values( string $tag, array $values, array $bound ): void {
+		foreach ( $values as $name => $value ) {
+			if ( Display_Conditions::ATTRIBUTE === $name && '' !== $value ) {
+				$refusal = Bridge::style_refusal( $tag, $name );
+				if ( null !== $refusal ) {
+					throw new Refusal( $refusal );
+				}
+				$refusal = Display_Conditions::field_refusal( $value );
+				if ( null !== $refusal ) {
+					throw new Refusal( sprintf( 'A display condition of a %1$s in this file %2$s', $tag, $refusal ) );
+				}
+			}
+			$refusal = Dynamic_Content::field_refusal( $value, in_array( (string) $name, $bound, true ) );
+			if ( null !== $refusal ) {
+				throw new Refusal( sprintf( 'A %1$s in this file, or its preset, %2$s', $tag, $refusal ) );
+			}
+		}
 	}
 
 	/** What the layout becomes on this site, and the colors and presets it needs. */

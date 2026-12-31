@@ -107,6 +107,9 @@ return static function ( int $admin ): void {
 	wp_update_post( array( 'ID' => $global, 'post_status' => 'draft' ) );
 	$counts = $count( $inspect( array( 'color_id' => $other ) ), 'through_presets' );
 	T::same( array( 2, 1, 0 ), $counts[ $linked ] ?? null, 'without the item, Divi shows the copy on the page' );
+	wp_update_post( array( 'ID' => $global, 'post_status' => 'publish', 'post_content' => wp_slash( "[et_pb_blurb $b background_color=\"#123456\"][/et_pb_blurb]" ) ) );
+	update_post_meta( $global, '_et_pb_excluded_global_options', '[]' );
+	T::same( array( 2, 1 ), array_slice( $count( $inspect( array( 'color_id' => $other ) ), 'through_presets' )[ $linked ] ?? array(), 0, 2 ), 'a last setting of the item that Divi does not read leaves the color of the page' );
 	$self = T::post( '', array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish' ) );
 	wp_update_post( wp_slash( array( 'ID' => $self, 'post_content' => $page( $blurb( "global_module=\"$self\" _module_preset=\"$chosen\"" ) ) ) ) );
 	T::ok( isset( $inspect( array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen ) )['last']['done'] ), 'an item that links to itself ends' );

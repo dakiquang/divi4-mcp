@@ -158,6 +158,23 @@ return static function ( int $admin ): void {
 	T::refused( $import( $legacy, $dry ), 'keeps hidden', 'also in the form of old Divi versions' );
 	T::ok( ! is_wp_error( $import( $bound( 'post_meta_key', array( 'meta_key' => 'price' ) ), $dry ) ), 'another custom field' );
 	T::ok( ! is_wp_error( $import( $bound( 'post_title', array() ), $dry ) ), 'the title' );
+	$titled = static function ( string $title, string $more = '' ) use ( $b, $file ): array {
+		return $file( "[et_pb_heading title=\"$title\" _dynamic_attributes=\"title\" $more $b][/et_pb_heading]" );
+	};
+	$old   = '{"dynamic":true,"content":"post_meta_key","settings":{"meta_key":"_secret"}}';
+	$coded = et_builder_serialize_dynamic_content( true, 'post_meta_key', array( 'before' => 'xx', 'meta_key' => '_secret' ) );
+	foreach ( array(
+		'curly quotes'      => str_replace( '"', '&#8220;', $old ),
+		'a line break'      => str_replace( array( '"', '_secret' ), array( '%22', "_sec\nret" ), $old ),
+		'without the marks' => trim( str_replace( '@ET-DC@', '', $coded ), '@' ),
+	) as $form => $title ) {
+		T::refused( $import( $titled( $title ), $dry ), 'keeps hidden', "also written with $form" );
+	}
+	T::refused( $import( $titled( substr_replace( et_builder_serialize_dynamic_content( true, 'post_title', array() ), '%', 20, 0 ) ), $dry ), 'cannot be checked', 'a damaged binding' );
+	T::ok( ! is_wp_error( $import( $titled( 'Plain title' ), $dry ) ), 'a plain text where a binding was' );
+	$through            = $file( "[et_pb_heading _module_preset=\"abc\" $b][/et_pb_heading]" );
+	$through['presets'] = array( 'et_pb_heading' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Bound', 'version' => '4.27.9', 'settings' => array( '_dynamic_attributes' => 'title', 'title' => $coded ) ) ) ) );
+	T::refused( $import( $through, $dry ), 'keeps hidden', 'also in a preset' );
 	$shown = $file( "[et_pb_text display_conditions=\"W10=\" $b]<p>x</p>[/et_pb_text]" );
 	T::ok( false !== strpos( implode( ' ', $import( $shown, $dry )['warnings'] ?? array() ), 'display conditions' ), 'conditions are named, because they may hold IDs' );
 	$when = static function ( array $field ) use ( $b, $file ): array {

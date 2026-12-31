@@ -81,6 +81,14 @@ return static function ( int $admin ): void {
 	T::same( "[et_pb_section fb_built=\"1\" $b]{$row}[/et_pb_section]\n" . $local, T::content( $id ), 'the copy has the new rows' );
 	T::same( T::content( $id ), is_array( $exported ) ? $exported['layout']['data']->{$id} : $exported, 'an export has the same copy' );
 
+	// Divi shows nothing of what only the page has set on a section.
+	$only = T::post( "[et_pb_section fb_built=\"1\" module_class=\"only-here\" $b]{$row}[/et_pb_section]" );
+	$made = $change( $only, '0', 'make_global' );
+	wp_update_post( wp_slash( array( 'ID' => $made['item_id'], 'post_content' => str_replace( ' module_class="only-here"', '', T::content( $made['item_id'] ) ) ) ) );
+	$before = $html( T::content( $only ) );
+	$change( $only, '0', 'detach' );
+	T::same( array( false, $before ), array( strpos( $before . T::content( $only ), 'only-here' ), $html( T::content( $only ) ) ), 'a setting taken out of the item is not in the copy' );
+
 	// An item that is gone.
 	$made = $change( $id, '1', 'make_global' );
 	wp_delete_post( $made['item_id'], true );

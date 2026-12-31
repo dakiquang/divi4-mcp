@@ -56,8 +56,13 @@ return static function ( int $admin ): void {
 	T::refused( $from( $serve( 'no', 404 ), array( 'name' => 'Lost font', 'url' => $url ) ), '404', 'an address without a file' );
 	T::refused( $from( $serve( '<html>' ), array( 'name' => 'Lost font', 'url' => $url ) ), 'not a complete', 'a web page instead of a font' );
 	T::refused( $add( array( 'name' => 'Lost font', 'url' => 'http://example.com/x.ttf' ) ), 'https', 'an address without https' );
-	foreach ( array( '127.0.0.1', '10.1.2.3', '169.254.169.254', '[::1]' ) as $inside ) {
+	foreach ( array( '127.0.0.1', '10.1.2.3', '169.254.169.254', '[::1]', '100.100.100.200', '198.18.0.1', '224.0.0.1' ) as $inside ) {
 		T::refused( $add( array( 'name' => 'Lost font', 'url' => "https://$inside/x.ttf" ) ), 'public https', "an address inside the network: $inside" );
+	}
+	$public = array( 'https://1.1.1.1/x.ttf' => true, 'https://ü.example.com/x.ttf' => false, 'https://1.1.1.1./x.ttf' => false );
+	foreach ( $public as $address => $taken ) {
+		$reply = $from( $serve( 'no', 404 ), array( 'name' => 'Lost font', 'url' => $address ) );
+		T::refused( $reply, $taken ? '404' : 'public https', "whether the server is asked: $address" );
 	}
 	$moved = static function ( string $to ) use ( $serve, $font, &$asked ): callable {
 		return static function ( $reply, array $args, string $url ) use ( $to, $serve, $font ) {
@@ -71,6 +76,12 @@ return static function ( int $admin ): void {
 	T::refused( $from( $moved( str_replace( 'https:', 'http:', $url ) ), array( 'name' => 'Lost font', 'url' => $url ) ), 'public https', 'an address that leads away from https' );
 	$reply = $from( $moved( $url . '?v=2' ), array( 'name' => $name . ' moved', 'url' => $url ) );
 	T::ok( ! is_wp_error( $reply ), 'a font that has moved', $reply );
+	$public = new ReflectionMethod( Divi4_MCP\Fonts::class, 'is_public' );
+	$public->setAccessible( true );
+	$asked = array_map( static function ( string $ip ) use ( $public ): bool {
+		return $public->invoke( null, $ip );
+	}, array( '1.1.1.1', '100.63.0.1', '100.128.0.1', '198.20.0.1', '100.64.0.1', '100.127.255.255', '192.0.0.8', '198.19.0.1', '239.1.1.1' ) );
+	T::same( array( true, true, true, true, false, false, false, false, false ), $asked, 'which addresses are public, whatever WordPress refuses' );
 	$pinned = new ReflectionMethod( Divi4_MCP\Fonts::class, 'pinned' );
 	$pinned->setAccessible( true );
 	T::ok( is_callable( $pinned->invoke( null, $url ) ), 'the connection uses the server that was checked' );

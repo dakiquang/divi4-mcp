@@ -157,31 +157,32 @@ final class Page_Css {
 	}
 
 	/**
-	 * Allows @import only in its plain form with an address of this site. Anything else that a browser, or a
-	 * plugin that takes comments out, could read as an @import is refused, also inside comments and texts.
+	 * Allows @import only in its plain form with an address of this site, and not next to comments, escapes or
+	 * control characters: browsers and plugins that change CSS disagree on what those do to an address.
 	 */
 	private static function require_own_imports( string $css ): void {
+		// A browser reads "@\69mport" as "@import", and "@im/**/port" becomes one when a plugin takes comments out.
+		$plain = (string) preg_replace_callback(
+			'/\\\\(?:([0-9a-f]{1,6})\s?|(.))/is',
+			static function ( array $part ): string {
+				$code = hexdec( $part[1] );
+				return '' === $part[1] ? $part[2] : ( $code < 128 ? chr( (int) $code ) : '?' );
+			},
+			$css . "\n" . preg_replace( '~/\*.*?\*/~s', '', $css )
+		);
+		if ( false === stripos( $plain, '@import' ) ) {
+			return;
+		}
 		$server = static function ( string $url ): string {
 			return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) . ':' . (string) wp_parse_url( $url, PHP_URL_PORT );
 		};
-		foreach ( array( $css, (string) preg_replace( '~/\*.*?\*/~s', '', $css ) ) as $text ) {
-			// A browser reads "@\69mport" as "@import".
-			$plain = (string) preg_replace_callback(
-				'/\\\\(?:([0-9a-f]{1,6})\s?|(.))/is',
-				static function ( array $part ): string {
-					$code = hexdec( $part[1] );
-					return '' === $part[1] ? $part[2] : ( $code < 128 ? chr( (int) $code ) : '?' );
-				},
-				$text
-			);
-			$fine  = 0;
-			preg_match_all( '~@import\s+(?:url\(\s*)?(["\']?)([^\s"\'()\\\\;]+)\1\s*\)?[^;{}"\'\\\\]*(?:;|$)~i', $text, $imports );
-			foreach ( $imports[2] as $url ) {
-				$fine += preg_match( '~^(?:https?:)?//~i', $url ) ? (int) ( $server( $url ) === $server( home_url() ) ) : (int) ( false === strpos( $url, ':' ) );
-			}
-			if ( substr_count( strtolower( $plain ), '@import' ) !== $fine ) {
-				throw new Refusal( '@import may load CSS from this site only, written as @import "address"; without escapes or comments in it. Add a font with add-font, or pick one that Divi has.' );
-			}
+		$fine   = 0;
+		preg_match_all( '~@import\s+(?:url\(\s*)?(["\']?)([^\s"\'()\\\\;]+)\1\s*\)?[^;{}"\'\\\\]*(?:;|$)~i', $css, $imports );
+		foreach ( $imports[2] as $url ) {
+			$fine += preg_match( '~^(?:https?:)?//~i', $url ) ? (int) ( $server( $url ) === $server( home_url() ) ) : (int) ( false === strpos( $url, ':' ) );
+		}
+		if ( preg_match( '~/\*|\\\\|[\x00-\x08\x0b-\x1f\x7f]~', str_replace( "\r", '', $css ) ) || substr_count( strtolower( $css ), '@import' ) !== $fine ) {
+			throw new Refusal( '@import may load CSS from this site only, written as @import "address"; and with no comments, backslashes or control characters anywhere in the CSS. Add a font with add-font, or pick one that Divi has.' );
 		}
 	}
 }

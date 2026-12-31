@@ -150,6 +150,12 @@ final class Fonts {
 		return self::limited( (string) wp_remote_retrieve_body( $reply ) );
 	}
 
+	/** Whether an IPv4 address belongs to the internet. The filter of PHP leaves out shared, test and group addresses. */
+	private static function is_public( string $ip ): bool {
+		return filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE )
+			&& ! preg_match( '/^(?:100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])|192\.0\.[02]|192\.88\.99|198\.1[89]|198\.51\.100|203\.0\.113|2(?:2[4-9]|3\d))\./', $ip );
+	}
+
 	/**
 	 * Refuses an address that is not public. Returns what makes the connection use the server that was checked:
 	 * WordPress looks at the IPv4 address only, and the name is resolved once more for the connection.
@@ -158,7 +164,7 @@ final class Fonts {
 		$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$own    = 0 === strcasecmp( $host, (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		$ip     = gethostbyname( $host );
-		$public = $own || ( wp_http_validate_url( 'https://' . $ip . '/' ) && filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) );
+		$public = $own || ( preg_match( '/^[a-z0-9.-]*[a-z0-9]$/i', $host ) && wp_http_validate_url( 'https://' . $ip . '/' ) && self::is_public( $ip ) );
 		if ( 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) || ! wp_http_validate_url( $url ) || ! $public ) {
 			throw new Refusal( 'url has to be a public https address of a font file.' );
 		}

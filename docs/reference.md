@@ -408,7 +408,7 @@ Stores a layout from [`export-layout`](#divi4-mcpexport-layout) or from Divi's o
 - An element without a preset of its own gets the default preset it had on the other site as a named preset. When it had none, it follows the default preset of this site.
 - Images are not copied. `images` lists the ones on other sites; upload them to the Media Library and change their addresses with [`replace-in-layout`](#divi4-mcpreplace-in-layout).
 - `warnings` name modules this site does not have, code in the layout or its presets, and settings that point to IDs of the other site, such as menus, galleries and display conditions.
-- Dynamic content that shows a custom field starting with `_` is refused, and so are custom fields and display conditions that this account could not set on a page itself.
+- Dynamic content and display conditions that use a custom field starting with `_` are refused, also in presets, and so are custom fields and display conditions that this account could not set on a page itself. Dynamic content that is damaged is refused, too.
 - Import only files you trust.
 
 To take an import back, delete the item in the Divi Library for good and undo the `change_ids` with [`undo-site-change`](#divi4-mcpundo-site-change), the last one first.
@@ -755,7 +755,7 @@ Replaces the custom CSS in the page settings of one page, Library item or Theme 
 
 **Returns** `saved`, `version`, `css` and `previous_css`. WordPress keeps no revisions of this CSS: to go back, send `previous_css`.
 
-**What it refuses:** `<`, `@import` from another site or with escapes or comments in it, braces, quotes or comments that are not closed, and codes such as `%20`, which Divi takes out while saving.
+**What it refuses:** `<`, `@import` from another site, or in CSS with comments, backslashes or control characters, braces, quotes or comments that are not closed, and codes such as `%20`, which Divi takes out while saving.
 
 **Permission:** edit the page, and **Page Options** in the Divi Role Editor.
 

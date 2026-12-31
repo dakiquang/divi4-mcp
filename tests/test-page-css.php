@@ -53,6 +53,9 @@ return static function ( int $admin ): void {
 		'@import url(/x/*);@import url(https://example.com/x.css);/**/' => '@import',
 		'@import "/a.css" @import "//example.com/x.css";'    => '@import',
 		'@import "/\\/example.com/x.css";'                   => '@import',
+		'@import url(/a?/*);@import /*;*/url(//example.com/x.css);' => '@import',
+		"@import \"\x01//example.com/x.css\";"                => '@import',
+		'/* a comment */ @import "/own.css";'                => '@import',
 	) as $bad => $why ) {
 		T::refused( $save( $id, $bad ), $why, "refused: $bad" );
 	}
