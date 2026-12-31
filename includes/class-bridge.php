@@ -22,7 +22,7 @@ final class Bridge {
 	const NEEDED = array(
 		Builder_Registry::class => array( 'get', 'start_version' ),
 		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'element_refusal', 'layout_refusal', 'field_refusal', 'value_refusal', 'module_reader', 'writes_here' ),
-		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'field_refusal', 'is_divi_type', 'after_save' ),
+		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'tab_refusal', 'field_refusal', 'is_divi_type', 'after_save' ),
 		Layout_Adapter::class   => array( 'editing_user' ),
 		Layout_Lock::class      => array( 'acquire', 'holds', 'release' ),
 	);

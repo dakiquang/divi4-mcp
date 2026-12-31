@@ -174,6 +174,9 @@ final class Attribute_Abilities {
 						$name = (string) $name;
 						foreach ( self::planned( $stored, $name, $setting ) as $attribute => $value ) {
 							$attribute = (string) $attribute;
+							if ( null !== $value && Site_Styles::is_css_declarations( $element['tag'], $attribute ) ) {
+								$value = Site_Styles::closed_css( $value );
+							}
 							$reason    = self::refusal( $path, $attribute, $value, $stored[ $attribute ][2] );
 							$place     = array(
 								'address' => $address,

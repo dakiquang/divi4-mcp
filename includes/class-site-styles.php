@@ -260,6 +260,12 @@ final class Site_Styles {
 		return 'custom_css' === ( self::fields( $module )[ $base ]['type'] ?? '' ) && 'custom_css_free_form' !== $base && ! preg_match( '/(?:_last_edited|_enabled)$/', $name );
 	}
 
+	/** Divi puts its own declarations right after these, so a missing last semicolon breaks both. */
+	public static function closed_css( string $css ): string {
+		$css = rtrim( $css );
+		return '' === $css || ';' === substr( $css, -1 ) ? $css : $css . ';';
+	}
+
 	/** Some lists are grouped, with the real options one level down. */
 	private static function has_option( array $options, string $value ): bool {
 		foreach ( $options as $key => $option ) {

@@ -72,6 +72,7 @@ return static function ( int $admin ): void {
 	T::ok( ! is_wp_error( $reply ) && 2 === substr_count( $show(), 'Open value' ), 'custom fields can be bound', $reply );
 	$refused = array(
 		array( $bind( '0', 'title', 'post_meta_key', array( 'meta_key' => '_divi4mcp_hidden' ) ), 'keeps hidden', 'a hidden field' ),
+		array( $bind( '0', 'title', 'post_meta_key', array( 'meta_key' => '<x>_divi4mcp_hidden' ) ), 'keeps hidden', 'a hidden field behind a tag that Divi takes out' ),
 		array( $bind( '0', 'title', 'post_meta_key' ), 'needs the setting meta_key', 'a custom field without a name' ),
 		array( $bind( '0', 'title', 'post_featured_image' ), 'takes a source of type text', 'an image for a text field' ),
 		array( $bind( '1', 'src', 'post_title' ), 'takes a source of type image', 'a text for an image field' ),

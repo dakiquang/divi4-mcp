@@ -940,7 +940,7 @@ The types and what they use:
 }
 ```
 
-**Returns** `saved`, `version`, `restore_revision_id`, `match`, `conditions` and `previous`, the list from before. A condition of an add-on or an old Divi version is returned with `divi_settings`; it can be kept or left out, not changed.
+**Returns** `saved`, `version`, `restore_revision_id`, `match`, `conditions` and `previous`, the list from before. A condition of an add-on or an old Divi version is returned with `divi_settings`; keep it by sending its `id`. One of an add-on can be removed or changed only in the Divi Builder.
 
 **Not a protection.** A condition hides an element from the page. It does not keep its content secret, for example from search or the REST API.
 

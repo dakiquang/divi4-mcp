@@ -208,16 +208,34 @@ final class Display_Conditions {
 			}
 			unset( $present[ $id ] );
 		}
+		foreach ( $present as $id => $entry ) {
+			if ( ! self::is_known( $entry->condition ) ) {
+				throw new Refusal( sprintf( 'Condition "%1$s" (%2$s) is not one this tool can write again. Send its id to keep it, or remove it in the Divi Builder.', $id, $entry->condition ) );
+			}
+		}
 		foreach ( $list as $index => $entry ) {
 			if ( $operator !== ( $entry->operator ?? 'OR' ) ) {
+				if ( ! self::is_known( $entry->condition ) ) {
+					throw new Refusal( sprintf( 'With another match, condition "%1$s" (%2$s) would change, which this tool cannot write. Keep the present match, or change it in the Divi Builder.', $entry->id, $entry->condition ) );
+				}
 				$list[ $index ]           = clone $entry;
 				$list[ $index ]->operator = $operator;
 			}
 		}
 		if ( 'OR' === $operator ) {
-			self::refuse_ignored( $list, $sent );
+			// A new match changes how Divi reads the conditions that stay, too.
+			self::refuse_ignored( $list, self::match( $before ) === ( 'AND' === $operator ? 'all' : 'any' ) ? $sent : array_keys( $list ) );
 		}
 		return $list;
+	}
+
+	/** Whether this site has the type; others come from add-ons, or from a post type that is gone. */
+	private static function is_known( string $type ): bool {
+		try {
+			return isset( self::TYPES[ $type ] ) || self::post_type( $type );
+		} catch ( Refusal $e ) {
+			return false;
+		}
 	}
 
 	/** With "any", Divi uses only the last condition of most types and ignores the others. */
@@ -520,7 +538,7 @@ final class Display_Conditions {
 		if ( ! Dynamic_Content::sees_custom_fields() ) {
 			throw new Refusal( 'Divi\'s Role Editor does not let this account use custom fields ("Dynamic Content Custom Fields").' );
 		}
-		if ( '' === $name || is_protected_meta( $name, 'post' ) ) {
+		if ( '' === $name || Dynamic_Content::is_hidden( $name ) ) {
 			throw new Refusal( 'send the name of a custom field that WordPress does not keep hidden.' );
 		}
 		$json = self::json(

@@ -159,7 +159,7 @@ final class Dynamic_Content {
 				return $post instanceof \WP_Post && ( '' === $type || $type === $post->post_type ) && current_user_can( 'read_post', $post->ID ) ? null : 'takes the ID of a post of that type which this account can read.';
 		}
 		if ( 'meta_key' === $name ) {
-			return is_protected_meta( trim( $value ), 'post' ) ? 'names a field WordPress keeps hidden. Bind it in the Visual Builder if it is meant to be public.' : null;
+			return self::is_hidden( $value ) ? 'names a field WordPress keeps hidden. Bind it in the Visual Builder if it is meant to be public.' : null;
 		}
 		if ( preg_match( '/[<>]/', $value ) ) {
 			if ( ! current_user_can( 'unfiltered_html' ) ) {
@@ -170,6 +170,17 @@ final class Dynamic_Content {
 			}
 		}
 		return null;
+	}
+
+	/** Whether a name leads to a custom field that is kept from visitors. Divi filters the name as HTML before it reads the field. */
+	public static function is_hidden( string $name ): bool {
+		foreach ( array( $name, wp_kses_post( $name ), wp_strip_all_tags( $name ) ) as $read ) {
+			$read = trim( $read );
+			if ( '_' === ( $read[0] ?? '' ) || is_protected_meta( $read, 'post' ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Whether Divi will drop most HTML of these settings, because of who wrote the post. */

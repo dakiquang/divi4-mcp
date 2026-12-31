@@ -84,6 +84,9 @@ return static function ( int $admin ): void {
 	T::refused( $change( T::post( $page( "[et_pb_blurb $v title=\"A\"]x[/et_pb_blurb]" ) ), array( array( 'name' => 'title', 'from' => 'A', 'to' => 'B' ) ) ), 'replace-in-layout', 'refused: texts' );
 	T::refused( T::run( 'change-attributes', array( 'post_id' => $id, 'version' => 'old', 'settings' => array( array( 'name' => 'text_text_color' ) ) ) ), 'changed since', 'refused: a stale version' );
 
+	$css = T::post( $page( "[et_pb_text $v custom_css_main_element=\"color:red;\"]x[/et_pb_text]" ) );
+	T::ok( ! is_wp_error( $change( $css, array( array( 'name' => 'custom_css_main_element', 'from' => 'color:red;', 'to' => 'color:blue' ) ) ) ) && false !== strpos( T::content( $css ), 'custom_css_main_element="color:blue;"' ), 'CSS declarations end with a semicolon', T::content( $css ) );
+
 	// Long pages: every other byte stays.
 	foreach ( array( 7, 11 ) as $seed ) {
 		$modules = '';

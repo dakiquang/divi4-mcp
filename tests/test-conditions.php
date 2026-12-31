@@ -80,6 +80,15 @@ return static function ( int $admin ): void {
 	T::same( array( true, $own ), array( $same['saved'] ?? $same, $raw() ), 'conditions sent by ID keep every byte' );
 	$set( array( array( 'type' => 'postType', 'rule' => 'is', 'values' => array( 'page' ) ), array( 'id' => 'own-1' ) ) );
 	T::ok( false !== strpos( base64_decode( $raw() ), substr( base64_decode( $own ), 1, strpos( base64_decode( $own ), '},{' ) ) ), 'also when others change', base64_decode( $raw() ) );
+	$now = $raw();
+	T::refused( $set( array() ), 'Send its id to keep it', 'refused: removing a condition of an add-on' );
+	T::refused( $set( array( array( 'id' => 'own-1' ) ), array( 'match' => 'all' ) ), 'Keep the present match', 'refused: another match for a condition of an add-on' );
+	T::same( $now, $raw(), 'the condition of the add-on is still there' );
+	wp_update_post( wp_slash( array( 'ID' => $post, 'post_content' => preg_replace( '/ display_conditions="[^"]*"/', '', T::content( $post ) ) ) ) );
+	$roles = array( array( 'type' => 'userRole', 'rule' => 'is', 'values' => array( 'editor' ) ), array( 'type' => 'userRole', 'rule' => 'is', 'values' => array( 'author' ) ) );
+	$both  = $set( $roles, array( 'match' => 'all' ) );
+	$ids   = array_map( static function ( array $one ): array { return array( 'id' => $one['id'] ); }, $both['conditions'] ?? array() );
+	T::refused( $set( $ids, array( 'match' => 'any' ) ), 'ignores the others', 'refused: any for two kept conditions of one type' );
 	$gone = $set( array() );
 	T::same( array( true, $page ), array( $gone['saved'] ?? $gone, T::content( $post ) ), 'removing all leaves the page as it was' );
 	T::refused( $set( null ), 'Send conditions', 'refused: nothing to do' );

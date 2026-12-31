@@ -468,7 +468,7 @@ final class Style_Abilities {
 				}
 				$previous[ $field ] = $preset->settings->$field ?? null;
 				if ( null !== $value && Site_Styles::is_css_declarations( $module, $field ) ) {
-					$value = self::closed_css( (string) $value );
+					$value = Site_Styles::closed_css( (string) $value );
 				}
 				if ( null === $value ) {
 					unset( $preset->settings->$field );
@@ -498,12 +498,6 @@ final class Style_Abilities {
 			'previous_name'    => $before['name'],
 			'previous_default' => $before['default'],
 		);
-	}
-
-	/** Divi puts its own declarations right after these, so a missing last semicolon breaks both. */
-	private static function closed_css( string $css ): string {
-		$css = rtrim( $css );
-		return '' === $css || ';' === substr( $css, -1 ) ? $css : $css . ';';
 	}
 
 	public static function same_version( $stored, string $version, string $what, string $source ): void {
