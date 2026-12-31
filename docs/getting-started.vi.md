@@ -20,7 +20,7 @@ Trang này hướng dẫn từ lúc cài đến lúc dùng: cho AI như Claude C
 - Tài khoản Administrator.
 - Site staging hoặc local để thử trước, và một bản sao lưu database.
 
-Đã thử với WordPress 7.2, Divi 4.27.9 và Easy MCP AI 2.9.1 trên multisite local, chưa thử trên site đang chạy thật.
+Đã thử với WordPress 7.2, Divi 4.27.9 và Easy MCP AI 2.9.1 trên multisite local. Trên site đang chạy thật (WordPress 7.1) mới chạy các công cụ liệt kê và đọc, chưa thử công cụ ghi.
 
 Hãy làm đúng thứ tự trong trang này. Nếu kích hoạt hai plugin cùng lúc, Easy MCP AI coi phần lớn công cụ của Divi 4 MCP là đã được duyệt, và công cụ ghi sẽ bật sẵn.
 
@@ -34,7 +34,7 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 1. Mở **Easy MCP AI → Tools**.
 2. Ở nhóm **Destructive**, bấm **Disable all**. Vẫn khôi phục revision được.
 3. Ở nhóm **Unrestricted access**, bấm **Disable all**. Nhóm này gọi được các REST route khác của site: khi thử, `wp_rest_read` đọc được đơn hàng và khách hàng WooCommerce dù công cụ WooCommerce đang tắt.
-4. Ở **Read → WordPress Core**, tắt `wp_list_users`, `wp_get_user` và `wp_get_user_meta` nếu không cần.
+4. Ở nhóm **Read**, tắt `wp_list_users`, `wp_get_user` và `wp_get_user_meta` nếu không cần. Nếu site có đơn hàng hoặc bản ghi form liên hệ, tắt thêm `wp_find_in_site`, `wp_find_in_post`, `wp_list_cpt_items`, `wp_get_cpt_item` và `wp_get_post_full`: khi thử, `wp_find_in_site` tìm được chữ trong đơn hàng và bản ghi form.
 5. Để **Cloud tools** tắt. Nhóm này gửi dữ liệu ra dịch vụ bên ngoài.
 6. Bấm **Save changes**, kể cả khi không đổi gì.
 7. Trong **Settings**, giữ **Audit log** và **Change history** bật, **When plugins add tools** ở **Hold Write and Destructive**.
@@ -59,7 +59,7 @@ Bốn công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả
 
 Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác, cần `wp_list_revisions` và `wp_restore_revision`.
 
-**Multisite:** quản trị mạng tải hai plugin lên, sau đó từng site cần dùng tự kích hoạt và cài đặt. Công cụ, token và cài đặt thuộc riêng từng site.
+**Multisite:** quản trị mạng tải hai plugin lên, sau đó từng site cần dùng tự kích hoạt và cài đặt. Công cụ, token và cài đặt thuộc riêng từng site. Đừng dùng **Network Activate**: hai plugin sẽ bật trên mọi site, kể cả site chưa ai giới hạn công cụ.
 
 ## 4. Kết nối AI
 
@@ -173,6 +173,8 @@ Với màu và template, giá trị cũ chỉ nằm trong kết quả trả về
 |---|---|
 | "AI clients can't connect. The site isn't on HTTPS." | Đăng nhập qua trình duyệt cần HTTPS. Site local thì dùng API token |
 | 401 | Token sai, hết hạn, đã thu hồi hoặc của site khác. Kiểm `WP_MCP_TOKEN` có trong terminal này chưa |
+| Đăng nhập qua trình duyệt không chạy | Server có thể chặn các địa chỉ bắt đầu bằng `/.well-known/` (trả 403). Nhờ nhà cung cấp hosting mở, hoặc dùng API token |
+| "The tool policy could not be saved …" | Easy MCP AI chưa thiết lập xong, thường gặp khi vừa kích hoạt bằng WP-CLI. Mở `/wp-json/easy-mcp-ai/v1/mcp` trên site đó một lần rồi lưu lại |
 | Thiếu công cụ | Công cụ đang tắt trong **Tools**, hoặc token không bao gồm |
 | "… changed since it was read" | Có người vừa lưu. Đọc lại rồi sửa lại |
 | "… has post … open in the editor" | Nhờ người đó đóng builder, chờ khoảng 3 phút rồi thử lại |

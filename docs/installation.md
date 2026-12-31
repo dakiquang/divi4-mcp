@@ -30,7 +30,7 @@ Many tools that write or delete are on by default. Before you connect a client:
 1. Open **Easy MCP AI → Tools**.
 2. In **Destructive**, click **Disable all**. Restoring a revision still works.
 3. In **Unrestricted access**, click **Disable all**. These tools reach other REST routes of the site: in our test `wp_rest_read` returned WooCommerce orders and customers even with the WooCommerce tools off.
-4. In **Read → WordPress Core**, switch off `wp_list_users`, `wp_get_user` and `wp_get_user_meta` unless the job needs them.
+4. In **Read**, switch off `wp_list_users`, `wp_get_user` and `wp_get_user_meta` unless the job needs them. If the site keeps orders or form entries, also switch off `wp_find_in_site`, `wp_find_in_post`, `wp_list_cpt_items`, `wp_get_cpt_item` and `wp_get_post_full`. [Why](safety.md#personal-data)
 5. Leave **Cloud tools** off. They send data to an outside service.
 6. Click **Save changes**, also when you changed nothing.
 7. In **Settings**, keep **Audit log** and **Change history** on, and **When plugins add tools** at **Hold Write and Destructive**.
@@ -45,7 +45,7 @@ Many tools that write or delete are on by default. Before you connect a client:
 
 A notice on the admin pages tells you when Divi 4 or Easy MCP AI is missing.
 
-With WP-CLI:
+With WP-CLI, after you have limited the tools of Easy MCP AI:
 
 ```bash
 wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/download/divi4-mcp.zip --activate
@@ -72,7 +72,17 @@ Next: [connect a client](connecting-clients.md).
 
 ## Multisite
 
-A network administrator uploads both plugins. Each site that needs them activates and sets them up itself: tools, tokens and settings belong to one site.
+A network administrator uploads both plugins. Activate and set them up on each site that needs them: tools, tokens and settings belong to one site.
+
+Do not use **Network Activate**. It turns both plugins on for every site of the network, also where nobody has limited the tools.
+
+With WP-CLI, name the site in every command with `--url`, and activate Easy MCP AI first:
+
+```bash
+wp plugin activate easy-mcp-ai --url=https://example.com
+```
+
+Then open `https://example.com/wp-json/easy-mcp-ai/v1/mcp` once. The reply is 401, which is right. Until a web request reaches the site, Easy MCP AI may refuse to save its tool settings. Limit the tools, and only then activate Divi 4 MCP.
 
 ## Update
 

@@ -11,7 +11,7 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 **[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Tool reference](docs/reference.md)** · **[Tiếng Việt](docs/getting-started.vi.md)**
 
 > [!IMPORTANT]
-> This is an early release. It was tested on a local multisite and not yet on a live site. Start on a staging site and keep a backup.
+> This is an early release. The tools that write were tested on a local multisite only. On a live site, only the tools that list or read have been run. Start on a staging site and keep a backup.
 
 ## What you can ask for
 
@@ -40,7 +40,7 @@ Every tool that writes has a dry run, checks WordPress permissions and the Divi 
 
 | | Minimum | Tested with |
 |---|---|---|
-| WordPress | 6.9 | 7.2, multisite |
+| WordPress | 6.9 | 7.2, multisite. Reading only: 7.1 |
 | PHP | 7.4 | 8.2. Versions 7.4 to 8.4 are checked for syntax |
 | Divi | 4 (theme or child theme) | 4.27.9 |
 | Easy MCP AI | - | 2.9.1 |

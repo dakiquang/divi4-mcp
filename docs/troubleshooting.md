@@ -10,6 +10,8 @@ A refused call changes no layout. Read the message first: it says what was wrong
 |---|---|
 | "AI clients can't connect. The site isn't on HTTPS." | Browser sign-in needs HTTPS. On a local site, use an [API token](connecting-clients.md#local-site-without-https-api-token) |
 | 401 | The token is wrong, expired, revoked or from another site. Check that `WP_MCP_TOKEN` is set in this terminal |
+| Browser sign-in does not start or finish | Some servers block every address that starts with `/.well-known/`, where clients look for the sign-in details. Open `https://example.com/.well-known/oauth-authorization-server` on your site: a 403 page from the server means that it is blocked. Ask your host to allow it, or use an API token |
+| "The tool policy could not be saved. Nothing was changed; try again." | Easy MCP AI has not finished its setup, for example right after activation with WP-CLI. Open `/wp-json/easy-mcp-ai/v1/mcp` on that site once, then save again |
 | Notice that Divi 4 or Easy MCP AI is missing | Activate it on this site. On a multisite, each site needs its own activation |
 
 ## A tool is missing

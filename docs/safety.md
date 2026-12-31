@@ -59,4 +59,14 @@ It does not notice:
 - **What the AI reads.** Text on a page, such as a comment or a form entry, can contain instructions meant for the AI. Turn on only the tools a job needs, and check changes before you publish.
 - **Other tools.** Easy MCP AI has many tools beyond Divi. See [Limit its tools](installation.md#limit-its-tools).
 
+### Personal data
+
+WordPress plugins often keep orders and form entries as posts, and some reading tools of Easy MCP AI reach every kind of post. In our tests on a local site, with an administrator account:
+
+- `wp_find_in_site` found text in WooCommerce orders and in entries of a contact form plugin
+- `wp_get_cpt_item` opened a form entry. The reply had no title or text, but its slug came from the subject
+- `wp_get_page_layout` returned the title of a form entry when it was given the ID
+
+The first two can be switched off without losing anything for Divi work. `wp_get_page_layout` is needed to read pages. Before you connect a client to a site with personal data, try the tools with a made-up entry.
+
 All calls are listed in the audit log of Easy MCP AI while it is on.
