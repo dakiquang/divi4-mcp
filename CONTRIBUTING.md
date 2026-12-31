@@ -31,7 +31,9 @@ Add names to run a part, such as `styles docs`:
 | `structure` | Sections, rows and addresses |
 | `pages` | New pages, sections and rows, conflicts, permissions |
 | `library` | Library items |
+| `replace` | Texts and images replaced across a layout |
 | `styles` | Global colors, presets and `style-elements` |
+| `style-usage` | Where colors and presets are used |
 | `theme-builder` | Templates and open builders |
 | `skills` | Modules and examples named in the skills |
 | `docs` | The tool reference against the registered abilities |

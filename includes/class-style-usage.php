@@ -57,6 +57,7 @@ final class Style_Usage {
 			}
 		}
 		$reply = $this->scan(
+			'',
 			$cursor,
 			null,
 			function ( \stdClass $post, array $uses ) use ( &$colors, &$presets ): bool {
@@ -98,6 +99,7 @@ final class Style_Usage {
 			$needles[] = '[' . Site_Styles::base_module( $preset['module'] );
 		}
 		return array( 'presets' => $holders ) + $this->places(
+			$id,
 			$cursor,
 			$needles,
 			'through_presets',
@@ -114,6 +116,7 @@ final class Style_Usage {
 			throw new Refusal( sprintf( '%1$s has no preset "%2$s". Use list-presets.', $module, $id ) );
 		}
 		return array( 'preset' => $this->preset_row( $module, $id ) ) + $this->places(
+			$module . ' ' . $id,
 			$cursor,
 			array( '[' . Site_Styles::base_module( $module ) ),
 			'by_default',
@@ -128,13 +131,14 @@ final class Style_Usage {
 	 *
 	 * @param callable $match Null for an element that does not match; otherwise whether it counts for $indirect too.
 	 */
-	private function places( string $cursor, array $needles, string $indirect, callable $match ): array {
+	private function places( string $question, string $cursor, array $needles, string $indirect, callable $match ): array {
 		$places = array();
 		$hidden = array(
 			'places'   => 0,
 			'elements' => 0,
 		);
 		$reply  = $this->scan(
+			$question,
 			$cursor,
 			$needles,
 			static function ( \stdClass $post, array $uses ) use ( &$places, &$hidden, $indirect, $match ): bool {
@@ -177,17 +181,18 @@ final class Style_Usage {
 	/**
 	 * Goes through the stored layouts in order of their ID.
 	 *
+	 * @param string     $question What is looked for; a cursor goes on with the same only.
 	 * @param array|null $needles Layouts without any of these texts are not parsed; null for all.
 	 * @param callable   $each    Takes a post and the elements in it; true ends this call.
 	 */
-	private function scan( string $cursor, ?array $needles, callable $each ): array {
-		$styles = Site_Styles::version( array( $this->colors, $this->presets ) );
+	private function scan( string $question, string $cursor, ?array $needles, callable $each ): array {
+		$styles = Site_Styles::version( array( $this->colors, $this->presets, $question ) );
 		$last   = 0;
 		if ( '' !== $cursor ) {
 			$parts = explode( '-', $cursor );
 			$last  = (int) $parts[0];
 			if ( $styles !== $parts[1] ) {
-				throw new Refusal( 'Colors or presets changed since the first part was read, so the parts would not fit together. Start again without cursor.' );
+				throw new Refusal( 'This cursor belongs to another color or preset, or the styles changed since the first part was read, so the parts would not fit together. Start again without cursor.' );
 			}
 		}
 		$until   = microtime( true ) + self::SECONDS;
@@ -203,7 +208,7 @@ final class Style_Usage {
 				++$checked;
 				if ( null === $needles || self::holds( $post->post_content, $needles ) ) {
 					try {
-						$stop = $each( $post, $this->uses( Bridge::items( $post->post_content ) ) );
+						$stop = $each( $post, $this->uses( self::read( $post->post_content ) ) );
 					} catch ( Refusal $e ) {
 						$unread[] = $post;
 					}
@@ -229,7 +234,34 @@ final class Style_Usage {
 		$statuses = implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) );
 		// A Library item may hold a single module of an add-on, which has a prefix of its own.
 		// phpcs:ignore WordPress.DB -- counts must match what is stored now, and get_posts() lets other plugins hide posts.
-		return $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE, self::BATCH ) ) ) );
+		$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE, self::BATCH ) ) ) );
+		self::require_database();
+		return $posts;
+	}
+
+	/** WordPress answers a failed query with an empty result, which would read as "nothing found". */
+	private static function require_database(): void {
+		global $wpdb;
+		if ( '' !== $wpdb->last_error ) {
+			throw new Refusal( 'The database did not answer, so nothing can be said about where styles are used. Try again.' );
+		}
+	}
+
+	/** Parses a layout. The parser returns a part it cannot read as text, and the elements in it would be missed. */
+	private static function read( string $content ): array {
+		$items = Bridge::items( $content );
+		self::require_elements( $items );
+		return $items;
+	}
+
+	private static function require_elements( array $items ): void {
+		foreach ( $items as $item ) {
+			// [[et_pb_text]] is the way to write a shortcode as text.
+			if ( Bridge::is_text( $item ) && preg_match( '/(?<!\[)\[et_pb_[a-z]/', $item['content'] ) ) {
+				throw new Refusal( 'This layout has elements that cannot be read.' );
+			}
+			self::require_elements( $item['children'] );
+		}
 	}
 
 	/** A page with a global element shows the Library item, whatever its own copy says. */
@@ -291,10 +323,11 @@ final class Style_Usage {
 		$root   = $this->global_item( $global );
 		$apart  = array();
 		$synced = true;
-		$stored = in_array( $item['tag'], Library::STRUCTURE, true ) ? array() : get_post_meta( $global, '_et_pb_excluded_global_options' );
+		$stored = get_post_meta( $global, '_et_pb_excluded_global_options' );
 		if ( ! empty( $stored ) ) {
-			$apart  = (array) json_decode( (string) $stored[0], true );
-			$synced = ! in_array( 'et_pb_content_field', $apart, true );
+			$apart = (array) json_decode( (string) $stored[0], true );
+			// Sections, rows and columns always show what the Library item holds inside them.
+			$synced = in_array( $item['tag'], Library::STRUCTURE, true ) || ! in_array( 'et_pb_content_field', $apart, true );
 		} elseif ( isset( $item['atts']['saved_tabs'] ) ) {
 			$synced = 'all' === $item['atts']['saved_tabs'] || false !== strpos( (string) $item['atts']['saved_tabs'], 'general' );
 		}
@@ -318,16 +351,21 @@ final class Style_Usage {
 	/** The element a published Library item holds, or null. */
 	private function global_item( int $id ): ?array {
 		if ( ! array_key_exists( $id, $this->items ) ) {
-			$this->items[ $id ] = null;
-			$post               = get_post( $id );
+			$found = null;
+			$post  = get_post( $id );
+			if ( null === $post ) {
+				self::require_database();
+			}
 			if ( $post instanceof \WP_Post && Library::POST_TYPE === $post->post_type && 'publish' === $post->post_status ) {
-				foreach ( Bridge::items( $post->post_content ) as $item ) {
+				foreach ( self::read( $post->post_content ) as $item ) {
 					if ( ! Bridge::is_text( $item ) ) {
-						$this->items[ $id ] = $item;
+						$found = $item;
 						break;
 					}
 				}
 			}
+			// Not reached when the item cannot be read, so every page that shows it is reported.
+			$this->items[ $id ] = $found;
 		}
 		return $this->items[ $id ];
 	}
@@ -336,8 +374,8 @@ final class Style_Usage {
 	private static function colors_in( array $settings ): array {
 		$found = array();
 		foreach ( $settings as $name => $value ) {
-			// Divi's own index of colors may name some that are gone.
-			if ( 'global_colors_info' !== $name && is_string( $value ) && false !== strpos( $value, 'gcid-' ) ) {
+			// Divi replaces the IDs only in settings with "color" in their name. Its own index of colors may name some that are gone.
+			if ( 'global_colors_info' !== $name && false !== strpos( (string) $name, 'color' ) && is_string( $value ) && false !== strpos( $value, 'gcid-' ) ) {
 				foreach ( Site_Styles::color_ids( $value ) as $id ) {
 					$found[ $id ][] = (string) $name;
 				}

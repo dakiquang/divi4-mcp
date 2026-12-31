@@ -111,6 +111,22 @@ return static function ( int $admin ): void {
 	wp_update_post( wp_slash( array( 'ID' => $self, 'post_content' => $page( $blurb( "global_module=\"$self\" _module_preset=\"$chosen\"" ) ) ) ) );
 	T::ok( isset( $inspect( array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen ) )['last']['done'] ), 'an item that links to itself ends' );
 
+	// Divi takes separate settings of a global row from the page as well, but never its columns.
+	$row = static function ( string $atts, string $module ) use ( $b ): string {
+		return "[et_pb_row $atts $b][et_pb_column type=\"4_4\" $b]{$module}[/et_pb_column][/et_pb_row]";
+	};
+	$held = T::post( $row( 'background_color="#111111"', $blurb( '' ) ), array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish' ) );
+	wp_set_object_terms( $held, 'global', 'scope' );
+	wp_set_object_terms( $held, 'row', 'layout_type' );
+	$shown = T::post( "[et_pb_section fb_built=\"1\" $b]" . $row( "global_module=\"$held\" background_color=\"$color\"", $blurb( "background_color=\"$color\"" ) ) . '[/et_pb_section]' );
+	T::ok( ! isset( $inspect( array( 'color_id' => $color ) )['places'][ $shown ] ), 'a page shows a global row as the Library holds it' );
+	update_post_meta( $held, '_et_pb_excluded_global_options', '["background_color","et_pb_content_field"]' );
+	T::same( array( 1, 0, 1 ), $count( $inspect( array( 'color_id' => $color ) ), 'through_presets' )[ $shown ] ?? null, 'except the settings kept separate' );
+
+	// Divi replaces the ID of a color only in settings with "color" in their name.
+	$named = T::post( $page( "[et_pb_text $b admin_label=\"$color\"]x[/et_pb_text]" ) );
+	T::ok( ! isset( $inspect( array( 'color_id' => $color ) )['places'][ $named ] ), 'an ID in another setting is no use of the color' );
+
 	// Totals.
 	$all  = T::run( 'inspect-styles', array() );
 	$rows = array_column( $all['presets'], null, 'preset_id' );
@@ -145,10 +161,40 @@ return static function ( int $admin ): void {
 	}
 	$start = T::run( 'inspect-styles', array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen ) );
 	T::same( array( false, Divi4_MCP\Style_Usage::PLACES ), array( $start['done'], count( $start['places'] ) ), 'a long list comes in parts' );
+	T::refused( T::run( 'inspect-styles', array( 'color_id' => $color, 'cursor' => $start['next_cursor'] ) ), 'another color or preset', 'a cursor of another question is refused' );
 	$found = $inspect( array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen ) );
 	T::same( array( 2, true ), array( $found['parts'], count( $found['places'] ) > Divi4_MCP\Style_Usage::PLACES ), 'which together hold every place once' );
 	$add_color( '#010203' );
 	T::refused( T::run( 'inspect-styles', array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen, 'cursor' => $start['next_cursor'] ) ), 'Start again', 'parts read before and after a change of styles are not mixed' );
+
+	// What could not be read is never taken for "not used".
+	$broken = static function ( string $query ): string {
+		return false !== strpos( $query, "post_type <> 'revision'" ) ? 'SELECT missing_column FROM missing_table' : $query;
+	};
+	$GLOBALS['wpdb']->suppress_errors( true );
+	add_filter( 'query', $broken );
+	$reply = T::run( 'inspect-styles', array() );
+	remove_filter( 'query', $broken );
+	$GLOBALS['wpdb']->suppress_errors( false );
+	T::refused( $reply, 'database', 'a failed query is not the end of the list' );
+
+	// PHP gives up on a section beyond this limit, and the parser then returns it as text.
+	$large = T::post( $page( str_repeat( $blurb( '' ), 600 ) ), array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish' ) );
+	$users = array( T::post( $page( $blurb( "global_module=\"$large\"" ) ) ), T::post( $page( $blurb( "global_module=\"$large\"" ) ) ) );
+	$limit = ini_set( 'pcre.backtrack_limit', '1000' );
+	$reply = array();
+	$next  = null;
+	do {
+		$part  = T::run( 'inspect-styles', array( 'color_id' => $gone ) + ( null === $next ? array() : array( 'cursor' => $next ) ) );
+		$next  = $part['next_cursor'] ?? null;
+		$reply = array_merge( $reply, $part['unread_ids'] ?? array() );
+	} while ( null !== $next );
+	ini_set( 'pcre.backtrack_limit', $limit );
+	T::same( $users, array_values( array_intersect( $users, $reply ) ), 'every page with a global item that cannot be read is reported', $part );
+	T::same( 0, T::run( 'inspect-styles', array( 'color_id' => $gone ) )['layouts_unread'], 'and none once it can be read' );
+	$escaped = T::post( $page( "[et_pb_text $b background_color=\"$gone\"]Write [[et_pb_text]] in a post.[/et_pb_text]" ) );
+	T::same( array( 1, 0 ), array( $inspect( array( 'color_id' => $gone ) )['places'][ $escaped ]['elements'] ?? null, T::run( 'inspect-styles', array( 'color_id' => $gone ) )['layouts_unread'] ), 'a shortcode shown as text is only text' );
+	wp_delete_post( $escaped, true );
 
 	// Who sees what.
 	wp_set_current_user( T::user( 'author' ) );

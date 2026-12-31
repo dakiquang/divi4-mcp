@@ -136,7 +136,7 @@ final class Style_Abilities {
 			'inspect-styles',
 			array(
 				'label'       => 'Find where Divi colors and presets are used',
-				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. When `done` is false, call again with `next_cursor` and add the parts up before you draw conclusions.',
+				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. When `done` is false, call again with `next_cursor` and add the parts up. A color or preset is unused only when `done` is true, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.',
 				'readonly'    => true,
 				'properties'  => array(
 					'color_id'  => array(
@@ -162,6 +162,7 @@ final class Style_Abilities {
 					'done'            => array( 'type' => 'boolean' ),
 					'next_cursor'     => array( 'type' => array( 'string', 'null' ) ),
 					'layouts_checked' => array( 'type' => 'integer' ),
+					'layouts_unread'  => array( 'type' => 'integer' ),
 				),
 			)
 		);

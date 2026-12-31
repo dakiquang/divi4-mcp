@@ -334,7 +334,9 @@ Shows what a change of a global color or preset reaches: the pages, Library item
 { "module": "et_pb_button", "preset_id": "_initial" }
 ```
 
-**Returns** `done`, `next_cursor` and `layouts_checked`. One call stops after 500 layouts, 100 listed places or 8 seconds. When `done` is `false`, call again with `next_cursor` and add the parts up. `layouts_unread` counts the layouts that could not be read, and `unread_ids` names those this account may edit.
+**Returns** `done`, `next_cursor`, `layouts_checked` and `layouts_unread`. One call stops after 500 layouts, 100 listed places or 8 seconds. When `done` is `false`, call again with `next_cursor` and add the parts up. `done` says only that the end was reached: `layouts_unread` counts the layouts that could not be read, and `unread_ids` names those this account may edit.
+
+A color or preset is unused only when the last part has `done` set to `true`, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.
 
 For one color or preset, `places` lists each layout with its post ID, title, type and status, and for a Theme Builder layout the `templates` that show it:
 
