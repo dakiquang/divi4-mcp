@@ -137,7 +137,7 @@ final class Library_Abilities {
 			'update-library-item',
 			array(
 				'label'       => 'Change a Divi Library item',
-				'description' => 'Changes the name, categories or tags of a Library item, or moves it to the Trash and back. What is left out stays as it is. A global item that is in use cannot go to the Trash. Undo with undo-site-change and the `change_id` of the reply. Change the content of an item with wp_update_page_layout or replace-in-layout, passing its ID as post_id.',
+				'description' => 'Changes the name, categories or tags of a Library item, makes it global or local, or moves it to the Trash and back. What is left out stays as it is. A global item that is in use cannot be made local or go to the Trash; detach the elements with change-global-element first. Undo with undo-site-change and the `change_id` of the reply. Change the content of an item with wp_update_page_layout or replace-in-layout, passing its ID as post_id.',
 				'destructive' => true,
 				'properties'  => array(
 					'item_id'    => array(
@@ -152,6 +152,10 @@ final class Library_Abilities {
 					),
 					'categories' => self::names_property( 'Replaces all categories. Missing ones are created.' ),
 					'tags'       => self::names_property( 'Replaces all tags. Missing ones are created.' ),
+					'global'     => array(
+						'type'        => 'boolean',
+						'description' => 'true makes a section, row or module global: pages it is added to from then on follow it. false makes it local again.',
+					),
 					'trashed'    => array(
 						'type'        => 'boolean',
 						'description' => 'true moves the item to the Trash, false restores it.',
@@ -303,7 +307,7 @@ final class Library_Abilities {
 			$element = $path[ count( $path ) - 1 ];
 			$content = substr( $content, $element['start'], $element['end'] - $element['start'] );
 		}
-		list( $type, $meta, $width ) = $kind;
+		list( $type, $meta ) = $kind;
 
 		$problems = Bridge::save_problems( $content );
 		if ( array() !== $problems ) {
@@ -312,9 +316,6 @@ final class Library_Abilities {
 
 		$dry_run = ! empty( $input['dry_run'] );
 		$terms   = array(
-			'scope'           => 'not_global',
-			'layout_type'     => $type,
-			'module_width'    => $width,
 			'layout_category' => Library::term_ids( $input['categories'] ?? array(), 'layout_category', $dry_run ),
 			'layout_tag'      => Library::term_ids( $input['tags'] ?? array(), 'layout_tag', $dry_run ),
 		);
@@ -328,15 +329,8 @@ final class Library_Abilities {
 			return $reply;
 		}
 
-		$meta['_et_pb_built_for_post_type'] = Bridge::is_divi_type( $post->post_type ) ? 'page' : $post->post_type;
-
-		// Divi passes both texts straight to wp_insert_post(), which removes one level of slashes.
-		$item_id = (int) et_pb_create_layout( wp_slash( $name ), wp_slash( $content ), $meta, $terms );
-		if ( $item_id < 1 ) {
-			throw new Refusal( 'Divi did not create the Library item.' );
-		}
+		$item_id  = Library::store( $name, $content, $kind, $post->post_type, $terms, false );
 		$warnings = array();
-		wp_cache_delete( $item_id, 'posts' );
 		if ( (string) get_post( $item_id )->post_content !== $content ) {
 			$warnings[] = 'The stored item differs from the element on the page: a plugin or filter changed it while saving.';
 		}
@@ -364,15 +358,15 @@ final class Library_Abilities {
 				if ( $previous['version'] !== $input['version'] ) {
 					throw new Refusal( sprintf( 'Library item %d changed since it was read. Read it again with list-library-items.', $id ) );
 				}
-				$fields = array_intersect_key( $input, array_flip( array( 'name', 'categories', 'tags' ) ) );
+				$fields = array_intersect_key( $input, array_flip( array( 'name', 'categories', 'tags', 'global' ) ) );
 				$trash  = $input['trashed'] ?? $now['trashed'];
 				if ( array() === $fields && $trash === $now['trashed'] ) {
-					throw new Refusal( 'This changes nothing. Send name, categories, tags or trashed.' );
+					throw new Refusal( 'This changes nothing. Send name, categories, tags, global or trashed.' );
 				}
 				if ( $trash && array() !== $fields ) {
 					throw new Refusal( $now['trashed'] ? 'The item is in the Trash. Send trashed: false to restore it with these changes.' : 'Send trashed: true alone.' );
 				}
-				$planned = array( 'trashed' => $trash ) + $now;
+				$planned = array_intersect_key( $fields, array( 'global' => true ) ) + array( 'trashed' => $trash ) + $now;
 				if ( isset( $fields['name'] ) ) {
 					$planned['name'] = trim( sanitize_text_field( $fields['name'] ) );
 					if ( '' === $planned['name'] ) {

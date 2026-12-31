@@ -77,6 +77,29 @@ final class Layout_Writer {
 		return $reply;
 	}
 
+	/** Puts other markup in the place of one element, given as [offset, length, new markup], and changes no other byte. */
+	public static function swap( int $post_id, string $version, bool $dry_run, callable $plan ): array {
+		$reply = self::write(
+			$post_id,
+			$version,
+			$dry_run,
+			static function ( string $content, array $items ) use ( $plan ): array {
+				list( $at, $length, $markup ) = $plan( $content, $items );
+				$planned                      = substr_replace( $content, $markup, $at, $length );
+				$after                        = Bridge::items( $planned );
+				$new                          = Structure::outline( $after, $at, $at + strlen( $markup ) );
+				$rest                         = self::shape( $items, $at + $length, strlen( $markup ) - $length, $at, $at + $length );
+				if ( 1 !== count( $new ) || self::shape( $after, null, 0, $at, $at + strlen( $markup ) ) !== $rest ) {
+					throw new Refusal( 'The new element would change how Divi reads the rest of the page, so nothing was saved.' );
+				}
+				return array( $planned, array() );
+			},
+			false
+		);
+		unset( $reply['added'] );
+		return $reply;
+	}
+
 	/** Applies edits, given as offset => [offset, length, new text]. */
 	public static function spliced( string $content, array $edits ): string {
 		krsort( $edits );

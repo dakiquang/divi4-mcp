@@ -4,7 +4,7 @@ namespace Divi4_MCP;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Name, categories, tags and Trash of Divi Library items, as items of a remembered change. */
+/** Name, categories, tags, scope and Trash of Divi Library items, as items of a remembered change. */
 final class Library_Items {
 
 	/** Whether this account may change Library items, and these in particular. */
@@ -40,7 +40,7 @@ final class Library_Items {
 			$item         = get_post( (int) $id );
 			$found[ $id ] = null;
 			if ( $item instanceof \WP_Post && Library::POST_TYPE === $item->post_type ) {
-				$found[ $id ] = array( 'trashed' => 'trash' === $item->post_status ) + array_intersect_key( Library::describe( $item ), array_flip( array( 'name', 'categories', 'tags' ) ) );
+				$found[ $id ] = array( 'trashed' => 'trash' === $item->post_status ) + array_intersect_key( Library::describe( $item ), array_flip( array( 'name', 'categories', 'tags', 'global' ) ) );
 			}
 		}
 		return $found;
@@ -51,6 +51,10 @@ final class Library_Items {
 	}
 
 	public static function same( $one, $two ): bool {
+		if ( ! isset( $one['global'], $two['global'] ) ) {
+			// Changes remembered before version 0.4.0 say nothing about it.
+			unset( $one['global'], $two['global'] );
+		}
 		return Site_Changes::with_stored_name( self::flat( $one ) ) === Site_Changes::with_stored_name( self::flat( $two ) );
 	}
 
@@ -65,7 +69,7 @@ final class Library_Items {
 			'categories' => $item['categories'],
 			'tags'       => $item['tags'],
 			'trashed'    => $item['trashed'],
-		);
+		) + array_intersect_key( $item, array( 'global' => true ) );
 	}
 
 	public static function name( string $id, $item ): string {
@@ -94,6 +98,10 @@ final class Library_Items {
 		if ( $planned['trashed'] !== $now['trashed'] && ! current_user_can( 'delete_post', $id ) ) {
 			throw new Refusal( sprintf( 'This account cannot delete Library item %d.', $id ) );
 		}
+		$global = $planned['global'] ?? $now['global'];
+		if ( $global !== $now['global'] ) {
+			self::check_scope( get_post( $id ), $global );
+		}
 		if ( $planned['trashed'] && ! $now['trashed'] ) {
 			if ( ! EMPTY_TRASH_DAYS ) {
 				throw new Refusal( 'The Trash is turned off on this site (EMPTY_TRASH_DAYS), so WordPress would delete the item for good. Remove it in the Divi Library.' );
@@ -107,6 +115,20 @@ final class Library_Items {
 		}
 		Library::term_ids( $planned['categories'], 'layout_category', true );
 		Library::term_ids( $planned['tags'], 'layout_tag', true );
+	}
+
+	private static function check_scope( \WP_Post $item, bool $global ): void {
+		Library::require_role( 'edit_global_library' );
+		if ( ! $global ) {
+			Style_Usage::require_unnamed( "global_module=\"{$item->ID}\"", sprintf( 'Global Library item %d', $item->ID ), array(), $item->ID );
+			return;
+		}
+		if ( 'layout' === Library::type( $item ) ) {
+			throw new Refusal( sprintf( 'Library item %d is a whole layout. Only a section, a row or a module can be global.', $item->ID ) );
+		}
+		if ( Global_Elements::holds_link( Bridge::items( (string) $item->post_content ) ) ) {
+			throw new Refusal( sprintf( 'Library item %d holds a global element, and Divi keeps no global element inside another.', $item->ID ) );
+		}
 	}
 
 	public static function put( array $values ): void {
@@ -125,6 +147,13 @@ final class Library_Items {
 				if ( $planned[ $field ] !== $now[ $field ] ) {
 					wp_set_object_terms( $id, Library::term_ids( $planned[ $field ], $taxonomy, false ), $taxonomy );
 				}
+			}
+			if ( isset( $planned['global'] ) && $planned['global'] !== $now['global'] ) {
+				wp_set_object_terms( $id, $planned['global'] ? 'global' : 'not_global', 'scope' );
+				if ( $planned['global'] && 'module' === Library::type( get_post( $id ) ) ) {
+					add_post_meta( $id, Library::LEFT_TO_PAGES, '[]', true );
+				}
+				\ET_Core_PageResource::remove_static_resources( 'all', 'all' );
 			}
 			if ( $planned['trashed'] && ! $now['trashed'] && ! Layout_Writer::keep_text( $id, 'wp_trash_post' ) ) {
 				throw new Refusal( sprintf( 'WordPress did not put Library item %d in the Trash.', $id ) );

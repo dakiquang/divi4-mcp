@@ -31,6 +31,8 @@ Add names to run a part, such as `styles docs`:
 | `structure` | Sections, rows and addresses |
 | `pages` | New pages, sections and rows, conflicts, permissions |
 | `library` | Library items |
+| `global-elements` | Making elements global and local |
+| `transfer` | Export and import |
 | `replace` | Texts and images replaced across a layout |
 | `attributes` | Settings removed or replaced on many elements, and locks |
 | `promote-styles` | Repeated styles, and turning them into a preset without a change of look |

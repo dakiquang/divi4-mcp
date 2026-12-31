@@ -13,13 +13,17 @@ final class Library {
 
 	const COLUMNS = array( 'et_pb_column', 'et_pb_column_inner' );
 
+	/** Divi's name for the settings of a global module that each page keeps for itself. */
+	const LEFT_TO_PAGES = '_et_pb_excluded_global_options';
+
 	const STRUCTURE = array( 'et_pb_section', 'et_pb_row', 'et_pb_row_inner', 'et_pb_column', 'et_pb_column_inner' );
 
 	const LABELS = array(
-		'divi_library' => 'Divi Library',
-		'add_library'  => 'Add From Library',
-		'load_layout'  => 'Load Layout',
-		'save_library' => 'Save To Library',
+		'divi_library'        => 'Divi Library',
+		'add_library'         => 'Add From Library',
+		'load_layout'         => 'Load Layout',
+		'save_library'        => 'Save To Library',
+		'edit_global_library' => 'Edit Global Items',
 	);
 
 	public static function require_role( string ...$permissions ): void {
@@ -119,7 +123,7 @@ final class Library {
 		if ( (string) $item->ID === $link ) {
 			return $content;
 		}
-		if ( 'module' === $type && ! metadata_exists( 'post', $item->ID, '_et_pb_excluded_global_options' ) ) {
+		if ( 'module' === $type && ! metadata_exists( 'post', $item->ID, self::LEFT_TO_PAGES ) ) {
 			throw new Refusal( sprintf( 'Global module %d was saved by an old Divi version and pages would not follow it. Open and save it in the Divi Library first.', $item->ID ) );
 		}
 		$at = $root['content_at'] - 1;
@@ -175,6 +179,36 @@ final class Library {
 			throw new Refusal( sprintf( 'Element %1$s is a %2$s. The Library stores sections, rows and modules.', $address, $element['tag'] ) );
 		}
 		return array( 'module', array( '_et_pb_module_type' => $element['tag'] ), 0 === strpos( $element['tag'], 'et_pb_fullwidth_' ) ? 'fullwidth' : 'regular' );
+	}
+
+	/**
+	 * Stores a new item the way Divi does.
+	 *
+	 * @param array $kind  From element_kind().
+	 * @param array $terms Term IDs of categories and tags, by taxonomy.
+	 */
+	public static function store( string $name, string $content, array $kind, string $post_type, array $terms, bool $is_global ): int {
+		list( $type, $meta, $width )       = $kind;
+		$meta['_et_pb_built_for_post_type'] = Bridge::is_divi_type( $post_type ) ? 'page' : $post_type;
+		if ( $is_global && 'module' === $type ) {
+			$meta[ self::LEFT_TO_PAGES ] = '[]';
+		}
+		// Divi passes both texts straight to wp_insert_post(), which removes one level of slashes.
+		$item_id = (int) et_pb_create_layout(
+			wp_slash( $name ),
+			wp_slash( $content ),
+			$meta,
+			array(
+				'scope'        => $is_global ? 'global' : 'not_global',
+				'layout_type'  => $type,
+				'module_width' => $width,
+			) + $terms
+		);
+		if ( $item_id < 1 ) {
+			throw new Refusal( 'Divi did not create the Library item.' );
+		}
+		wp_cache_delete( $item_id, 'posts' );
+		return $item_id;
 	}
 
 	/** Names the way WordPress has them, or will have them. */

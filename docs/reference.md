@@ -18,6 +18,9 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/apply-library-item`](#divi4-mcpapply-library-item) | Yes | Yes |
 | [`divi4-mcp/create-library-item`](#divi4-mcpcreate-library-item) | Yes | No |
 | [`divi4-mcp/update-library-item`](#divi4-mcpupdate-library-item) | Yes | Yes |
+| [`divi4-mcp/change-global-element`](#divi4-mcpchange-global-element) | Yes | Yes |
+| [`divi4-mcp/export-layout`](#divi4-mcpexport-layout) | No | No |
+| [`divi4-mcp/import-layout`](#divi4-mcpimport-layout) | Yes | Yes |
 | [`divi4-mcp/list-global-colors`](#divi4-mcplist-global-colors) | No | No |
 | [`divi4-mcp/update-global-colors`](#divi4-mcpupdate-global-colors) | Yes | Yes |
 | [`divi4-mcp/list-presets`](#divi4-mcplist-presets) | No | No |
@@ -319,7 +322,7 @@ Saves a page, or one section, row or module of it, as a new item. The item is a 
 
 ### `divi4-mcp/update-library-item`
 
-Changes the name, categories or tags of a Library item, or moves it to the Trash and back. Change its content with `wp_update_page_layout` or `replace-in-layout`, passing its ID as `post_id`.
+Changes the name, categories or tags of a Library item, makes it global or local, or moves it to the Trash and back. Change its content with `wp_update_page_layout` or `replace-in-layout`, passing its ID as `post_id`.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -328,6 +331,7 @@ Changes the name, categories or tags of a Library item, or moves it to the Trash
 | `name` | string | No | New name |
 | `categories` | array | No | Replaces all categories. Missing ones are created |
 | `tags` | array | No | Replaces all tags. Missing ones are created |
+| `global` | boolean | No | `true` makes a section, row or module global: pages it is added to from then on follow it. `false` makes it local again |
 | `trashed` | boolean | No | `true` moves the item to the Trash and goes alone. `false` restores it |
 | `dry_run` | boolean | No | Default `false` |
 
@@ -335,11 +339,79 @@ Changes the name, categories or tags of a Library item, or moves it to the Trash
 { "item_id": 87, "version": "<version>", "name": "Price table", "categories": ["Pricing"] }
 ```
 
-A global item that a page, layout or other item still shows cannot go to the Trash. The message names where it is used.
+A global item that a page, layout or other item still shows cannot become local or go to the Trash. The message names where it is used; detach it there with [`change-global-element`](#divi4-mcpchange-global-element) first. Pages that have a copy of an item do not start to follow it when it becomes global.
 
 **Returns** `saved`, `item` with its new `version`, the previous state, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
 
-**Permission:** edit the item, and delete it for the Trash. New categories and tags need the right to create them.
+**Permission:** edit the item, and delete it for the Trash. New categories and tags need the right to create them. `global` needs **Edit Global Items** in the Divi Role Editor.
+
+### `divi4-mcp/change-global-element`
+
+Makes an element of a page global, or gives a page its own copy of a global element.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page or Theme Builder layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `address` | string | Yes | Address of a section, row or module |
+| `action` | string | Yes | `make_global` or `detach` |
+| `name` | string | No | Name of the new Library item. Needed for `make_global` |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "address": "3", "action": "make_global", "name": "Contact band" }
+```
+
+- `make_global` saves the element as a global Library item and links the element to it. Divi keeps no global element inside another, so an element that holds one is refused.
+- `detach` puts a copy of what the element shows now in its place. Settings that the item leaves to each page stay as they are. Other pages stay linked, and the item stays in the Library.
+
+**Returns** `saved`, `version`, `item_id` and `restore_revision_id`. Restoring that revision links the element again after `detach`; after `make_global` the new item stays in the Library.
+
+**Permission:** edit the page, and **Divi Library** and **Edit Global Items** in the Divi Role Editor. `make_global` also needs **Save To Library**.
+
+### `divi4-mcp/export-layout`
+
+Gives a page, Library item or Theme Builder layout as the JSON of Divi's Import & Export, with the presets and global colors it uses. Nothing is changed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | A page, Library item or Theme Builder layout |
+
+```json
+{ "post_id": 42 }
+```
+
+**Returns** `name`, `layout` and `images`. Save `layout` as a `.json` file to import it in the Visual Builder of another site, or pass it to `import-layout` there.
+
+Global elements come along as copies of what they show. The images are not in the file: it keeps their addresses on this site, listed in `images`. An export by Divi itself has the images in it.
+
+**Permission:** edit the page, and **Portability** in the Divi Role Editor.
+
+### `divi4-mcp/import-layout`
+
+Stores a layout from [`export-layout`](#divi4-mcpexport-layout) or from Divi's own export as a new Library item. It never changes a page; use [`apply-library-item`](#divi4-mcpapply-library-item) after it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `layout` | object | Yes | The whole JSON with `context`, `data`, `presets` and `global_colors`, 2 MB at most and one layout in it |
+| `name` | string | Yes | Name of the new Library item |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "layout": { "context": "et_builder", "data": { "42": "[et_pb_section ...]" }, "presets": "", "global_colors": "" }, "name": "Landing page from the other site", "dry_run": true }
+```
+
+**Returns** `saved`, `item_id`, `type`, the new `presets` and `colors`, `images` and `change_ids`.
+
+- Presets and global colors of this site keep their values. A preset or color that is the same here is used; another one is added, under a new ID when the ID is taken.
+- An element without a preset of its own gets the default preset it had on the other site as a named preset. When it had none, it follows the default preset of this site.
+- Images are not copied. `images` lists the ones on other sites; upload them to the Media Library and change their addresses with [`replace-in-layout`](#divi4-mcpreplace-in-layout).
+- `warnings` name modules this site does not have, code in the layout, and settings that point to IDs of the other site, such as menus and galleries.
+- Import only files you trust.
+
+To take an import back, delete the item in the Divi Library for good and undo the `change_ids` with [`undo-site-change`](#divi4-mcpundo-site-change), the last one first.
+
+**Permission:** create Library items, and **Portability**, **Divi Library** and **Save To Library** in the Divi Role Editor. New presets and colors need `switch_themes` (Administrator).
 
 ## Colors and presets
 
@@ -898,7 +970,7 @@ Finds icons of Divi and Font Awesome. Put the `value` into an icon field with [`
 
 ## Undo and clean up
 
-`update-global-colors`, `update-presets`, `create-template`, `update-template`, `update-library-item`, `update-site-design` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
+`update-global-colors`, `update-presets`, `create-template`, `update-template`, `update-library-item`, `update-site-design`, `promote-styles`, `import-layout` (its colors and presets) and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
 
 ### `divi4-mcp/list-site-changes`
 
