@@ -183,6 +183,9 @@ return static function ( int $admin ): void {
 	update_option( Site_Changes::OPTION, $copies( $stored[1], 60 ), false );
 	$color( array( 'id' => $first, 'color' => '#121212' ) );
 	T::same( Site_Changes::LIMIT, count( Site_Changes::all() ), 'no more than the limit is kept' );
+	$oldest = Site_Changes::all()[0]['id'];
+	$color( array( 'id' => $first, 'color' => '#121212' ) );
+	T::same( array( Site_Changes::LIMIT, $oldest ), array( count( Site_Changes::all() ), Site_Changes::all()[0]['id'] ), 'a call that changes nothing costs no older change' );
 	$heavy                              = $stored[1];
 	$heavy['before'][ $first ]['color'] = str_repeat( 'x', 400000 );
 	update_option( Site_Changes::OPTION, $copies( $heavy, 3 ), false );
@@ -204,6 +207,13 @@ return static function ( int $admin ): void {
 	T::refused( $undo( $look['change_id'] ), 'no change', 'and undoes only that' );
 	T::refused( $remove( array( 'module' => 'et_pb_blurb', 'preset_id' => $card ) ), 'cannot change presets', 'the same goes for removing' );
 	remove_filter( 'user_has_cap', $caps );
+	$less = static function ( array $caps ): array {
+		$caps['edit_theme_options'] = false;
+		return $caps;
+	};
+	add_filter( 'user_has_cap', $less );
+	T::same( array( $look['change_id'] ), array_keys( $list() ), 'an account that may change only presets sees their changes' );
+	remove_filter( 'user_has_cap', $less );
 	T::role_off( 'administrator', 'edit_fonts' );
 	T::refused( $undo( $look['change_id'] ), 'Role Editor', 'Role Editor: a setting this account may not change' );
 	T::roles_back();

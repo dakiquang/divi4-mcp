@@ -20,7 +20,9 @@ final class Layout_Writer {
 			$text[ $field ] = wp_slash( (string) get_post_field( $field, $post_id, 'raw' ) );
 		}
 		$keep = static function ( array $data, array $post ) use ( $post_id, $text ): array {
-			return (int) ( $post['ID'] ?? 0 ) === $post_id ? array_merge( $data, $text ) : $data;
+			// The revision of this save is a post of its own, and goes through the same filters.
+			$is_revision = 'revision' === $data['post_type'] && (int) $data['post_parent'] === $post_id;
+			return $is_revision || (int) ( $post['ID'] ?? 0 ) === $post_id ? array_merge( $data, $text ) : $data;
 		};
 		add_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX, 2 );
 		try {

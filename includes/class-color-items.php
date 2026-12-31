@@ -9,7 +9,7 @@ final class Color_Items {
 
 	/** Whether this account may change such items. */
 	public static function can( array $items = array() ): bool {
-		return Bridge::divi4_active() && current_user_can( 'edit_theme_options' ) && null === Bridge::color_refusal();
+		return Bridge::divi4_active() && current_user_can( 'edit_theme_options' ) && array() === Bridge::missing() && null === Bridge::color_refusal();
 	}
 
 	/** Runs a change of these items alone, with the checks every change of them goes through. */

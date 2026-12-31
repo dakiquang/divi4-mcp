@@ -246,9 +246,21 @@ return static function ( int $admin ): void {
 	T::same( array( true, 'publish', 'Food & Wine', $code ), array( $undo( $gone )['saved'] ?? null, get_post_status( $coded ), get_post( $coded )->post_title, T::content( $coded ) ), 'and so does coming back' );
 	$named = $change( $coded, array( 'name' => 'Bread & Butter' ) );
 	T::same( array( true, true, $code ), array( $named['saved'] ?? $named, $undo( $named )['saved'] ?? null, T::content( $coded ) ), 'a name with & is stored without a false alarm' );
+	$revision = current( wp_get_post_revisions( $coded, array( 'numberposts' => 1 ) ) );
+	T::same( $code, $revision ? $revision->post_content : null, 'and its newest revision has the code too' );
 	T::role_off( 'author', 'divi_library' );
 	T::refused( T::run( 'update-library-item', array( 'item_id' => $mine, 'version' => 'x', 'name' => 'x' ) ), 'Role Editor', 'Role Editor: Divi Library' );
 	T::roles_back();
 	wp_set_current_user( $admin );
+
+	// Restored with other values, then undone.
+	$both = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Both' ) );
+	$change( $both, array( 'categories' => array( 'DIVI4-MCP test' ) ) );
+	$change( $both, array( 'trashed' => true ) );
+	$old  = $see( $both, true );
+	$back = $change( $both, array( 'trashed' => false, 'name' => 'Both 2', 'categories' => array() ) );
+	T::same( array( true, 'Both 2', array() ), array( $back['saved'] ?? $back, $see( $both )['name'] ?? null, $see( $both )['categories'] ?? null ), 'an item can come back with other values' );
+	$undone = $undo( $back );
+	T::same( array( true, 'Both', array( 'divi4-mcp test' ), 'trash' ), array( is_wp_error( $undone ) ? $undone->get_error_message() : $undone['saved'], $see( $both, true )['name'] ?? null, $see( $both, true )['categories'] ?? null, get_post_status( $both ) ), 'undoing that puts the old values back too' );
 	T::ok( count( $log ) >= 5, 'the changes were remembered' );
 };

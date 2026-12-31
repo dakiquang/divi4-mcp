@@ -112,13 +112,9 @@ final class Library_Items {
 	public static function put( array $values ): void {
 		foreach ( $values as $id => $planned ) {
 			$now = self::read( array( $id ) )[ $id ];
-			if ( $planned['trashed'] ) {
-				if ( ! $now['trashed'] && ! Layout_Writer::keep_text( $id, 'wp_trash_post' ) ) {
-					throw new Refusal( sprintf( 'WordPress did not put Library item %d in the Trash.', $id ) );
-				}
-				continue;
+			if ( ! $planned['trashed'] ) {
+				Theme_Builder::restore( $id );
 			}
-			Theme_Builder::restore( $id );
 			if ( $planned['name'] !== $now['name'] ) {
 				self::rename( $id, $planned['name'] );
 			}
@@ -129,6 +125,9 @@ final class Library_Items {
 				if ( $planned[ $field ] !== $now[ $field ] ) {
 					wp_set_object_terms( $id, Library::term_ids( $planned[ $field ], $taxonomy, false ), $taxonomy );
 				}
+			}
+			if ( $planned['trashed'] && ! $now['trashed'] && ! Layout_Writer::keep_text( $id, 'wp_trash_post' ) ) {
+				throw new Refusal( sprintf( 'WordPress did not put Library item %d in the Trash.', $id ) );
 			}
 		}
 	}

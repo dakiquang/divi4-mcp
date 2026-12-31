@@ -72,6 +72,11 @@ final class Theme_Builder {
 		return $templates;
 	}
 
+	/** One template in the Trash, or null. */
+	public static function in_trash( int $id ): ?array {
+		return self::TEMPLATE_TYPE === get_post_type( $id ) ? self::template( $id, 'trash' ) : null;
+	}
+
 	private static function template( int $id, string $status = 'publish' ): ?array {
 		wp_cache_delete( $id, 'posts' );
 		wp_cache_delete( $id, 'post_meta' );

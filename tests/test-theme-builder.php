@@ -247,6 +247,16 @@ return static function ( int $admin ): void {
 	wp_delete_post( $embed, true );
 	T::refused( $bin( $place, array( 'trashed' => false, 'footer' => array( 'visible' => true ) ) ), 'was deleted', 'a layout that is gone is noticed, also when only visible is sent' );
 
+	// Restored with other values, then undone.
+	$both = $run( 'create-template', array( 'name' => 'Both', 'use_on' => array( "singular:post_type:page:id:$stay" ) ) )['template']['template_id'];
+	$bin( $both, array( 'trashed' => true ) );
+	$back   = $bin( $both, array( 'trashed' => false, 'name' => 'Both 2', 'use_on' => array(), 'footer' => array( 'visible' => false ) ) );
+	$undone = $undo( $back );
+	$old    = array_column( T::run( 'list-template-conditions', array( 'trashed' => true ) )['templates'], null, 'template_id' )[ $both ] ?? null;
+	T::same( array( true, 'Both', array( "singular:post_type:page:id:$stay" ), true ), array( is_wp_error( $undone ) ? $undone->get_error_message() : $undone['saved'], $old['name'] ?? null, $old['use_on'] ?? null, $old['layouts']['footer']['visible'] ?? null ), 'undoing a restore with other values puts the old ones back in the Trash' );
+	$again = $undo( $undone );
+	T::same( array( true, 'Both 2', array(), false ), array( is_wp_error( $again ) ? $again->get_error_message() : $again['saved'], $list()[ $both ]['name'] ?? null, $list()[ $both ]['use_on'] ?? null, $list()[ $both ]['layouts']['footer']['visible'] ?? null ), 'and that can be undone as well' );
+
 	// Someone has the Theme Builder open.
 	apply_filters( 'heartbeat_received', array(), array(), 'divi_page_et_theme_builder' );
 	T::refused( $change( array( 'enabled' => true ) ), 'Theme Builder open', 'changes wait while the Theme Builder is open' );

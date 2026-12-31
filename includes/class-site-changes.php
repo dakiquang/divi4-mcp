@@ -50,7 +50,8 @@ final class Site_Changes {
 			'before' => $before,
 			'after'  => $after,
 		);
-		if ( ! self::store( array_merge( self::all(), array( $change ) ) ) ) {
+		$others = self::all();
+		if ( ! self::store( array_merge( $others, array( $change ) ) ) ) {
 			throw new Refusal( 'WordPress did not store the present values, so this change could not be undone later. Nothing was changed.' );
 		}
 		try {
@@ -60,14 +61,14 @@ final class Site_Changes {
 			// Also after an error: a part of the change may be in place.
 			$change['before'] = $before;
 			$change['after']  = $items::read( array_keys( $before ) );
-			$left             = array_diff_key( array_column( self::all(), null, 'id' ), array( $id => 1 ) );
 			$changed          = array_filter(
 				array_keys( $before ),
 				static function ( $item ) use ( $items, $change ): bool {
 					return ! $items::same( $change['before'][ $item ], $change['after'][ $item ] );
 				}
 			);
-			self::store( array_merge( array_values( $left ), array() === $changed ? array() : array( $change ) ) );
+			// Without a change, the older ones that made room for this one come back.
+			self::store( array_merge( $others, array() === $changed ? array() : array( $change ) ) );
 		}
 		return array() === $changed ? null : $id;
 	}
