@@ -171,6 +171,8 @@ return static function ( int $admin ): void {
 		T::refused( $import( $titled( $title ), $dry ), 'keeps hidden', "also written with $form" );
 	}
 	T::refused( $import( $titled( substr_replace( et_builder_serialize_dynamic_content( true, 'post_title', array() ), '%', 20, 0 ) ), $dry ), 'cannot be checked', 'a damaged binding' );
+	T::refused( $import( $file( "[et_pb_text $b]<p>x {$coded} y</p>[/et_pb_text]" ), $dry ), 'keeps hidden', 'a binding between other text, which Divi fills in excerpts' );
+	T::refused( $import( $file( "[et_pb_text $b]<p>x " . substr_replace( $coded, '%', 20, 0 ) . ' y</p>[/et_pb_text]' ), $dry ), 'cannot be checked', 'also a damaged one' );
 	T::ok( ! is_wp_error( $import( $titled( 'Plain title' ), $dry ) ), 'a plain text where a binding was' );
 	$through            = $file( "[et_pb_heading _module_preset=\"abc\" $b][/et_pb_heading]" );
 	$through['presets'] = array( 'et_pb_heading' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Bound', 'version' => '4.27.9', 'settings' => array( '_dynamic_attributes' => 'title', 'title' => $coded ) ) ) ) );

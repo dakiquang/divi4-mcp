@@ -189,7 +189,9 @@ final class Dynamic_Content {
 		// Divi reads all of these as quotes and takes line breaks out.
 		$plain = str_replace( array( '&#8220;', '&#8221;', '&#8243;', '%22', "\r", "\n" ), array( '"', '"', '"', '"', '', '' ), $stored );
 		$found = false;
-		foreach ( array_unique( array( $stored, $plain ) ) as $form ) {
+		// In excerpts Divi also fills what stands between other text, without asking the element.
+		$coded = preg_match_all( '~@ET-DC@[A-Za-z0-9+/]+=*@~', $stored, $parts );
+		foreach ( array_unique( array_merge( array( $stored, $plain ), $parts[0] ) ) as $form ) {
 			$value  = et_builder_parse_dynamic_content( $form );
 			$source = $value->is_dynamic() ? (string) $value->get_content() : '';
 			$found  = $found || $value->is_dynamic();
@@ -201,9 +203,8 @@ final class Dynamic_Content {
 			}
 		}
 		// Divi decodes damaged forms, too, and may find something else in them than this check does.
-		$coded  = false !== strpos( $stored, '@ET-DC@' );
-		$usable = $coded ? preg_match( '~^(?:<p>)?@ET-DC@[A-Za-z0-9+/]+=*@(?:</p>)?$~i', $stored ) : $found || ! preg_match( '/[{\\\\]/', $stored );
-		return $bound && ! $usable ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
+		$damaged = substr_count( $stored, '@ET-DC@' ) !== $coded || ( $bound && ! $found && preg_match( '/[{\\\\]/', $stored ) );
+		return $damaged ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
 	}
 
 	/** Why this account may not bring in an element that uses this custom field, or null. */

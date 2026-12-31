@@ -84,7 +84,9 @@ return static function ( int $admin ): void {
 	T::same( array( true, true, true, true, false, false, false, false, false ), $asked, 'which addresses are public, whatever WordPress refuses' );
 	$pinned = new ReflectionMethod( Divi4_MCP\Fonts::class, 'pinned' );
 	$pinned->setAccessible( true );
-	T::ok( is_callable( $pinned->invoke( null, $url ) ), 'the connection uses the server that was checked' );
+	$pin  = ( new ReflectionFunction( $pinned->invoke( null, $url ) ) )->getStaticVariables();
+	$host = wp_parse_url( $url, PHP_URL_HOST );
+	T::same( array( $host, 443, gethostbyname( $host ) ), array( $pin['host'], $pin['port'], $pin['ip'] ), 'the connection uses the server that was checked' );
 
 	// Files that are no fonts.
 	foreach ( array(
