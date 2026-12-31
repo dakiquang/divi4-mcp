@@ -19,6 +19,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | Work on a copy of a published page | `wp_duplicate_post`, `wp_create_preview_link`, `wp_republish_post` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
+| Where a color or preset is used | `…inspect_styles` |
 | Give elements of a page a preset, a global color or an ID | `…style_elements` |
 | Theme Builder | `…list_template_conditions`, `…create_template`, `…update_template` |
 
@@ -106,7 +107,7 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - `…style_elements` accepts some color fields that `wp_list_layout_elements` does not list. If a field is refused, the message lists the color fields of that module.
 - The background of a button is `button_bg_color`. It shows only when the button has `custom_button` set to `true`; on other modules with a button, look for the matching `custom_…` switch.
 - Global colors have no names. Tell the person the ID and value of a new one and where it is used.
-- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Name this effect before you save.
+- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Before you save, call `…inspect_styles` for it and tell the person which pages change and how many elements. When `done` is `false`, read the other parts first.
 - Send all color changes in one call, and all preset changes in one call. Keep the `previous…` values from the reply for undo.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
 - Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.

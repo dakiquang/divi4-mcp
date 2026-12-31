@@ -46,7 +46,7 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 1. Tải [`divi4-mcp.zip`](https://github.com/dakiquang/divi4-mcp/releases/latest) ở bản phát hành mới nhất. Đừng dùng file "Source code": WordPress coi mỗi phiên bản của file đó là một plugin khác.
 2. Vào **Plugins → Add New Plugin → Upload Plugin**, chọn file ZIP, bấm **Install Now** rồi **Activate**. Nếu thiếu Divi 4 hoặc Easy MCP AI, trang quản trị hiện thông báo.
 3. Mở **Easy MCP AI → Tools**, tìm các ability của `divi4-mcp` trong nhóm **Plugin / Theme abilities**.
-4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, bốn công cụ chỉ liệt kê đang bật, các công cụ ghi đang tắt.
+4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, năm công cụ chỉ đọc đang bật, các công cụ ghi đang tắt.
 
 | Việc | Bật |
 |---|---|
@@ -155,6 +155,7 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 
 - "Lưu bảng giá của trang 42 vào Library rồi thêm vào trang 57."
 - "Tạo màu global cho màu xanh #1f7a4d và dùng cho mọi nút ở trang 42."
+- "Màu xanh #1f7a4d đang dùng ở những trang nào?"
 - "Tạo preset 'Button / main' màu xanh này, chữ trắng, bo góc. Không đặt làm mặc định."
 
 **Template**
@@ -166,7 +167,7 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 | Trang mới | Luôn lưu nháp |
 | Sửa trang đã xuất bản | Lên site ngay. Hãy nhờ AI làm trên bản sao, hoặc cho xem trước |
 | Mẫu Library global | Vẫn liên kết. Sửa mẫu thì mọi trang đang dùng đổi theo |
-| Màu hoặc preset | Mọi trang đang dùng đổi theo |
+| Màu hoặc preset | Mọi trang đang dùng đổi theo. Hãy hỏi AI trước: `inspect-styles` liệt kê từng trang và số phần tử |
 | Preset đặt làm mặc định | Đổi mọi phần tử cùng loại chưa có preset riêng, trên cả site |
 | Template mới | Đang tắt, nên chưa trang nào đổi cho tới khi bật |
 | Template không có header hoặc footer riêng | Dùng layout của template mặc định. Sửa layout đó là đổi cả site |

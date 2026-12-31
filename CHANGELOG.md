@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: `inspect-styles` shows which pages, Library items and Theme Builder layouts use a global color or preset, and how many elements in each. It counts elements that follow a default preset too.
+
 ## 0.2.0 (31 December 2026)
 
 - New: `replace-in-layout` replaces texts, or one image with another, everywhere on a page, in a Library item or in a Theme Builder layout. It lists each change, and each place it left alone with the reason. It starts switched off: turn it on under **Easy MCP AI → Tools**.

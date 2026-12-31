@@ -133,6 +133,39 @@ final class Style_Abilities {
 			)
 		);
 		Ability::register(
+			'inspect-styles',
+			array(
+				'label'       => 'Find where Divi colors and presets are used',
+				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. When `done` is false, call again with `next_cursor` and add the parts up before you draw conclusions.',
+				'readonly'    => true,
+				'properties'  => array(
+					'color_id'  => array(
+						'type'        => 'string',
+						'pattern'     => '^gcid-[0-9a-zA-Z-]+$',
+						'description' => 'ID from list-global-colors.',
+					),
+					'module'    => self::module_property( 'Goes with preset_id.' ),
+					'preset_id' => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'description' => 'ID from list-presets.',
+					),
+					'cursor'    => array(
+						'type'        => 'string',
+						'pattern'     => '^[0-9]+-[0-9a-f]{16}$',
+						'description' => 'The next_cursor of the previous part.',
+					),
+				),
+				'can'         => $read,
+				'run'         => array( self::class, 'inspect_styles' ),
+				'output'      => array(
+					'done'            => array( 'type' => 'boolean' ),
+					'next_cursor'     => array( 'type' => array( 'string', 'null' ) ),
+					'layouts_checked' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+		Ability::register(
 			'style-elements',
 			array(
 				'label'       => 'Use presets and global colors on a Divi 4 page',
@@ -266,7 +299,7 @@ final class Style_Abilities {
 					'saved'   => ! $dry_run,
 					'version' => Site_Styles::version( Site_Styles::colors() ),
 					'changes' => $changes,
-				);
+				) + self::next_step( $dry_run );
 			}
 		);
 	}
@@ -301,6 +334,26 @@ final class Style_Abilities {
 		);
 	}
 
+	public static function inspect_styles( array $input ): array {
+		$cursor = (string) ( $input['cursor'] ?? '' );
+		$color  = $input['color_id'] ?? null;
+		$module = $input['module'] ?? null;
+		$preset = $input['preset_id'] ?? null;
+		if ( ( null === $module ) !== ( null === $preset ) || ( null !== $color && null !== $preset ) ) {
+			throw new Refusal( 'Send color_id alone, or module and preset_id together, or none of them.' );
+		}
+		$usage = new Style_Usage();
+		if ( null !== $color ) {
+			return $usage->of_color( (string) $color, $cursor );
+		}
+		return null === $preset ? $usage->overview( $cursor ) : $usage->of_preset( (string) $module, (string) $preset, $cursor );
+	}
+
+	/** Points a dry run at the tool that shows what the change reaches. */
+	private static function next_step( bool $dry_run ): array {
+		return $dry_run ? array( 'next' => 'inspect-styles shows which pages, Library items and layouts this change reaches.' ) : array();
+	}
+
 	public static function update_presets( array $input ): array {
 		$dry_run = ! empty( $input['dry_run'] );
 		return Site_Styles::change(
@@ -321,7 +374,7 @@ final class Style_Abilities {
 					'saved'   => ! $dry_run,
 					'version' => Site_Styles::version( Site_Styles::presets() ),
 					'changes' => $changes,
-				);
+				) + self::next_step( $dry_run );
 			}
 		);
 	}

@@ -54,7 +54,7 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 ## Turn the tools on
 
 1. Open **Easy MCP AI → Tools** and find the abilities of `divi4-mcp` under **Plugin / Theme abilities**.
-2. Check what is on. In the order above, the four that only list things are on and the ones that write are off.
+2. Check what is on. In the order above, the five that only read are on and the ones that write are off.
 3. Turn on what the job needs and click **Save changes**.
 
 | Job | Turn on |

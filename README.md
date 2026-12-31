@@ -33,6 +33,7 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 | Use Divi Library items, save a page or a part of it as an item | No | Yes |
 | Create, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
 | Global colors and presets | No (Divi 5 only) | Yes |
+| Find where a global color or preset is used | No | Yes |
 | Skills that teach an AI client to work with Divi 4 | No | [Yes, three](#skills) |
 
 Compared with Easy MCP AI 2.9.1.
@@ -81,7 +82,7 @@ It extends Easy MCP AI from the outside and is not a fork, so Easy MCP AI keeps 
 |---|---|
 | Pages | [`create-page`](docs/reference.md#divi4-mcpcreate-page), [`add-section`](docs/reference.md#divi4-mcpadd-section), [`add-row`](docs/reference.md#divi4-mcpadd-row), [`replace-in-layout`](docs/reference.md#divi4-mcpreplace-in-layout) |
 | Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item) |
-| Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
+| Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`inspect-styles`](docs/reference.md#divi4-mcpinspect-styles), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
 | Theme Builder | [`list-template-conditions`](docs/reference.md#divi4-mcplist-template-conditions), [`create-template`](docs/reference.md#divi4-mcpcreate-template), [`update-template`](docs/reference.md#divi4-mcpupdate-template) |
 
 ## Skills

@@ -1,0 +1,410 @@
+<?php
+
+namespace Divi4_MCP;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Finds the elements that take their style from a global color or a preset, the way Divi resolves both. */
+final class Style_Usage {
+
+	/** One call stops after this many seconds, layouts or listed places, and the next one goes on from there. */
+	const SECONDS = 8;
+
+	const LAYOUTS = 500;
+
+	const PLACES = 100;
+
+	const BATCH = 20;
+
+	const STATUSES = array( 'publish', 'future', 'draft', 'pending', 'private' );
+
+	private $colors;
+	private $presets;
+
+	/** Colors in the settings of each preset, as module => preset ID => color => names of the settings. */
+	private $preset_colors = array();
+
+	/** Published global Library items, parsed, by ID. */
+	private $items = array();
+
+	public function __construct() {
+		Bridge::require_ready();
+		Site_Styles::require_support();
+		Site_Styles::forget_loaded();
+		$this->colors  = Site_Styles::active_colors();
+		$this->presets = Site_Styles::presets();
+		foreach ( (array) $this->presets as $module => $data ) {
+			foreach ( (array) ( $data->presets ?? array() ) as $id => $preset ) {
+				$this->preset_colors[ $module ][ $id ] = self::colors_in( (array) ( ( (object) $preset )->settings ?? array() ) );
+			}
+		}
+	}
+
+	/** Every color and preset with its totals, for the layouts of this call. */
+	public function overview( string $cursor ): array {
+		$colors = array();
+		foreach ( $this->colors as $id => $color ) {
+			$colors[ $id ] = self::color_row( $id, $color, count( $this->presets_with( $id ) ) );
+		}
+		$presets = array();
+		foreach ( (array) $this->presets as $module => $data ) {
+			foreach ( array_keys( (array) ( $data->presets ?? array() ) ) as $id ) {
+				$presets[ $module . ' ' . $id ] = $this->preset_row( (string) $module, (string) $id ) + array(
+					'places'     => 0,
+					'elements'   => 0,
+					'by_default' => 0,
+				);
+			}
+		}
+		$reply = $this->scan(
+			$cursor,
+			null,
+			function ( \stdClass $post, array $uses ) use ( &$colors, &$presets ): bool {
+				$here = array();
+				foreach ( $uses as $use ) {
+					$key = $use['module'] . ' ' . $use['preset_id'];
+					if ( isset( $presets[ $key ] ) ) {
+						$presets[ $key ]['elements']   += 1;
+						$presets[ $key ]['by_default'] += (int) $use['by_default'];
+						$here['presets'][ $key ]        = true;
+					}
+					foreach ( $use['colors'] as $id => $direct ) {
+						$colors[ $id ]                      = $colors[ $id ] ?? self::color_row( $id, null, count( $this->presets_with( $id ) ) );
+						$colors[ $id ]['elements']         += 1;
+						$colors[ $id ]['through_presets'] += (int) ! $direct;
+						$here['colors'][ $id ]              = true;
+					}
+				}
+				foreach ( array_keys( $here['presets'] ?? array() ) as $key ) {
+					++$presets[ $key ]['places'];
+				}
+				foreach ( array_keys( $here['colors'] ?? array() ) as $id ) {
+					++$colors[ $id ]['places'];
+				}
+				return false;
+			}
+		);
+		return $reply + array(
+			'colors'  => array_values( $colors ),
+			'presets' => array_values( $presets ),
+		);
+	}
+
+	/** The places that use one color, directly or through a preset. */
+	public function of_color( string $id, string $cursor ): array {
+		$needles = array( $id );
+		$holders = $this->presets_with( $id );
+		foreach ( $holders as $preset ) {
+			$needles[] = '[' . Site_Styles::base_module( $preset['module'] );
+		}
+		return array( 'presets' => $holders ) + $this->places(
+			$cursor,
+			$needles,
+			'through_presets',
+			static function ( array $use ) use ( $id ): ?bool {
+				return isset( $use['colors'][ $id ] ) ? ! $use['colors'][ $id ] : null;
+			}
+		);
+	}
+
+	/** The places that use one preset, chosen on the element or as the default of its module. */
+	public function of_preset( string $module, string $id, string $cursor ): array {
+		$initial = \ET_Builder_Global_Presets_Settings::MODULE_INITIAL_PRESET_ID === $id && null !== Site_Styles::fields( $module );
+		if ( ! $initial && ! isset( $this->presets->$module->presets->$id ) ) {
+			throw new Refusal( sprintf( '%1$s has no preset "%2$s". Use list-presets.', $module, $id ) );
+		}
+		return array( 'preset' => $this->preset_row( $module, $id ) ) + $this->places(
+			$cursor,
+			array( '[' . Site_Styles::base_module( $module ) ),
+			'by_default',
+			static function ( array $use ) use ( $module, $id ): ?bool {
+				return $module === $use['module'] && $id === $use['preset_id'] ? $use['by_default'] : null;
+			}
+		);
+	}
+
+	/**
+	 * Lists the layouts with elements that match.
+	 *
+	 * @param callable $match Null for an element that does not match; otherwise whether it counts for $indirect too.
+	 */
+	private function places( string $cursor, array $needles, string $indirect, callable $match ): array {
+		$places = array();
+		$hidden = array(
+			'places'   => 0,
+			'elements' => 0,
+		);
+		$reply  = $this->scan(
+			$cursor,
+			$needles,
+			static function ( \stdClass $post, array $uses ) use ( &$places, &$hidden, $indirect, $match ): bool {
+				$place = array(
+					'elements'             => 0,
+					$indirect              => 0,
+					'through_global_items' => 0,
+				);
+				foreach ( $uses as $use ) {
+					$found = $match( $use );
+					if ( null !== $found ) {
+						++$place['elements'];
+						$place[ $indirect ]            += (int) $found;
+						$place['through_global_items'] += (int) $use['through_global_item'];
+					}
+				}
+				if ( 0 === $place['elements'] ) {
+					return false;
+				}
+				if ( ! self::may_name( $post ) ) {
+					++$hidden['places'];
+					$hidden['elements'] += $place['elements'];
+					return false;
+				}
+				$places[] = array(
+					'post_id' => (int) $post->ID,
+					'title'   => $post->post_title,
+					'type'    => $post->post_type,
+					'status'  => $post->post_status,
+				) + $place;
+				return count( $places ) >= self::PLACES;
+			}
+		);
+		return $reply + array(
+			'places' => self::with_templates( $places ),
+			'hidden' => $hidden,
+		);
+	}
+
+	/**
+	 * Goes through the stored layouts in order of their ID.
+	 *
+	 * @param array|null $needles Layouts without any of these texts are not parsed; null for all.
+	 * @param callable   $each    Takes a post and the elements in it; true ends this call.
+	 */
+	private function scan( string $cursor, ?array $needles, callable $each ): array {
+		$styles = Site_Styles::version( array( $this->colors, $this->presets ) );
+		$last   = 0;
+		if ( '' !== $cursor ) {
+			$parts = explode( '-', $cursor );
+			$last  = (int) $parts[0];
+			if ( $styles !== $parts[1] ) {
+				throw new Refusal( 'Colors or presets changed since the first part was read, so the parts would not fit together. Start again without cursor.' );
+			}
+		}
+		$until   = microtime( true ) + self::SECONDS;
+		$checked = 0;
+		$unread  = array();
+		$done    = false;
+		$stop    = false;
+		while ( ! $stop && ! $done ) {
+			$posts = self::posts( $last );
+			$done  = count( $posts ) < self::BATCH;
+			foreach ( $posts as $index => $post ) {
+				$last = (int) $post->ID;
+				++$checked;
+				if ( null === $needles || self::holds( $post->post_content, $needles ) ) {
+					try {
+						$stop = $each( $post, $this->uses( Bridge::items( $post->post_content ) ) );
+					} catch ( Refusal $e ) {
+						$unread[] = $post;
+					}
+				}
+				if ( $stop || $checked >= self::LAYOUTS || microtime( true ) > $until ) {
+					$stop = true;
+					$done = $done && count( $posts ) - 1 === $index;
+					break;
+				}
+			}
+		}
+		return array(
+			'done'            => $done,
+			'next_cursor'     => $done ? null : $last . '-' . $styles,
+			'layouts_checked' => $checked,
+			'layouts_unread'  => count( $unread ),
+			'unread_ids'      => array_map( 'intval', array_column( array_filter( $unread, array( self::class, 'may_name' ) ), 'ID' ) ),
+		);
+	}
+
+	private static function posts( int $after ): array {
+		global $wpdb;
+		$statuses = implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) );
+		// A Library item may hold a single module of an add-on, which has a prefix of its own.
+		// phpcs:ignore WordPress.DB -- counts must match what is stored now, and get_posts() lets other plugins hide posts.
+		return $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE, self::BATCH ) ) ) );
+	}
+
+	/** A page with a global element shows the Library item, whatever its own copy says. */
+	private static function holds( string $content, array $needles ): bool {
+		foreach ( array_merge( $needles, array( 'global_module="' ) ) as $needle ) {
+			if ( false !== strpos( $content, $needle ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Every element of a layout with its preset and its colors. */
+	private function uses( array $items, array $path = array(), array $inside = array() ): array {
+		$uses = array();
+		foreach ( $items as $item ) {
+			if ( Bridge::is_text( $item ) ) {
+				continue;
+			}
+			$within = $inside;
+			$global = (int) ( $item['atts']['global_module'] ?? 0 );
+			if ( $global > 0 && ! isset( $inside[ $global ] ) && null !== $this->global_item( $global ) ) {
+				$item              = $this->rendered( $item, $global );
+				$within[ $global ] = true;
+			}
+			$steps  = array_merge( $path, array( $item ) );
+			$uses[] = $this->element( $steps ) + array( 'through_global_item' => array() !== $within );
+			$uses   = array_merge( $uses, $this->uses( $item['children'], $steps, $within ) );
+		}
+		return $uses;
+	}
+
+	private function element( array $path ): array {
+		$atts   = (array) $path[ count( $path ) - 1 ]['atts'];
+		$module = Site_Styles::preset_module( $path );
+		$id     = (string) ( $atts['_module_preset'] ?? '' );
+		// Divi takes the default as well when the preset of an element is gone.
+		$by_default = '' === $id || ! isset( $this->presets->$module->presets->$id );
+		if ( $by_default ) {
+			$id = self::default_preset( $this->presets, $module );
+		}
+		$colors = array_fill_keys( array_keys( self::colors_in( $atts ) ), true );
+		foreach ( $this->preset_colors[ $module ][ $id ] ?? array() as $color => $settings ) {
+			// A setting of the element itself wins over its preset.
+			if ( ! isset( $colors[ $color ] ) && array() !== array_diff( $settings, array_keys( $atts ) ) ) {
+				$colors[ $color ] = false;
+			}
+		}
+		return array(
+			'module'     => $module,
+			'preset_id'  => $id,
+			'by_default' => $by_default,
+			'colors'     => $colors,
+		);
+	}
+
+	/** The element as Divi shows it: settings and content of the global item, except those kept separate on each page. */
+	private function rendered( array $item, int $global ): array {
+		$root   = $this->global_item( $global );
+		$apart  = array();
+		$synced = true;
+		$stored = in_array( $item['tag'], Library::STRUCTURE, true ) ? array() : get_post_meta( $global, '_et_pb_excluded_global_options' );
+		if ( ! empty( $stored ) ) {
+			$apart  = (array) json_decode( (string) $stored[0], true );
+			$synced = ! in_array( 'et_pb_content_field', $apart, true );
+		} elseif ( isset( $item['atts']['saved_tabs'] ) ) {
+			$synced = 'all' === $item['atts']['saved_tabs'] || false !== strpos( (string) $item['atts']['saved_tabs'], 'general' );
+		}
+		$item['atts'] = array_diff_key( (array) $root['atts'], array_flip( array_filter( $apart, 'is_string' ) ) ) + (array) $item['atts'];
+		if ( $synced ) {
+			$item['children'] = 'et_pb_row_inner' === $item['tag'] ? self::inner_columns( $root['children'] ) : $root['children'];
+		}
+		return $item;
+	}
+
+	/** Divi stores a global row of a specialty section as a normal row. */
+	private static function inner_columns( array $children ): array {
+		foreach ( $children as $index => $child ) {
+			if ( 'et_pb_column' === $child['tag'] ) {
+				$children[ $index ]['tag'] = 'et_pb_column_inner';
+			}
+		}
+		return $children;
+	}
+
+	/** The element a published Library item holds, or null. */
+	private function global_item( int $id ): ?array {
+		if ( ! array_key_exists( $id, $this->items ) ) {
+			$this->items[ $id ] = null;
+			$post               = get_post( $id );
+			if ( $post instanceof \WP_Post && Library::POST_TYPE === $post->post_type && 'publish' === $post->post_status ) {
+				foreach ( Bridge::items( $post->post_content ) as $item ) {
+					if ( ! Bridge::is_text( $item ) ) {
+						$this->items[ $id ] = $item;
+						break;
+					}
+				}
+			}
+		}
+		return $this->items[ $id ];
+	}
+
+	/** Colors a list of settings uses, as ID => names of the settings. */
+	private static function colors_in( array $settings ): array {
+		$found = array();
+		foreach ( $settings as $name => $value ) {
+			// Divi's own index of colors may name some that are gone.
+			if ( 'global_colors_info' !== $name && is_string( $value ) && false !== strpos( $value, 'gcid-' ) ) {
+				foreach ( Site_Styles::color_ids( $value ) as $id ) {
+					$found[ $id ][] = (string) $name;
+				}
+			}
+		}
+		return $found;
+	}
+
+	private function presets_with( string $color ): array {
+		$found = array();
+		foreach ( $this->preset_colors as $module => $presets ) {
+			foreach ( $presets as $id => $colors ) {
+				if ( isset( $colors[ $color ] ) ) {
+					$found[] = $this->preset_row( (string) $module, (string) $id );
+				}
+			}
+		}
+		return $found;
+	}
+
+	private function preset_row( string $module, string $id ): array {
+		return array(
+			'module'    => $module,
+			'preset_id' => $id,
+			'name'      => (string) ( $this->presets->$module->presets->$id->name ?? '' ),
+			'default'   => self::default_preset( $this->presets, $module ) === $id,
+		);
+	}
+
+	private static function color_row( string $id, ?string $color, int $presets ): array {
+		return array(
+			'id'              => $id,
+			'color'           => $color,
+			'presets'         => $presets,
+			'places'          => 0,
+			'elements'        => 0,
+			'through_presets' => 0,
+		);
+	}
+
+	private static function default_preset( object $presets, string $module ): string {
+		return (string) ( $presets->$module->default ?? \ET_Builder_Global_Presets_Settings::MODULE_INITIAL_PRESET_ID );
+	}
+
+	/** Whether this account may learn about the post: it can edit it, and Divi's Role Editor lets it in. */
+	private static function may_name( \stdClass $post ): bool {
+		if ( ! current_user_can( 'edit_post', (int) $post->ID ) || null !== Bridge::type_refusal( $post->post_type ) ) {
+			return false;
+		}
+		return ! in_array( $post->post_type, Theme_Builder::AREAS, true ) || Theme_Builder::can();
+	}
+
+	/** Names the templates that show each Theme Builder layout. */
+	private static function with_templates( array $places ): array {
+		$templates = null;
+		foreach ( $places as $index => $place ) {
+			if ( ! in_array( $place['type'], Theme_Builder::AREAS, true ) ) {
+				continue;
+			}
+			$templates                     = $templates ?? Theme_Builder::templates();
+			$places[ $index ]['templates'] = array();
+			foreach ( $templates as $template ) {
+				if ( in_array( $place['post_id'], array_column( $template['layouts'], 'layout_id' ), true ) ) {
+					$places[ $index ]['templates'][] = array_intersect_key( $template, array_flip( array( 'template_id', 'name', 'default', 'enabled' ) ) );
+				}
+			}
+		}
+		return $places;
+	}
+}

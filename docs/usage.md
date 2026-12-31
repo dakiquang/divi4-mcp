@@ -105,9 +105,10 @@ Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`creat
 
 - "List the global colors and presets of this site."
 - "Make a global color for our green #1f7a4d and use it for all buttons on page 42."
+- "Where is the green #1f7a4d used? I want to change it."
 - "Make a preset 'Button / main' with this green, white text and rounded corners. Do not make it the default."
 
-Every page that uses a color or preset changes with it. A preset that becomes the **default** changes all elements of that module that have no preset of their own, on the whole site.
+Every page that uses a color or preset changes with it. A preset that becomes the **default** changes all elements of that module that have no preset of their own, on the whole site. Ask first where it is used: [`inspect-styles`](reference.md#divi4-mcpinspect-styles) lists the pages, Library items and templates, with the number of elements in each.
 
 Fonts, spacing, widths and custom CSS are set in presets. The skill [`divi4-ui-styling`](skills.md) has a set to start from.
 

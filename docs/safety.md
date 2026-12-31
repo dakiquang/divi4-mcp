@@ -17,7 +17,7 @@ A tool runs only when all three allow it:
 | `create-page` | Create posts of that type |
 | `add-section`, `add-row`, `replace-in-layout`, `apply-library-item`, `style-elements` | Edit the page |
 | `create-library-item` | Edit the page, create Library items |
-| `list-library-items`, `list-global-colors`, `list-presets` | `edit_posts` |
+| `list-library-items`, `list-global-colors`, `list-presets`, `inspect-styles` | `edit_posts`. `inspect-styles` names only posts this account may edit and counts the others |
 | `update-global-colors` | `edit_theme_options` |
 | `update-presets` | `switch_themes` |
 | `list-template-conditions`, `create-template`, `update-template` | `edit_others_posts` and `edit_theme_options` |
@@ -59,7 +59,7 @@ It does not notice:
 
 - **Published pages.** An edit goes live at once. Let the AI [work on a copy](usage.md#change-a-published-page-through-a-copy), or ask for a dry run first.
 - **A page that is edited while its copy waits.** `wp_republish_post` puts the copy in its place and does not warn about the newer edit. A revision keeps it.
-- **Changes that reach many pages.** A global color, a preset, a global Library item or a template changes every page that uses it.
+- **Changes that reach many pages.** A global color, a preset, a global Library item or a template changes every page that uses it. For colors and presets, [`inspect-styles`](reference.md#divi4-mcpinspect-styles) lists them.
 - **Caches.** The plugin clears Divi's own cache only, and WordPress tells other plugins as for any saved page. A cache plugin or CDN may keep showing the old page.
 - **What the AI reads.** Text on a page, such as a comment or a form entry, can contain instructions meant for the AI. Turn on only the tools a job needs, and check changes before you publish.
 - **Other tools.** Easy MCP AI has many tools beyond Divi. See [Limit its tools](installation.md#limit-its-tools).

@@ -19,6 +19,7 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/update-global-colors`](#divi4-mcpupdate-global-colors) | Yes | Yes |
 | [`divi4-mcp/list-presets`](#divi4-mcplist-presets) | No | No |
 | [`divi4-mcp/update-presets`](#divi4-mcpupdate-presets) | Yes | Yes |
+| [`divi4-mcp/inspect-styles`](#divi4-mcpinspect-styles) | No | No |
 | [`divi4-mcp/style-elements`](#divi4-mcpstyle-elements) | Yes | No |
 | [`divi4-mcp/list-template-conditions`](#divi4-mcplist-template-conditions) | No | No |
 | [`divi4-mcp/create-template`](#divi4-mcpcreate-template) | Yes | No |
@@ -317,6 +318,40 @@ Custom CSS goes into `custom_css_main_element` as declarations, without selector
 **Returns** `saved`, `version` and `changes`, with the preset IDs in the order you sent them and the previous values.
 
 **Permission:** `switch_themes`.
+
+### `divi4-mcp/inspect-styles`
+
+Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it, and how many elements in each. Without a color or preset it counts the uses of all of them.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `color_id` | string | No | ID from `list-global-colors`. Send it alone |
+| `module` | string | No | Module such as `et_pb_button`, together with `preset_id` |
+| `preset_id` | string | No | ID from `list-presets` |
+| `cursor` | string | No | The `next_cursor` of the previous part |
+
+```json
+{ "module": "et_pb_button", "preset_id": "_initial" }
+```
+
+**Returns** `done`, `next_cursor` and `layouts_checked`. One call stops after 500 layouts, 100 listed places or 8 seconds. When `done` is `false`, call again with `next_cursor` and add the parts up. `layouts_unread` counts the layouts that could not be read, and `unread_ids` names those this account may edit.
+
+For one color or preset, `places` lists each layout with its post ID, title, type and status, and for a Theme Builder layout the `templates` that show it:
+
+| Key | Elements it counts |
+|---|---|
+| `elements` | All that use the color or preset |
+| `through_presets` | For a color: those that get it from a preset. `presets` lists the presets that hold it |
+| `by_default` | For a preset: those without a preset of their own. They follow the default of their module |
+| `through_global_items` | Those that a page shows from a global Library item |
+
+Posts this account may not edit are only counted, in `hidden`. Without a color or preset, the reply has `colors` and `presets` with the totals. A color whose `color` is `null` no longer exists, but layouts still name it.
+
+**How it counts.** As Divi does: a setting of the element itself wins over its preset, and an element whose preset is gone follows the default. Hidden and switched-off elements count too.
+
+**What it does not look at:** the trash, revisions, widgets, Theme Options and code.
+
+**Permission:** `edit_posts`.
 
 ### `divi4-mcp/style-elements`
 
