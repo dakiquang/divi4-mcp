@@ -380,8 +380,11 @@ final class Theme_Builder {
 				return 'publish';
 			};
 			add_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
-			Layout_Writer::keep_text( $id, 'wp_untrash_post' );
-			remove_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
+			try {
+				Layout_Writer::keep_text( $id, 'wp_untrash_post' );
+			} finally {
+				remove_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
+			}
 		}
 		delete_post_meta( $id, '_et_theme_builder_marked_as_unused' );
 	}

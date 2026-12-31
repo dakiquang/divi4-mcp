@@ -134,26 +134,18 @@ final class Library_Items {
 
 	/** WordPress saves the content again with the name, and would filter code out of it when this account may not post it. */
 	private static function rename( int $id, string $name ): void {
-		$lock = Bridge::lock( $id );
-		if ( '' === $lock ) {
-			throw new Refusal( sprintf( 'Another change of Library item %d is being saved. Try again in a moment.', $id ) );
-		}
-		try {
-			Layout_Writer::keep_text(
-				$id,
-				static function ( int $id ) use ( $name ) {
-					return wp_update_post(
-						array(
-							'ID'         => $id,
-							'post_title' => wp_slash( $name ),
-						)
-					);
-				},
-				array( 'post_content' )
-			);
-		} finally {
-			Bridge::unlock( $id, $lock );
-		}
+		Layout_Writer::keep_text(
+			$id,
+			static function ( int $id ) use ( $name ) {
+				return wp_update_post(
+					array(
+						'ID'         => $id,
+						'post_title' => wp_slash( $name ),
+					)
+				);
+			},
+			array( 'post_content' )
+		);
 	}
 
 	/** What a reply says about the state after a change. */

@@ -253,6 +253,23 @@ return static function ( int $admin ): void {
 	T::roles_back();
 	wp_set_current_user( $admin );
 
+	// Someone else saves the item at the same moment.
+	$race  = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Race' ) );
+	$newer = str_replace( 'var a', 'var b', $code );
+	$other = static function ( $id ) use ( $race, $newer ) {
+		if ( (int) $id === $race ) {
+			$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => $newer ), array( 'ID' => $race ) );
+		}
+	};
+	add_action( 'wp_trash_post', $other );
+	$gone = $change( $race, array( 'trashed' => true ) );
+	remove_action( 'wp_trash_post', $other );
+	T::same( array( true, $newer ), array( $gone['saved'] ?? $gone, T::content( $race ) ), 'a save by someone else just before the Trash is kept' );
+	$lock = Divi4_MCP\Bridge::lock( $race );
+	T::refused( $change( $race, array( 'trashed' => false ) ), 'being saved', 'an item is not restored while another call saves it' );
+	Divi4_MCP\Bridge::unlock( $race, $lock );
+	T::same( array( true, 'publish', false ), array( $change( $race, array( 'trashed' => false ) )['saved'] ?? null, get_post_status( $race ), has_filter( 'wp_untrash_post_status' ) && 'publish' === apply_filters( 'wp_untrash_post_status', 'draft', 0, 'draft' ) ), 'and afterwards it is' );
+
 	// Restored with other values, then undone.
 	$both = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Both' ) );
 	$change( $both, array( 'categories' => array( 'DIVI4-MCP test' ) ) );

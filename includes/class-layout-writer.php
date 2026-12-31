@@ -14,21 +14,29 @@ final class Layout_Writer {
 	 * @param callable $save Gets the ID of the post.
 	 */
 	public static function keep_text( int $post_id, callable $save, array $fields = array( 'post_title', 'post_content' ) ) {
-		clean_post_cache( $post_id );
-		$text = array();
-		foreach ( $fields as $field ) {
-			$text[ $field ] = wp_slash( (string) get_post_field( $field, $post_id, 'raw' ) );
+		$lock = Bridge::lock( $post_id );
+		if ( '' === $lock ) {
+			throw new Refusal( sprintf( 'Another change of post %d is being saved. Try again in a moment.', $post_id ) );
 		}
-		$keep = static function ( array $data, array $post ) use ( $post_id, $text ): array {
+		$keep = static function ( array $data, array $post ) use ( $post_id, $fields ): array {
 			// The revision of this save is a post of its own, and goes through the same filters.
 			$is_revision = 'revision' === $data['post_type'] && (int) $data['post_parent'] === $post_id;
-			return $is_revision || (int) ( $post['ID'] ?? 0 ) === $post_id ? array_merge( $data, $text ) : $data;
+			if ( ! $is_revision && (int) ( $post['ID'] ?? 0 ) !== $post_id ) {
+				return $data;
+			}
+			// Read as late as possible, so a save by someone else a moment ago is not replaced by older text.
+			global $wpdb;
+			// phpcs:ignore WordPress.DB -- only what is stored now counts.
+			$text = $wpdb->get_row( $wpdb->prepare( "SELECT post_title, post_content FROM {$wpdb->posts} WHERE ID = %d", $post_id ), ARRAY_A );
+			return array_merge( $data, wp_slash( array_intersect_key( (array) $text, array_flip( $fields ) ) ) );
 		};
 		add_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX, 2 );
 		try {
+			clean_post_cache( $post_id );
 			return $save( $post_id );
 		} finally {
 			remove_filter( 'wp_insert_post_data', $keep, PHP_INT_MAX );
+			Bridge::unlock( $post_id, $lock );
 		}
 	}
 

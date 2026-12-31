@@ -245,9 +245,10 @@ final class Style_Usage {
 	private static function posts( int $after ): array {
 		global $wpdb;
 		$statuses = implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) );
-		// A Library item may hold a single module of an add-on, which has a prefix of its own.
+		$keys     = implode( ', ', array_fill( 0, count( self::PAGE_COLORS ), '%s' ) );
+		// A Library item may hold a single module of an add-on, which has a prefix of its own. Page settings may stay on a page without a layout.
 		// phpcs:ignore WordPress.DB -- counts must match what is stored now, and get_posts() lets other plugins hide posts.
-		$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE, self::BATCH ) ) ) );
+		$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND post_status IN ( $statuses ) AND ( post_content LIKE %s OR post_type = %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ( $keys ) AND meta_value LIKE 'gcid-%%' ) ) ORDER BY ID LIMIT %d", array_merge( array( $after ), self::STATUSES, array( '%' . $wpdb->esc_like( '[et_pb_' ) . '%', Library::POST_TYPE ), self::PAGE_COLORS, array( self::BATCH ) ) ) );
 		self::require_database();
 		return self::with_page_colors( $posts );
 	}
