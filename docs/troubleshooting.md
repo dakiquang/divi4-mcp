@@ -14,6 +14,10 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | "The tool policy could not be saved. Nothing was changed; try again." | Easy MCP AI has not finished its setup, for example right after activation with WP-CLI. Open `/wp-json/easy-mcp-ai/v1/mcp` on that site once, then save again |
 | Notice that Divi 4 or Easy MCP AI is missing | Activate it on this site. On a multisite, each site needs its own activation |
 
+## Codex refuses to write
+
+"MCP tool call requires approval, but approval policy is never" comes from Codex, not from the site. See [Codex](connecting-clients.md#codex).
+
 ## A tool is missing
 
 1. Look under **Easy MCP AI → Tools**. Tools that write start switched off.

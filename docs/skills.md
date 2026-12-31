@@ -14,23 +14,31 @@ A skill is a folder with instructions that an AI client reads when a task calls 
 
 ## Install
 
-The skills are in the folder `skills` of the repository and of the plugin ZIP. Copy the folders into the skills folder of your client. For Claude Code:
+The skills are in the folder `skills` of the repository and of the plugin ZIP. Copy the folders into the skills folder of your client.
 
 ```bash
 git clone --depth 1 https://github.com/dakiquang/divi4-mcp.git
 ```
 
+For Claude Code:
+
 ```bash
 mkdir -p ~/.claude/skills && cp -R divi4-mcp/skills/divi4* ~/.claude/skills/
 ```
 
-To use them in one project only, copy them to `.claude/skills` of that project instead. After an update of Divi 4 MCP, copy the folders again.
+For Codex:
+
+```bash
+mkdir -p ~/.agents/skills && cp -R divi4-mcp/skills/divi4* ~/.agents/skills/
+```
+
+To use them in one project only, copy them to `.claude/skills` (Claude Code) or `.agents/skills` (Codex) of that project instead. After an update of Divi 4 MCP, copy the folders again.
 
 `divi4-ui-ux-pro-max` searches a local library with a script that needs Python 3 on the computer where the client runs. It uses no network.
 
 ## Use
 
-Claude Code picks a skill by its description. You can also name it:
+Claude Code and Codex pick a skill by its description. You can also name it. In Codex, `$divi4` at the start of a request calls the skill directly.
 
 - "Use divi4-ui-ux-pro-max to suggest colors and fonts for a small law firm. Do not change the site yet."
 - "Use divi4-ui-styling to make presets for headings, text and buttons from the colors of this site."

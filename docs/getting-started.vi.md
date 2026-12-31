@@ -98,7 +98,15 @@ Kiểm tra. Dòng của site phải kết thúc bằng `Connected`:
 claude mcp list
 ```
 
-Mỗi terminal chạy Claude Code đều cần có biến này. Không commit token và không dán token vào khung chat.
+Với Codex, dùng lệnh này thay cho lệnh `claude mcp add`:
+
+```bash
+codex mcp add my-divi-site --url http://example.localhost/wp-json/easy-mcp-ai/v1/mcp --bearer-token-env-var WP_MCP_TOKEN
+```
+
+`codex exec` từ chối công cụ ghi vì không hỏi duyệt được. Khi sửa trang, hãy dùng `codex` ở chế độ tương tác. [Chi tiết](connecting-clients.md#codex) (tiếng Anh).
+
+Mỗi terminal chạy Claude Code hoặc Codex đều cần có biến này. Không commit token và không dán token vào khung chat.
 
 **Ngắt truy cập:** **Dashboard → Pause AI access** dừng mọi kết nối. **Connections → API tokens → Revoke** dừng một token.
 
@@ -110,8 +118,16 @@ Skill là hướng dẫn mà AI đọc khi làm việc với Divi 4. Không có 
 git clone --depth 1 https://github.com/dakiquang/divi4-mcp.git
 ```
 
+Với Claude Code:
+
 ```bash
 mkdir -p ~/.claude/skills && cp -R divi4-mcp/skills/divi4* ~/.claude/skills/
+```
+
+Với Codex:
+
+```bash
+mkdir -p ~/.agents/skills && cp -R divi4-mcp/skills/divi4* ~/.agents/skills/
 ```
 
 | Skill | Dùng khi |

@@ -44,6 +44,7 @@ Every tool that writes has a dry run, checks WordPress permissions and the Divi 
 | PHP | 7.4 | 8.2. Versions 7.4 to 8.4 are checked for syntax |
 | Divi | 4 (theme or child theme) | 4.27.9 |
 | Easy MCP AI | - | 2.9.1 |
+| AI client | - | Claude Code 2.1.351, Codex CLI 0.160.0 |
 
 On a site with Divi 5 the plugin adds no tools.
 
@@ -90,17 +91,25 @@ A skill is a folder with instructions that the AI client reads when a task calls
 | [`divi4-ui-styling`](skills/divi4-ui-styling/SKILL.md) | A consistent style from global colors and presets, also from a design described in Tailwind or shadcn/ui terms | "Use divi4-ui-styling to make presets for headings, text and buttons from the colors of this site." |
 | [`divi4-ui-ux-pro-max`](skills/divi4-ui-ux-pro-max/SKILL.md) | Choosing colors, fonts and page structure from a searchable library, and reviewing a page | "Use divi4-ui-ux-pro-max to suggest colors and fonts for a small law firm. Do not change the site yet." |
 
-Install them on the computer where the AI client runs, not in WordPress. For Claude Code:
+Install them on the computer where the AI client runs, not in WordPress. Get the files:
 
 ```bash
 git clone --depth 1 https://github.com/dakiquang/divi4-mcp.git
 ```
 
+For Claude Code:
+
 ```bash
 mkdir -p ~/.claude/skills && cp -R divi4-mcp/skills/divi4* ~/.claude/skills/
 ```
 
-Start a new Claude Code session. It picks a skill by itself when a task fits; name the skill to be sure. `divi4-ui-ux-pro-max` needs Python 3 for its search.
+For Codex:
+
+```bash
+mkdir -p ~/.agents/skills && cp -R divi4-mcp/skills/divi4* ~/.agents/skills/
+```
+
+Start a new session. Both pick a skill by themselves when a task fits; name the skill to be sure. `divi4-ui-ux-pro-max` needs Python 3 for its search.
 
 The [skills guide](docs/skills.md) covers installing for one project, updating and where the data comes from.
 
@@ -109,7 +118,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 | Guide | What it covers |
 |---|---|
 | [Installation](docs/installation.md) | Install, turn tools on, multisite, update, remove |
-| [Connect a client](docs/connecting-clients.md) | A user for the AI, browser sign-in, API tokens, Claude Code |
+| [Connect a client](docs/connecting-clients.md) | A user for the AI, browser sign-in, API tokens, Claude Code, Codex |
 | [Usage](docs/usage.md) | Pages, Library, colors, presets, templates and undo, with examples |
 | [Tool reference](docs/reference.md) | Every ability with its parameters, permission and reply |
 | [Skills](docs/skills.md) | What the three skills teach and how to install them |
