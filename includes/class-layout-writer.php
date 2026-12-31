@@ -32,12 +32,7 @@ final class Layout_Writer {
 			$version,
 			$dry_run,
 			static function ( string $content, array $items ) use ( $plan ): array {
-				$planned = $content;
-				$edits   = $plan( $content, $items );
-				krsort( $edits );
-				foreach ( $edits as list( $at, $length, $text ) ) {
-					$planned = substr_replace( $planned, $text, $at, $length );
-				}
+				$planned = self::spliced( $content, $plan( $content, $items ) );
 				if ( self::tags( $items ) !== self::tags( Bridge::items( $planned ) ) ) {
 					throw new Refusal( 'The change would alter the structure of the page, so nothing was saved.' );
 				}
@@ -47,6 +42,15 @@ final class Layout_Writer {
 		);
 		unset( $reply['added'] );
 		return $reply;
+	}
+
+	/** Applies edits, given as offset => [offset, length, new text]. */
+	public static function spliced( string $content, array $edits ): string {
+		krsort( $edits );
+		foreach ( $edits as list( $at, $length, $text ) ) {
+			$content = substr_replace( $content, $text, $at, $length );
+		}
+		return $content;
 	}
 
 	/** Replaces the whole layout of a post. */

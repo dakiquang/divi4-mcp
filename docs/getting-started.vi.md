@@ -51,6 +51,7 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 | Việc | Bật |
 |---|---|
 | Dựng và mở rộng trang | `create-page`, `add-section`, `add-row` |
+| Thay chữ và ảnh trên cả trang | `replace-in-layout` |
 | Dùng lại thiết kế | **`apply-library-item`**, `create-library-item` |
 | Màu và preset | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Header, footer và template | `create-template`, **`update-template`** |

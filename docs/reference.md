@@ -11,6 +11,7 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/create-page`](#divi4-mcpcreate-page) | Yes | No |
 | [`divi4-mcp/add-section`](#divi4-mcpadd-section) | Yes | No |
 | [`divi4-mcp/add-row`](#divi4-mcpadd-row) | Yes | No |
+| [`divi4-mcp/replace-in-layout`](#divi4-mcpreplace-in-layout) | Yes | No |
 | [`divi4-mcp/list-library-items`](#divi4-mcplist-library-items) | No | No |
 | [`divi4-mcp/apply-library-item`](#divi4-mcpapply-library-item) | Yes | Yes |
 | [`divi4-mcp/create-library-item`](#divi4-mcpcreate-library-item) | Yes | No |
@@ -109,6 +110,61 @@ Adds empty rows to a regular section.
 ```
 
 **Returns** `saved`, `version`, `added` and `restore_revision_id`.
+
+**Permission:** edit the page.
+
+### `divi4-mcp/replace-in-layout`
+
+Replaces texts, or one image with another, everywhere in one page, Library item or Theme Builder layout.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `texts` | array | No | Texts to replace, all at once. See below |
+| `image` | object | No | The image to replace. See below |
+| `element` | string | No | [Address](#addresses) of an element. Only it and what it holds are changed |
+| `dry_run` | boolean | No | Default `false` |
+
+Send `texts`, `image` or both. Each text has:
+
+| Key | Description |
+|---|---|
+| `find` | Required. The text as a visitor reads it, without HTML. It must match exactly, case included |
+| `replace` | Required. The new text, without HTML. `""` removes the old one |
+| `expected_count` | How many times it should be found. The call is refused when it differs |
+
+The image has:
+
+| Key | Description |
+|---|---|
+| `from_id` | The image to replace, in every size WordPress made of it |
+| `from_url` | Its address instead, for example when it is not in the Media Library |
+| `to_id` | Required. The new image in the Media Library |
+| `expected_count` | As for a text. A gallery counts once |
+
+```json
+{
+  "post_id": 42,
+  "version": "<version>",
+  "texts": [{ "find": "Opening hours 2025", "replace": "Opening hours 2026", "expected_count": 2 }],
+  "image": { "from_id": 310, "to_id": 415 },
+  "dry_run": true
+}
+```
+
+**Returns** `saved`, `version`, `restore_revision_id` and:
+
+- `replaced`: how many places changed
+- `found`: how many times each text was found
+- `changes`: each field that changed, with `address`, `field`, `before` and `after`
+- `skipped`: each field that holds the old text or image and was left alone, with the `reason`
+
+**What is changed.** Texts in modules and in their fields, also those of other plugins, with their values for tablets, phones and hover. This includes alternative texts and titles of images that are fields of a module. Images in image fields, backgrounds, galleries and `<img>` tags.
+
+**What stays.** Links, classes, IDs, CSS, Code modules, dynamic content, the alternative text of a replaced image, and global elements. Locked elements stay when the Divi Role Editor does not give this account **Lock Item**. A text is not found across a bold word, a link or a line break.
+
+A call that finds nothing is refused and says what was left alone.
 
 **Permission:** edit the page.
 

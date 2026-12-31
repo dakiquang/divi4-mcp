@@ -61,6 +61,15 @@ The client creates the page with its sections and rows, then adds the modules. T
 
 Tools: [`create-page`](reference.md#divi4-mcpcreate-page), then `wp_update_page_layout`.
 
+## Replace text and images
+
+- "Change the phone number 0900 123 456 to 0911 000 111 everywhere on page 42. Show me the places first."
+- "Replace the old logo (image 310) with image 415 on page 42 and in the footer."
+
+One call changes one page, Library item or template layout. The reply lists each place with the text before and after, and names the places it left alone, such as a link that still dials the old number or a global element. Ask for those separately.
+
+Tool: [`replace-in-layout`](reference.md#divi4-mcpreplace-in-layout). To find the pages that hold a text, the client can use `wp_find_in_site`.
+
 ## Reuse designs from the Divi Library
 
 - "List the sections in the Divi Library."

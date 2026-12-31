@@ -76,7 +76,7 @@ It extends Easy MCP AI from the outside and is not a fork, so Easy MCP AI keeps 
 
 | Area | Abilities |
 |---|---|
-| Pages | [`create-page`](docs/reference.md#divi4-mcpcreate-page), [`add-section`](docs/reference.md#divi4-mcpadd-section), [`add-row`](docs/reference.md#divi4-mcpadd-row) |
+| Pages | [`create-page`](docs/reference.md#divi4-mcpcreate-page), [`add-section`](docs/reference.md#divi4-mcpadd-section), [`add-row`](docs/reference.md#divi4-mcpadd-row), [`replace-in-layout`](docs/reference.md#divi4-mcpreplace-in-layout) |
 | Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item) |
 | Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
 | Theme Builder | [`list-template-conditions`](docs/reference.md#divi4-mcplist-template-conditions), [`create-template`](docs/reference.md#divi4-mcpcreate-template), [`update-template`](docs/reference.md#divi4-mcpupdate-template) |

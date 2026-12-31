@@ -21,7 +21,7 @@ final class Bridge {
 
 	const NEEDED = array(
 		Builder_Registry::class => array( 'get', 'start_version' ),
-		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'layout_refusal', 'field_refusal', 'value_refusal', 'module_reader', 'writes_here' ),
+		Divi4_Adapter::class    => array( 'owns', 'version_token', 'edit_refusal', 'save_problems', 'layout_items', 'masked', 'element_refusal', 'layout_refusal', 'field_refusal', 'value_refusal', 'module_reader', 'writes_here' ),
 		Divi_Access::class      => array( 'refusal', 'start_refusal', 'op_refusal', 'module_refusal', 'field_refusal', 'is_divi_type', 'after_save' ),
 		Layout_Adapter::class   => array( 'editing_user' ),
 		Layout_Lock::class      => array( 'acquire', 'holds', 'release' ),
@@ -164,6 +164,20 @@ final class Bridge {
 			$refusal = $refusal ?? self::color_refusal();
 		}
 		return $refusal;
+	}
+
+	/** Why nothing in the last element of a path may be replaced by this account, or null. */
+	public static function replace_refusal( array $path ): ?string {
+		return self::adapter()->element_refusal( $path[ count( $path ) - 1 ]['tag'] ) ?? self::restyle_refusal( $path, array(), false );
+	}
+
+	/** Why this field of an element, whose definition is that of $base, may not be changed by this account, or null. */
+	public static function replace_field_refusal( array $item, string $field, string $base ): ?string {
+		$dynamic = explode( ',', (string) ( $item['atts']['_dynamic_attributes'] ?? '' ) );
+		if ( in_array( $field, $dynamic, true ) || in_array( $base, $dynamic, true ) ) {
+			return 'it is filled by Divi dynamic content; change that in the Divi Builder.';
+		}
+		return self::style_refusal( $item['tag'], $base );
 	}
 
 	/** Why this account may not change global colors, or null. */

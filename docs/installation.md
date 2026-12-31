@@ -60,6 +60,7 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 | Job | Turn on |
 |---|---|
 | Build and extend pages | `create-page`, `add-section`, `add-row` |
+| Replace text and images | `replace-in-layout` |
 | Reuse designs | **`apply-library-item`**, `create-library-item` |
 | Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Headers, footers and templates | `create-template`, **`update-template`** |

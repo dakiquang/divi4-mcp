@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: `replace-in-layout` replaces texts, or one image with another, everywhere on a page, in a Library item or in a Theme Builder layout. It lists each change, and each place it left alone with the reason.
+
 ## 0.1.1 (31 December 2026)
 
 - Fixed: custom CSS in a preset without a semicolon at the end ran into the CSS that Divi puts after it, and browsers dropped both. `update-presets` now adds the semicolon. Presets saved earlier change when their CSS is sent again.

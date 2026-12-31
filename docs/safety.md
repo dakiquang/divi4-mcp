@@ -15,7 +15,7 @@ A tool runs only when all three allow it:
 | Ability | WordPress permission |
 |---|---|
 | `create-page` | Create posts of that type |
-| `add-section`, `add-row`, `apply-library-item`, `style-elements` | Edit the page |
+| `add-section`, `add-row`, `replace-in-layout`, `apply-library-item`, `style-elements` | Edit the page |
 | `create-library-item` | Edit the page, create Library items |
 | `list-library-items`, `list-global-colors`, `list-presets` | `edit_posts` |
 | `update-global-colors` | `edit_theme_options` |
@@ -33,6 +33,10 @@ With WordPress's standard roles, editors can work on pages and the Library but c
 - **A way back.** Edits of pages can be undone from revisions. For colors, presets and templates the reply holds the previous values. See [Undo](usage.md#undo).
 
 New pages are saved as drafts and new templates are turned off.
+
+## Ask a person first
+
+With approvals turned on in Easy MCP AI, a call waits until a person approves it, and nothing is saved before that. The site-wide setting covers the tools marked as destructive in the [tool reference](reference.md). To be asked for another tool as well, such as `replace-in-layout`, choose **Require approval** for it under **Easy MCP AI → Tools**.
 
 ## Open builders
 

@@ -14,6 +14,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | Add, fill, change, move, copy or remove modules | `wp_update_page_layout` |
 | New page | `…create_page` |
 | New sections or rows, also on an empty page | `…add_section`, `…add_row` |
+| Replace a text or an image everywhere on a page | `…replace_in_layout` |
 | Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
@@ -76,6 +77,8 @@ A fullwidth section takes only fullwidth modules, such as `et_pb_fullwidth_heade
 ## Change a page
 
 Read it, find the element by its text, change only that, read the reply. Undo with `wp_list_revisions` and `wp_restore_revision`.
+
+For the same text or image in several places, use `…replace_in_layout`, with `dry_run: true` first. Give the text as a visitor reads it, without HTML. Read `skipped` in the reply: it names links, settings and global elements that still hold the old text or image. Change those with `wp_update_page_layout` or in the Library item, or tell the person about them.
 
 A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one.
 
