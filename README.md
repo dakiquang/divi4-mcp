@@ -8,7 +8,7 @@ Let AI clients such as Claude Code build and edit Divi 4 websites: pages, sectio
 
 Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), a free MCP server for WordPress, with the Divi 4 operations that plugin does not have.
 
-**[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Tool reference](docs/reference.md)** · **[Tiếng Việt](docs/getting-started.vi.md)**
+**[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Tool reference](docs/reference.md)** · **[Skills](#skills)** · **[Tiếng Việt](docs/getting-started.vi.md)**
 
 > [!IMPORTANT]
 > This is an early release. The tools that write were tested on a local multisite only. On a live site, only the tools that list or read have been run. Start on a staging site and keep a backup.
@@ -30,7 +30,7 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 | Use Divi Library items, save a page or a part of it as an item | No | Yes |
 | Create, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
 | Global colors and presets | No (Divi 5 only) | Yes |
-| Skills that teach an AI client to work with Divi 4 | No | [Yes](docs/skills.md) |
+| Skills that teach an AI client to work with Divi 4 | No | [Yes, three](#skills) |
 
 Compared with Easy MCP AI 2.9.1.
 
@@ -52,7 +52,7 @@ On a site with Divi 5 the plugin adds no tools.
 1. Install and activate **Easy MCP AI**, limit its tools and click **Save changes**. Do this first: it makes the tools that write start switched off.
 2. Download [`divi4-mcp.zip`](https://github.com/dakiquang/divi4-mcp/releases/latest) and upload it under **Plugins → Add New Plugin → Upload Plugin**. Activate it.
 3. Open **Easy MCP AI → Tools** and turn on the Divi 4 tools you need.
-4. Connect your AI client and add the [skills](docs/skills.md).
+4. Connect your AI client and add the [skills](#skills).
 5. Ask: "Read page 42 and list its sections and modules."
 
 The [installation guide](docs/installation.md) explains each step.
@@ -79,6 +79,30 @@ It extends Easy MCP AI from the outside and is not a fork, so Easy MCP AI keeps 
 | Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item) |
 | Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
 | Theme Builder | [`list-template-conditions`](docs/reference.md#divi4-mcplist-template-conditions), [`create-template`](docs/reference.md#divi4-mcpcreate-template), [`update-template`](docs/reference.md#divi4-mcpupdate-template) |
+
+## Skills
+
+A skill is a folder with instructions that the AI client reads when a task calls for it. The tools work without skills, but the client then often guesses field names and needs more attempts.
+
+| Skill | What it teaches | Example |
+|---|---|---|
+| [`divi4`](skills/divi4/SKILL.md) | The tools, their order and their rules. The other two build on it, so always install it | "Add a section with two columns below the second section of page 42." |
+| [`divi4-ui-styling`](skills/divi4-ui-styling/SKILL.md) | A consistent style from global colors and presets, also from a design described in Tailwind or shadcn/ui terms | "Use divi4-ui-styling to make presets for headings, text and buttons from the colors of this site." |
+| [`divi4-ui-ux-pro-max`](skills/divi4-ui-ux-pro-max/SKILL.md) | Choosing colors, fonts and page structure from a searchable library, and reviewing a page | "Use divi4-ui-ux-pro-max to suggest colors and fonts for a small law firm. Do not change the site yet." |
+
+Install them on the computer where the AI client runs, not in WordPress. For Claude Code:
+
+```bash
+git clone --depth 1 https://github.com/dakiquang/divi4-mcp.git
+```
+
+```bash
+mkdir -p ~/.claude/skills && cp -R divi4-mcp/skills/divi4* ~/.claude/skills/
+```
+
+Start a new Claude Code session. It picks a skill by itself when a task fits; name the skill to be sure. `divi4-ui-ux-pro-max` needs Python 3 for its search.
+
+The [skills guide](docs/skills.md) covers installing for one project, updating and where the data comes from.
 
 ## Documentation
 
