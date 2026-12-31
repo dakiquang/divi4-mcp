@@ -363,7 +363,7 @@ Makes an element of a page global, or gives a page its own copy of a global elem
 ```
 
 - `make_global` saves the element as a global Library item and links the element to it. Divi keeps no global element inside another, so an element that holds one is refused.
-- `detach` puts a copy of what the element shows now in its place. Settings that the item leaves to each page stay as they are. Other pages stay linked, and the item stays in the Library.
+- `detach` puts a copy of what the element shows now in its place. Settings that the item leaves to each page stay as they are, and the copy is hidden wherever the element was hidden. A section or row is refused when the page and the item have different display conditions, because Divi asks for both. Other pages stay linked, and the item stays in the Library.
 - A global module keeps the preset that each page names. Divi does not use the preset of the item there, so give the preset to the element on each page. Sections and rows get the preset of the item.
 
 **Returns** `saved`, `version`, `item_id` and `restore_revision_id`. Restoring that revision links the element again after `detach`; after `make_global` the new item stays in the Library.
@@ -408,7 +408,7 @@ Stores a layout from [`export-layout`](#divi4-mcpexport-layout) or from Divi's o
 - An element without a preset of its own gets the default preset it had on the other site as a named preset. When it had none, it follows the default preset of this site.
 - Images are not copied. `images` lists the ones on other sites; upload them to the Media Library and change their addresses with [`replace-in-layout`](#divi4-mcpreplace-in-layout).
 - `warnings` name modules this site does not have, code in the layout or its presets, and settings that point to IDs of the other site, such as menus, galleries and display conditions.
-- Dynamic content and display conditions that use a custom field starting with `_` are refused, also in presets, and so are custom fields and display conditions that this account could not set on a page itself. Dynamic content that is damaged is refused, too.
+- Dynamic content and display conditions that use a custom field starting with `_` are refused, also in presets, and so are custom fields and display conditions that this account could not set on a page itself. Dynamic content and conditions in another form than the one Divi 4.27 writes are refused, too: open and save the layout in the Visual Builder of the other site, and export it again.
 - Import only files you trust.
 
 To take an import back, delete the item in the Divi Library for good and undo the `change_ids` with [`undo-site-change`](#divi4-mcpundo-site-change), the last one first.

@@ -183,18 +183,16 @@ final class Dynamic_Content {
 		return false;
 	}
 
-	/** Why this account may not store a value that shows a custom field, or null. $bound says that the element lists it as dynamic. */
+	/** Why a value of a file may not be stored, or null. $bound says that Divi reads the value as dynamic content. */
 	public static function field_refusal( string $stored, bool $bound ): ?string {
 		$stored = trim( $stored );
 		// Divi reads all of these as quotes and takes line breaks out.
 		$plain = str_replace( array( '&#8220;', '&#8221;', '&#8243;', '%22', "\r", "\n" ), array( '"', '"', '"', '"', '', '' ), $stored );
-		$found = false;
 		// In excerpts Divi also fills what stands between other text, without asking the element.
 		$coded = preg_match_all( '~@ET-DC@[A-Za-z0-9+/]+=*@~', $stored, $parts );
 		foreach ( array_unique( array_merge( array( $stored, $plain ), $parts[0] ) ) as $form ) {
 			$value  = et_builder_parse_dynamic_content( $form );
 			$source = $value->is_dynamic() ? (string) $value->get_content() : '';
-			$found  = $found || $value->is_dynamic();
 			if ( self::is_custom_field( $source ) ) {
 				$refusal = self::name_refusal( self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) ) );
 				if ( null !== $refusal ) {
@@ -202,9 +200,9 @@ final class Dynamic_Content {
 				}
 			}
 		}
-		// Divi decodes damaged forms, too, and may find something else in them than this check does.
-		$damaged = substr_count( $stored, '@ET-DC@' ) !== $coded || ( $bound && ! $found && preg_match( '/[{\\\\]/', $stored ) );
-		return $damaged ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
+		// Divi decodes damaged forms, too, and WordPress adds tags to a text first, so only the form that Divi writes is sure.
+		$sure = substr_count( $stored, '@ET-DC@' ) === $coded && ( ! $bound || '' === $stored || ( 1 === $coded && preg_match( '~^(?:<p>)?@[^@]+@[^@]+@(?:</p>)?$~', $stored ) ) );
+		return ! $sure ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
 	}
 
 	/** Why this account may not bring in an element that uses this custom field, or null. */

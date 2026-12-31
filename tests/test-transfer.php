@@ -173,7 +173,12 @@ return static function ( int $admin ): void {
 	T::refused( $import( $titled( substr_replace( et_builder_serialize_dynamic_content( true, 'post_title', array() ), '%', 20, 0 ) ), $dry ), 'cannot be checked', 'a damaged binding' );
 	T::refused( $import( $file( "[et_pb_text $b]<p>x {$coded} y</p>[/et_pb_text]" ), $dry ), 'keeps hidden', 'a binding between other text, which Divi fills in excerpts' );
 	T::refused( $import( $file( "[et_pb_text $b]<p>x " . substr_replace( $coded, '%', 20, 0 ) . ' y</p>[/et_pb_text]' ), $dry ), 'cannot be checked', 'also a damaged one' );
-	T::ok( ! is_wp_error( $import( $titled( 'Plain title' ), $dry ) ), 'a plain text where a binding was' );
+	T::refused( $import( $titled( 'Plain title' ), $dry ), 'cannot be checked', 'a plain text that is listed as a binding' );
+	$bare = base64_encode( '{"dynamic":true,"content":"post_meta_key","settings":{"before":"xxxx","meta_key":"_secret"}}' );
+	T::refused( $import( $file( "[et_pb_text _dynamic_attributes=\"content\" $b]" . substr( $bare, 0, 30 ) . "\n" . substr( $bare, 33 ) . '[/et_pb_text]' ), $dry ), 'cannot be checked', 'a binding that a tag of WordPress would complete' );
+	$behind            = $file( "[et_pb_heading title=\"" . et_builder_serialize_dynamic_content( true, 'post_title', array() ) . "\" _dynamic_attributes=\"title\" _module_preset=\"abc\" $b][/et_pb_heading]" );
+	$behind['presets'] = array( 'et_pb_heading' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Behind', 'version' => '4.27.9', 'settings' => array( 'title' => 'Plain title' ) ) ) ) );
+	T::ok( ! is_wp_error( $reply = $import( $behind, $dry ) ), 'a plain text of a preset behind a binding of the element', $reply );
 	$through            = $file( "[et_pb_heading _module_preset=\"abc\" $b][/et_pb_heading]" );
 	$through['presets'] = array( 'et_pb_heading' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Bound', 'version' => '4.27.9', 'settings' => array( '_dynamic_attributes' => 'title', 'title' => $coded ) ) ) ) );
 	T::refused( $import( $through, $dry ), 'keeps hidden', 'also in a preset' );
@@ -188,6 +193,10 @@ return static function ( int $admin ): void {
 	foreach ( array( 'customFieldName', 'selectedFieldName', 'selectedFieldValue' ) as $place ) {
 		T::refused( $import( $when( array( $place => '_secret' ) + $by ), $dry ), 'keeps hidden', "a condition on a hidden custom field: $place" );
 	}
+	$hidden = $when( array( 'customFieldName' => '_secret' ) + $by );
+	$hidden = json_decode( preg_replace( '/(display_conditions=\\\\"[^\\\\]{40})/', '$1%22', wp_json_encode( $hidden ), 1, $changed ), true );
+	T::same( 1, $changed, 'a damaged form of it' );
+	T::refused( $import( $hidden, $dry ), 'cannot be checked', 'refused: conditions in a damaged form, which Divi reads' );
 	wp_set_current_user( T::user( 'editor' ) );
 	T::role_off( 'editor', 'read_dynamic_content_custom_fields' );
 	T::refused( $import( $when( $by ), $dry ), 'Custom Fields', 'Role Editor: a condition on a custom field' );

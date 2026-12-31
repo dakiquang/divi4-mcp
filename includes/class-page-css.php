@@ -174,7 +174,9 @@ final class Page_Css {
 			return;
 		}
 		$server = static function ( string $url ): string {
-			return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) . ':' . (string) wp_parse_url( $url, PHP_URL_PORT );
+			// The usual ports of http and https both belong to the site.
+			$port = (int) wp_parse_url( $url, PHP_URL_PORT );
+			return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) . ':' . ( in_array( $port, array( 80, 443 ), true ) ? 0 : $port );
 		};
 		$fine   = 0;
 		preg_match_all( '~@import\s+(?:url\(\s*)?(["\']?)([^\s"\'()\\\\;]+)\1\s*\)?[^;{}"\'\\\\]*(?:;|$)~i', $css, $imports );

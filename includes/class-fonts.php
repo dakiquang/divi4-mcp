@@ -173,7 +173,11 @@ final class Fonts {
 			throw new Refusal( 'This server downloads through a proxy or without cURL, so the address cannot be checked safely. Send the font as content.' );
 		}
 		$port = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?? 443 );
-		return static function ( $handle ) use ( $host, $port, $ip ): void {
+		return static function ( $handle ) use ( $host, $port, $ip, $own ): void {
+			if ( ! $own ) {
+				// Not through a proxy that the server sets for every program either, as that one looks up the name again.
+				curl_setopt( $handle, CURLOPT_PROXY, '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- the request is made by WordPress.
+			}
 			if ( $ip !== $host ) {
 				curl_setopt( $handle, CURLOPT_RESOLVE, array( "$host:$port:$ip" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- the request is made by WordPress.
 			}

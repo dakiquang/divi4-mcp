@@ -89,6 +89,37 @@ return static function ( int $admin ): void {
 	$change( $only, '0', 'detach' );
 	T::same( array( false, $before ), array( strpos( $before . T::content( $only ), 'only-here' ), $html( T::content( $only ) ) ), 'a setting taken out of the item is not in the copy' );
 
+	// Both the page and the item can hide an element, and the copy is hidden from the same people.
+	$rule = static function ( string $who ): string {
+		return ' display_conditions="' . base64_encode( wp_json_encode( array( array( 'id' => 'c1', 'condition' => 'loggedInStatus', 'conditionSettings' => array( 'loggedInStatus' => $who, 'enableCondition' => 'on' ), 'operator' => 'OR' ) ) ) ) . '"';
+	};
+	$hides = array( 'nothing' => '', 'off' => ' disabled="on"', 'on' => ' disabled="off"', 'for me' => $rule( 'loggedIn' ), 'not for me' => $rule( 'loggedOut' ) );
+	$shown = array( 0, 0 );
+	foreach ( array( 'module', 'section' ) as $kind ) {
+		foreach ( $hides as $here => $page_has ) {
+			foreach ( $hides as $there => $item_has ) {
+				$put  = static function ( string $has ) use ( $kind, $b ): string {
+					$has = array( $kind => $has ) + array( 'module' => '', 'section' => '' );
+					return "[et_pb_section fb_built=\"1\"{$has['section']} $b][et_pb_row $b][et_pb_column type=\"4_4\" $b][et_pb_text{$has['module']} $b]MARKER[/et_pb_text][/et_pb_column][/et_pb_row][/et_pb_section]";
+				};
+				$at   = 'module' === $kind ? '0.0.0.0' : '0';
+				$post = T::post( $put( $item_has ) );
+				$made = $change( $post, $at, 'make_global' );
+				$text = T::content( $post );
+				wp_update_post( array( 'ID' => $post, 'post_content' => wp_slash( $put( $page_has . sprintf( $links, $made['item_id'] ?? 0 ) ) ) ) );
+				$seen  = false !== strpos( do_shortcode( T::content( $post ) ), 'MARKER' );
+				$reply = $change( $post, $at, 'detach' );
+				if ( 'section' === $kind && strpos( $page_has, 'conditions' ) && strpos( $item_has, 'conditions' ) && $page_has !== $item_has ) {
+					T::refused( $reply, 'both have display conditions', "page $here, item $there" );
+					continue;
+				}
+				++$shown[ (int) $seen ];
+				T::same( array( true, $seen ), array( $reply['saved'] ?? $reply, false !== strpos( do_shortcode( T::content( $post ) ), 'MARKER' ) ), "a $kind, shown as before: page $here, item $there" );
+			}
+		}
+	}
+	T::ok( min( $shown ) > 5, 'some were shown and some hidden', $shown );
+
 	// An item that is gone.
 	$made = $change( $id, '1', 'make_global' );
 	wp_delete_post( $made['item_id'], true );

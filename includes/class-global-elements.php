@@ -212,18 +212,34 @@ final class Global_Elements {
 			throw new Refusal( sprintf( 'Element %1$s cannot be copied from Library item %2$d: the item holds something else than one %3$s.', $address, $item->ID, $element['tag'] ) );
 		}
 		$own_keys = array();
+		$on_page  = Attributes::of( $element );
+		$on_item  = Attributes::of( $roots[0] );
 		if ( ! in_array( $element['tag'], Library::STRUCTURE, true ) ) {
 			if ( ! metadata_exists( 'post', $item->ID, Library::LEFT_TO_PAGES ) ) {
 				throw new Refusal( sprintf( 'Library item %d was saved by an old version of Divi. Open and save it in the Divi Library first.', $item->ID ) );
 			}
 			$own_keys   = (array) json_decode( (string) get_post_meta( $item->ID, Library::LEFT_TO_PAGES, true ), true );
-			$own_keys = array_merge( $own_keys, self::kept_by_page( $text, $roots[0] ) );
+			$own_keys = array_merge( $own_keys, self::kept_by_page( $text, $roots[0] ), array( 'disabled' ) );
 		} else {
-			// Of the page nothing is shown but the colors a section takes from its neighbors.
+			// Of the page nothing is shown but the colors a section takes from its neighbors. It can hide the element, though, and so can the item.
 			$own_keys = Structure::SECTION === $element['tag'] ? array( 'next_background_color', 'prev_background_color' ) : array();
-			$set     += array_fill_keys( array_diff( array_keys( Attributes::of( $element ) ), $own_keys, array( 'fb_built', '_builder_version' ) ), null );
+			$rules    = array();
+			foreach ( array( $on_page, $on_item ) as $side ) {
+				$rule    = $side[ Display_Conditions::ATTRIBUTE ][1] ?? '';
+				$rules[] = array() === Display_Conditions::decode( $rule ) ? '' : $rule;
+			}
+			if ( '' !== $rules[0] && '' !== $rules[1] && $rules[0] !== $rules[1] ) {
+				throw new Refusal( sprintf( 'Element %1$s cannot be copied from Library item %2$d: both have display conditions, and Divi asks for both. Remove one of them with set-display-conditions first.', $address, $item->ID ) );
+			}
+			if ( '' !== $rules[0] ) {
+				$own_keys[] = Display_Conditions::ATTRIBUTE;
+			}
+			if ( 'on' === ( $on_page['disabled'][1] ?? '' ) ) {
+				$own_keys[] = 'disabled';
+			}
+			$set += array_fill_keys( array_diff( array_keys( $on_page ), $own_keys, array( 'fb_built', '_builder_version' ) ), null );
 		}
-		foreach ( Attributes::of( $roots[0] ) as $name => list( , $value ) ) {
+		foreach ( $on_item as $name => list( , $value ) ) {
 			if ( ! in_array( $name, $own_keys, true ) && ! in_array( $name, self::LINK, true ) ) {
 				$set[ $name ] = $value;
 			}

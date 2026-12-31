@@ -162,14 +162,28 @@ final class Display_Conditions {
 
 	/** Why this account may not bring in stored conditions, or null. Reads as leniently as Divi, which takes the field name from three places. */
 	public static function field_refusal( string $stored ): ?string {
-		$read = static function ( $text ): array {
-			return is_string( $text ) ? (array) json_decode( (string) base64_decode( $text ), true ) : array(); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Divi stores it.
+		// Divi reads damaged forms, too, so only the form that it writes is sure.
+		$read = static function ( $text ): ?array {
+			$list = is_string( $text ) && preg_match( '~^[A-Za-z0-9+/]+=*$~', $text ) ? json_decode( (string) base64_decode( $text, true ), true ) : null; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Divi stores it.
+			return is_array( $list ) ? $list : null;
 		};
-		foreach ( $read( $stored ) as $entry ) {
+		$unsure = 'is in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.';
+		$list   = $read( $stored );
+		if ( null === $list ) {
+			return $unsure;
+		}
+		foreach ( $list as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				return $unsure;
+			}
 			if ( 'customField' !== ( $entry['condition'] ?? '' ) ) {
 				continue;
 			}
-			$field = $read( $entry['conditionSettings']['selectConditionalMetaField'] ?? '' );
+			$coded = $entry['conditionSettings']['selectConditionalMetaField'] ?? '';
+			$field = '' === $coded ? array() : $read( $coded );
+			if ( null === $field ) {
+				return $unsure;
+			}
 			foreach ( array( 'customFieldName', 'selectedFieldName', 'selectedFieldValue' ) as $place ) {
 				$name = $field[ $place ] ?? '';
 				if ( is_string( $name ) && ! in_array( $name, array( '', 'manualCustomFieldName', 'manualCustomFieldValue' ), true ) ) {
@@ -232,7 +246,9 @@ final class Display_Conditions {
 					'operator'          => $operator,
 				);
 			}
-			unset( $present[ $id ] );
+			if ( '' !== $id ) {
+				unset( $present[ $id ] );
+			}
 		}
 		foreach ( $present as $id => $entry ) {
 			if ( ! self::is_known( $entry->condition ) ) {

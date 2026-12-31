@@ -285,11 +285,16 @@ final class Layout_Transfer {
 					}
 				}
 				$bound = explode( ',', implode( ',', array_column( $sets, '_dynamic_attributes' ) ) );
-				foreach ( $sets as $values ) {
-					self::require_open_values( $element['tag'], $values, $bound );
+				foreach ( $sets as $index => $values ) {
+					// A setting of the element replaces the one of its preset.
+					self::require_open_values( $element['tag'], $values, is_array( $preset ) && 1 === $index ? array_diff( $bound, array_keys( $sets[0] ) ) : $bound );
 				}
 			}
 		);
+		$refusal = Dynamic_Content::field_refusal( $content, false );
+		if ( null !== $refusal ) {
+			throw new Refusal( 'A text in this file ' . $refusal );
+		}
 	}
 
 	private static function require_open_values( string $tag, array $values, array $bound ): void {
