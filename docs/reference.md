@@ -15,6 +15,7 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/list-library-items`](#divi4-mcplist-library-items) | No | No |
 | [`divi4-mcp/apply-library-item`](#divi4-mcpapply-library-item) | Yes | Yes |
 | [`divi4-mcp/create-library-item`](#divi4-mcpcreate-library-item) | Yes | No |
+| [`divi4-mcp/update-library-item`](#divi4-mcpupdate-library-item) | Yes | Yes |
 | [`divi4-mcp/list-global-colors`](#divi4-mcplist-global-colors) | No | No |
 | [`divi4-mcp/update-global-colors`](#divi4-mcpupdate-global-colors) | Yes | Yes |
 | [`divi4-mcp/list-presets`](#divi4-mcplist-presets) | No | No |
@@ -184,6 +185,7 @@ Lists saved layouts, sections, rows and modules. Read the content of one with `w
 | `global` | boolean | No | `true` for global items only, `false` for the others only |
 | `category` | string | No | Name or slug of a Library category |
 | `search` | string | No | Text to search for |
+| `trashed` | boolean | No | `true` lists the items in the Trash instead. Default `false` |
 | `page` | integer | No | Default `1` |
 | `per_page` | integer | No | Default `50` |
 
@@ -238,6 +240,30 @@ Saves a page, or one section, row or module of it, as a new item. The item is a 
 **Returns** `saved`, `item_id` and `type`.
 
 **Permission:** edit the page and create Library items.
+
+### `divi4-mcp/update-library-item`
+
+Changes the name, categories or tags of a Library item, or moves it to the Trash and back. Change its content with `wp_update_page_layout` or `replace-in-layout`, passing its ID as `post_id`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `item_id` | integer | Yes | From `list-library-items` |
+| `version` | string | Yes | From `list-library-items` |
+| `name` | string | No | New name |
+| `categories` | array | No | Replaces all categories. Missing ones are created |
+| `tags` | array | No | Replaces all tags. Missing ones are created |
+| `trashed` | boolean | No | `true` moves the item to the Trash and goes alone. `false` restores it |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "item_id": 87, "version": "<version>", "name": "Price table", "categories": ["Pricing"] }
+```
+
+A global item that a page, layout or other item still shows cannot go to the Trash. The message names where it is used.
+
+**Returns** `saved`, `item` with its new `version`, the previous state, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
+
+**Permission:** edit the item, and delete it for the Trash. New categories and tags need the right to create them.
 
 ## Colors and presets
 
@@ -405,6 +431,7 @@ Lists the places a template can be used on, and every template with its conditio
 | `parent` | string | No | A condition with children, such as `singular:post_type:page:id:`. Returns those, 30 per page |
 | `search` | string | No | Only children whose name contains this |
 | `page` | integer | No | Default `1` |
+| `trashed` | boolean | No | `true` lists the last 50 templates in the Trash instead of the live ones. Default `false` |
 
 ```json
 { "parent": "singular:post_type:page:id:", "search": "Contact" }
@@ -421,6 +448,7 @@ Creates a template that is turned off, so no page changes.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | Yes | Name of the template |
+| `copy_of` | integer | No | A `template_id` to copy, with copies of its own layouts. The conditions are not copied |
 | `use_on` | array | No | Conditions it is used on, from `list-template-conditions` |
 | `exclude_from` | array | No | Conditions it is not used on, although `use_on` covers them |
 | `header` | object | No | See below |
@@ -442,13 +470,15 @@ Creates a template that is turned off, so no page changes.
 { "name": "Search page", "use_on": ["search"], "footer": { "empty": true } }
 ```
 
+With `copy_of`, an area that the original shares with the default template stays shared, and the reply says so. Send that area too, for example with `library_item_id`, to give the copy its own.
+
 **Returns** `saved`, `template` and `change_id`. Edit a layout of it with its `layout_id` as `post_id`, in `add-section` and `wp_update_page_layout`.
 
 **Permission:** `edit_others_posts` and `edit_theme_options`.
 
 ### `divi4-mcp/update-template`
 
-Changes the name, conditions or areas of a template, or turns it on or off. This changes every page the template is used on. What you leave out stays as it is. The default template cannot be changed.
+Changes the name, conditions or areas of a template, turns it on or off, or moves it to the Trash and back. This changes every page the template is used on. What you leave out stays as it is. The default template cannot be changed.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -456,6 +486,7 @@ Changes the name, conditions or areas of a template, or turns it on or off. This
 | `version` | string | Yes | From `list-template-conditions` |
 | `name` | string | No | New name |
 | `enabled` | boolean | No | Turns the template on or off |
+| `trashed` | boolean | No | `true` moves a template that is turned off to the Trash and goes alone. `false` restores one, turned off |
 | `use_on` | array | No | Replaces the whole list |
 | `exclude_from` | array | No | Replaces the whole list |
 | `header` | object | No | As in `create-template` |
@@ -473,7 +504,7 @@ Changes the name, conditions or areas of a template, or turns it on or off. This
 
 ## Undo and clean up
 
-`update-global-colors`, `update-presets`, `create-template`, `update-template` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
+`update-global-colors`, `update-presets`, `create-template`, `update-template`, `update-library-item` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
 
 ### `divi4-mcp/list-site-changes`
 
@@ -492,7 +523,7 @@ Lists the remembered changes, the newest first.
 - `in_place`: whether everything still has the value this change gave it. Only then can it be undone.
 - `undoes`: the change that this one undid, if any.
 
-**Permission:** `edit_theme_options`. The list holds only changes this account could have made.
+**Permission:** the right to make at least one kind of these changes. The list holds only changes this account could have made.
 
 ### `divi4-mcp/undo-site-change`
 
@@ -507,12 +538,12 @@ Puts back what one change replaced, on every page it reaches. Later changes of o
 { "change_id": "3f9a1c07be52", "dry_run": true }
 ```
 
-Undoing a change that added something takes it away again: a color is marked as removed, a preset is removed, and a template goes to the Trash.
+Undoing a change that added or restored something takes it away again: a color is marked as removed, a preset is removed, and a template or Library item goes to the Trash.
 
 It is refused when:
 
 - something the change set was changed again since. The message names it
-- a color or preset it would remove is still used
+- a color, preset or global Library item it would remove is still used
 - another template now has the place of the one it would bring back
 - a layout of a template was deleted for good
 

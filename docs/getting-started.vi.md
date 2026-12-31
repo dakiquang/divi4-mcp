@@ -53,9 +53,10 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 | Dựng và mở rộng trang | `create-page`, `add-section`, `add-row` |
 | Thay chữ và ảnh trên cả trang | `replace-in-layout` |
 | Dùng lại thiết kế | **`apply-library-item`**, `create-library-item` |
+| Đổi tên, xếp loại, bỏ mẫu Library | **`update-library-item`** |
 | Màu và preset | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Header, footer và template | `create-template`, **`update-template`** |
-| Hoàn tác thay đổi về màu, preset và template | **`undo-site-change`** |
+| Hoàn tác thay đổi về màu, preset, template và mẫu Library | **`undo-site-change`** |
 | Gỡ màu và preset không dùng | **`remove-unused-styles`** |
 
 Các công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt bốn dòng cuối.
@@ -163,6 +164,7 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 **Template**
 
 - "Tạo template cho trang tìm kiếm với footer riêng. Để tắt."
+- "Nhân bản template 'Shop', làm header mới cho bản sao và chỉ hiện ở trang nháp 88." Ưng rồi thì nhờ AI đưa header đó sang template 'Shop'.
 
 | Việc | Điều xảy ra |
 |---|---|
@@ -190,7 +192,7 @@ Lưu xong, mở trang để kiểm trên máy tính và điện thoại. Công c
 | Thay đổi | Cách làm |
 |---|---|
 | Trang, mẫu Library hoặc layout | Nhờ AI "hoàn tác lần sửa cuối ở trang 42", hoặc dùng **Easy MCP AI → Change history** |
-| Màu global, preset hoặc template | Nhờ AI "hoàn tác lần đổi màu cuối", hoặc hỏi "tuần này đã đổi những preset nào?" |
+| Màu global, preset, template; tên và danh mục của mẫu Library | Nhờ AI "hoàn tác lần đổi màu cuối", hoặc hỏi "tuần này đã đổi những preset nào?" |
 
 Dòng cuối dùng `list-site-changes` và `undo-site-change`. Hai công cụ này giữ 50 thay đổi gần nhất trong 30 ngày, và chỉ gồm thay đổi do plugin này thực hiện. Thay đổi làm trong Divi thì dùng lịch sử của Divi. Change history của Easy MCP AI có ghi các thay đổi này nhưng không khôi phục được.
 
@@ -221,6 +223,6 @@ Danh sách đầy đủ có ở [Troubleshooting](troubleshooting.md) (tiếng A
 
 **Cập nhật:** WordPress không báo có bản mới, vì plugin không nằm trên WordPress.org. Muốn nhận tin, chọn **Watch → Custom → Releases** trên GitHub. Tải file ZIP mới lên như lần đầu, chọn thay bản hiện tại, bật công cụ mới ở **Tools** nếu cần (công cụ ghi mới đang tắt, các lựa chọn cũ giữ nguyên) và copy lại các skill. [Changelog](../CHANGELOG.md) ghi thay đổi của từng bản.
 
-**Gỡ bỏ:** tắt rồi xóa Divi 4 MCP trong **Plugins**. Plugin không có cài đặt hay bảng dữ liệu riêng. Trang, mẫu Library, màu, preset và template vẫn là nội dung Divi bình thường.
+**Gỡ bỏ:** tắt rồi xóa Divi 4 MCP trong **Plugins**. Danh sách thay đổi của plugin cũng bị xóa, nên không hoàn tác được nữa. Trang, mẫu Library, màu, preset và template vẫn là nội dung Divi bình thường.
 
 Tắt Easy MCP AI thì cài đặt còn nguyên. Xóa plugin này thì mất token, log và lịch sử thay đổi, trên mọi site của mạng multisite.

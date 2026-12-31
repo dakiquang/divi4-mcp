@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- New: `undo-site-change` puts back a change of global colors, presets or templates, up to 30 days later. `list-site-changes` lists these changes with the values before and after. The four tools that make them now return a `change_id`.
+- New: `undo-site-change` puts back a change of global colors, presets, templates or Library items, up to 30 days later. `list-site-changes` lists these changes with the values before and after. The tools that make them return a `change_id`.
 - New: `remove-unused-styles` removes a global color or preset that nothing uses.
+- New: `update-library-item` changes the name, categories and tags of a Library item, and moves it to the Trash and back. A global item in use stays. `list-library-items` can list the Trash.
+- New: `create-template` takes `copy_of`, to try a change on a copy of a template before visitors see it. `update-template` moves a template to the Trash and back, and `list-template-conditions` can list the Trash.
 - Deleting the plugin removes its list of changes, on every site of a multisite network.
 - Fixed: `inspect-styles` did not count a global color in Divi's page settings (background of the content area and of sections), so such a color could look unused.
 

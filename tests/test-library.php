@@ -165,4 +165,81 @@ return static function ( int $admin ): void {
 	$own = T::post( '', array( 'post_author' => $author, 'post_type' => 'post' ) );
 	T::ok( is_wp_error( $apply( $own, (string) $item ) ), 'an item with a script is refused for an account that may not save scripts' );
 	T::same( '', T::content( $own ), 'and nothing is stored' );
+
+	// Name, categories, tags and Trash.
+	wp_set_current_user( $admin );
+	delete_option( Divi4_MCP\Site_Changes::OPTION );
+	T::$terms['layout_tag'] = 'divi4-mcp tag';
+	$see    = static function ( int $item, bool $trashed = false ): ?array {
+		$all = T::run( 'list-library-items', array( 'per_page' => 100, 'trashed' => $trashed ) );
+		return array_column( $all['items'], null, 'item_id' )[ $item ] ?? null;
+	};
+	$change = static function ( int $item, array $input ) use ( $see ) {
+		return T::run( 'update-library-item', array( 'item_id' => $item, 'version' => ( $see( $item ) ?? $see( $item, true ) )['version'] ?? 'none' ) + $input );
+	};
+	$undo   = static function ( $reply ) {
+		return T::run( 'undo-site-change', array( 'change_id' => (string) ( $reply['change_id'] ?? '' ) ) );
+	};
+	$code   = "[et_pb_section fb_built=\"1\" $b][et_pb_row $b][et_pb_column type=\"4_4\" $b][et_pb_code $b]<script>var a = \"\\\\n\";</script>[/et_pb_code][/et_pb_column][/et_pb_row][/et_pb_section]";
+	$own    = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Old name' ) );
+	$start  = $see( $own );
+	$dry    = $change( $own, array( 'name' => 'New', 'tags' => array( 'divi4-mcp tag' ), 'dry_run' => true ) );
+	T::same( array( false, 'New', $start, false ), array( $dry['saved'] ?? $dry, $dry['item']['name'] ?? null, $see( $own ), get_term_by( 'name', 'divi4-mcp tag', 'layout_tag' ) ), 'a dry run changes no item and creates no tag' );
+	$filter = static function ( $content ) {
+		return str_replace( 'script', 'removed', $content );
+	};
+	add_filter( 'content_save_pre', $filter );
+	$name    = 'Tên "mới" \\ & co';
+	$renamed = $change( $own, array( 'name' => $name, 'categories' => array( 'DIVI4-MCP test' ), 'tags' => array( 'divi4-mcp tag', ' divi4-mcp tag ' ) ) );
+	remove_filter( 'content_save_pre', $filter );
+	$now = $see( $own );
+	T::same( array( $name, array( 'divi4-mcp test' ), array( 'divi4-mcp tag' ) ), array( $now['name'], $now['categories'], $now['tags'] ), 'name, categories and tags are changed', $renamed );
+	T::same( $code, T::content( $own ), 'the content keeps every byte, whatever filters content that is saved' );
+	T::same( $now['version'], $renamed['item']['version'] ?? null, 'the reply has the version for the next change' );
+	T::refused( T::run( 'update-library-item', array( 'item_id' => $own, 'version' => $start['version'], 'name' => 'x' ) ), 'changed since', 'a stale version is refused' );
+	T::refused( $change( $own, array() ), 'changes nothing', 'an empty change is refused' );
+	T::refused( $change( $own, array( 'trashed' => true, 'name' => 'x' ) ), 'alone', 'the Trash goes alone' );
+	$gone = $change( $own, array( 'trashed' => true ) );
+	T::same( array( true, null, true ), array( $gone['saved'] ?? $gone, $see( $own ), $see( $own, true )['trashed'] ?? null ), 'an item goes to the Trash and is listed there' );
+	T::refused( $change( $own, array( 'name' => 'x' ) ), 'in the Trash', 'an item in the Trash is not renamed' );
+	$back = $change( $own, array( 'trashed' => false ) );
+	T::same( array( 'publish', $now['name'], $now['categories'], $now['tags'], $code ), array( get_post_status( $own ), $see( $own )['name'] ?? $back, $see( $own )['categories'], $see( $own )['tags'], T::content( $own ) ), 'and comes back as it was' );
+	$undo( $back );
+	T::same( 'trash', get_post_status( $own ), 'undoing the restore throws it away again' );
+	$undo( $gone );
+	T::same( 'publish', get_post_status( $own ), 'an older change that is in place again can be undone' );
+	T::same( true, $undo( $renamed )['saved'] ?? null, 'names are undone' );
+	T::same( array( 'Old name', array(), array() ), array( $see( $own )['name'], $see( $own )['categories'], $see( $own )['tags'] ), 'with categories and tags' );
+
+	// A global item in use.
+	$global = T::post( $text, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Global' ) );
+	wp_set_object_terms( $global, 'global', 'scope' );
+	wp_set_object_terms( $global, 'module', 'layout_type' );
+	$user = T::post( str_replace( '[et_pb_blurb ', "[et_pb_blurb global_module=\"$global\" ", $page ), array( 'post_title' => 'Shows the global item' ) );
+	T::refused( $change( $global, array( 'trashed' => true ) ), 'Shows the global item', 'a global item in use is not thrown away' );
+	T::same( true, $change( $global, array( 'name' => 'Global 2' ) )['saved'] ?? null, 'but it can be renamed' );
+	wp_delete_post( $user, true );
+	$near = T::post( str_replace( '[et_pb_blurb ', "[et_pb_blurb global_module=\"{$global}1\" ", $page ) );
+	T::same( true, $change( $global, array( 'trashed' => true ) )['saved'] ?? null, 'one that is not used can go, also when a longer ID starts the same' );
+	wp_delete_post( $near, true );
+	wp_update_post( array( 'ID' => $own, 'post_status' => 'draft' ) );
+	wp_trash_post( $own );
+	T::refused( $change( $own, array( 'trashed' => false ) ), 'was not published', 'a draft from the Trash is not published' );
+	T::refused( T::run( 'update-library-item', array( 'item_id' => $id, 'version' => 'x', 'name' => 'x' ) ), 'no Divi Library item', 'a page is not a Library item' );
+
+	// Accounts.
+	$log = array_column( T::run( 'list-site-changes', array() )['changes'], 'change_id' );
+	wp_set_current_user( T::user( 'author' ) );
+	T::ok( is_wp_error( T::run( 'update-library-item', array( 'item_id' => $global, 'version' => 'x', 'name' => 'x' ) ) ), 'an author cannot change the item of someone else' );
+	T::same( array( array(), array() ), array( T::run( 'list-site-changes', array() )['changes'], T::run( 'list-library-items', array( 'trashed' => true ) )['items'] ), 'nor see its changes, or find it in the Trash' );
+	$mine = T::post( $code, array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish', 'post_title' => 'Mine' ) );
+	T::refused( $change( $mine, array( 'categories' => array( 'brand new category' ) ) ), 'cannot create it', 'or create a category' );
+	$made = $change( $mine, array( 'name' => 'Mine 2' ) );
+	T::same( array( $made['change_id'] ?? $made ), array_column( T::run( 'list-site-changes', array() )['changes'], 'change_id' ), 'but sees changes of an own item' );
+	T::same( 'Mine', $undo( $made )['item']['name'] ?? null, 'and can undo them' );
+	T::role_off( 'author', 'divi_library' );
+	T::refused( T::run( 'update-library-item', array( 'item_id' => $mine, 'version' => 'x', 'name' => 'x' ) ), 'Role Editor', 'Role Editor: Divi Library' );
+	T::roles_back();
+	wp_set_current_user( $admin );
+	T::ok( count( $log ) >= 5, 'the changes were remembered' );
 };

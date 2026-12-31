@@ -96,10 +96,11 @@ Tool: [`replace-in-layout`](reference.md#divi4-mcpreplace-in-layout). To find th
 - "List the sections in the Divi Library."
 - "Save the price table of page 42 to the Library as 'Price table'."
 - "Add the Library section 'Price table' to the end of page 57."
+- "Put all pricing sections of the Library into the category 'Pricing'."
 
 A normal item is copied into the page and is independent from then on. A **global** item stays linked: a later change of the item shows on every page that uses it. `mode: "replace"` puts the item in place of everything on the page.
 
-Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item).
+Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item), [`update-library-item`](reference.md#divi4-mcpupdate-library-item).
 
 ## Colors and presets
 
@@ -129,6 +130,14 @@ Tool: [`style-elements`](reference.md#divi4-mcpstyle-elements) with `css_id`.
 
 A new template is turned off, so no page changes until you turn it on. An area you do not mention uses the layout of the **default template**, and editing that layout changes the whole site. Ask for "its own footer" when the footer is for these pages only.
 
+### Try a new header before visitors see it
+
+"Copy the template 'Shop', give the copy a new header and show it on draft page 88 only."
+
+1. The AI copies the template. The copy is turned off and has its own layouts, so editing them changes no page.
+2. It changes the header of the copy, sets the copy to be used on page 88 only, and turns it on. Open that page to look at it.
+3. When you agree, the AI gives the template 'Shop' the header of the copy in one step, and moves the copy to the Trash. "Undo that" brings the old header back.
+
 Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditions), [`create-template`](reference.md#divi4-mcpcreate-template), [`update-template`](reference.md#divi4-mcpupdate-template).
 
 ## Undo
@@ -137,9 +146,9 @@ Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditio
 |---|---|
 | Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
 | Page that was replaced by a copy | The same. The title comes back too |
-| Global color, preset or template | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
+| Global color, preset, template, or name and categories of a Library item | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
 
-Tools for the last row: [`list-site-changes`](reference.md#divi4-mcplist-site-changes) and [`undo-site-change`](reference.md#divi4-mcpundo-site-change). They reach back 30 days, or 50 changes, and cover what tools of this plugin changed. For a change made in Divi itself, use the history in Divi. The change history of Easy MCP AI lists changes of colors, presets and templates too, but cannot put them back.
+Tools for the last row: [`list-site-changes`](reference.md#divi4-mcplist-site-changes) and [`undo-site-change`](reference.md#divi4-mcpundo-site-change). They reach back 30 days, or 50 changes, and cover what tools of this plugin changed. For a change made in Divi itself, use the history in Divi. The change history of Easy MCP AI lists changes of colors, presets and templates too, but cannot put them back. Library items and templates that went to the Trash can also be restored from there, as long as WordPress keeps them.
 
 When the same color, preset or template was changed again later, undo the later change first.
 

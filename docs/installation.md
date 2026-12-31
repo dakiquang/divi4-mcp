@@ -62,9 +62,10 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 | Build and extend pages | `create-page`, `add-section`, `add-row` |
 | Replace text and images | `replace-in-layout` |
 | Reuse designs | **`apply-library-item`**, `create-library-item` |
+| Rename, sort and throw away Library items | **`update-library-item`** |
 | Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Headers, footers and templates | `create-template`, **`update-template`** |
-| Undo changes of colors, presets and templates | **`undo-site-change`** |
+| Undo changes of colors, presets, templates and Library items | **`undo-site-change`** |
 | Remove unused colors and presets | **`remove-unused-styles`** |
 
 Those in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last four rows off for an AI that only writes content.

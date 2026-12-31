@@ -9,8 +9,9 @@ final class Preset_Items {
 
 	const DEFAULT_ITEM = 'default';
 
-	public static function can(): bool {
-		return current_user_can( 'switch_themes' );
+	/** Whether this account may change such items. */
+	public static function can( array $items = array() ): bool {
+		return Bridge::divi4_active() && current_user_can( 'edit_theme_options' ) && current_user_can( 'switch_themes' );
 	}
 
 	/** Runs a change of these items alone, with the checks every change of them goes through. */

@@ -8,14 +8,12 @@ defined( 'ABSPATH' ) || exit;
 final class Change_Abilities {
 
 	public static function register(): void {
-		$can = static function (): bool {
-			return current_user_can( 'edit_theme_options' );
-		};
+		$can = array( Site_Changes::class, 'can_any' );
 		Ability::register(
 			'list-site-changes',
 			array(
-				'label'       => 'List changes of Divi colors, presets and templates',
-				'description' => 'Lists the changes that tools of divi4-mcp made to global colors, presets and Theme Builder templates in the last 30 days, the newest first, and whether each can still be undone. Send change_id for the values before and after.',
+				'label'       => 'List changes of Divi colors, presets, templates and Library items',
+				'description' => 'Lists the changes that tools of divi4-mcp made to global colors, presets, Theme Builder templates and the names, categories and tags of Library items in the last 30 days, the newest first, and whether each can still be undone. Send change_id for the values before and after.',
 				'readonly'    => true,
 				'properties'  => array(
 					'change_id' => self::change_id_property( 'Leave out for the whole list.' ),
@@ -33,7 +31,7 @@ final class Change_Abilities {
 		Ability::register(
 			'undo-site-change',
 			array(
-				'label'       => 'Undo a change of Divi colors, presets or templates',
+				'label'       => 'Undo a change of Divi colors, presets, templates or Library items',
 				'description' => 'Puts back what one change replaced, on every page it reaches. A new color is marked as removed, a new preset is removed and a new template goes to the Trash. Refused when something it changed was changed again since, or when a color or preset it would remove is in use. The undo can be undone too.',
 				'destructive' => true,
 				'properties'  => array(
@@ -72,7 +70,9 @@ final class Change_Abilities {
 					'dry_run'   => Ability::dry_run_property(),
 				),
 				'required'    => array( 'version' ),
-				'can'         => $can,
+				'can'         => static function (): bool {
+					return current_user_can( 'edit_theme_options' );
+				},
 				'run'         => array( self::class, 'remove' ),
 				'output'      => self::output() + array( 'version' => array( 'type' => 'string' ) ),
 			)
@@ -106,7 +106,7 @@ final class Change_Abilities {
 		}
 		$list = array();
 		foreach ( array_reverse( $changes ) as $change ) {
-			if ( ! Site_Changes::KINDS[ $change['kind'] ]::can() ) {
+			if ( ! Site_Changes::can( $change ) ) {
 				continue;
 			}
 			$user   = get_userdata( (int) $change['user'] );
@@ -127,7 +127,7 @@ final class Change_Abilities {
 	/** The change, or a refusal that does not tell whether it exists to an account that could not have made it. */
 	private static function allowed( string $id ): array {
 		$change = Site_Changes::find( $id );
-		if ( null === $change || ! Site_Changes::KINDS[ $change['kind'] ]::can() ) {
+		if ( null === $change || ! Site_Changes::can( $change ) ) {
 			throw new Refusal( sprintf( 'There is no change %s that this account may see. Changes are kept for %d days. Use list-site-changes.', $id, Site_Changes::DAYS ) );
 		}
 		return $change;
@@ -186,7 +186,7 @@ final class Change_Abilities {
 					'before' => $change['after'],
 					'after'  => $change['before'],
 				);
-				$change_id = $dry_run ? null : self::write( 'undo-site-change', $change['kind'], $change['before'], $id );
+				$change_id = $dry_run ? null : Site_Changes::write( 'undo-site-change', $change['kind'], $change['before'], $id );
 				return array(
 					'dry_run'   => $dry_run,
 					'saved'     => ! $dry_run,
@@ -196,26 +196,6 @@ final class Change_Abilities {
 				) + $kind::state( array_keys( $change['before'] ) );
 			}
 		);
-	}
-
-	/** Gives items new values and makes sure that they have them. */
-	private static function write( string $tool, string $kind, array $values, ?string $undoes = null ): ?string {
-		$items     = Site_Changes::KINDS[ $kind ];
-		$change_id = Site_Changes::record(
-			$tool,
-			$kind,
-			$values,
-			static function () use ( $items, $values ): void {
-				$items::put( $values );
-			},
-			$undoes
-		);
-		foreach ( $items::read( array_keys( $values ) ) as $item => $value ) {
-			if ( ! $items::same( $value, $values[ $item ] ) ) {
-				throw new Refusal( sprintf( '%1$s did not get the value it should have: Divi or another plugin changed it. list-site-changes shows what was stored (%2$s).', $item, $change_id ?? 'nothing' ) );
-			}
-		}
-		return $change_id;
 	}
 
 	public static function remove( array $input ): array {
@@ -266,7 +246,7 @@ final class Change_Abilities {
 				return array(
 					'dry_run'   => $dry_run,
 					'saved'     => ! $dry_run,
-					'change_id' => $dry_run ? null : self::write( 'remove-unused-styles', $kind, $change['after'] ),
+					'change_id' => $dry_run ? null : Site_Changes::write( 'remove-unused-styles', $kind, $change['after'] ),
 					'items'     => self::items( $change, true ),
 				) + $items::state( array( $item ) );
 			}

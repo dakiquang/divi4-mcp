@@ -253,12 +253,13 @@ final class Style_Usage {
 	}
 
 	/**
-	 * Refuses when any post names the ID. This looks further than the lists above: at posts in the Trash,
+	 * Refuses when any post names an ID, or another text that stands for a use. This looks further than the lists above: at posts in the Trash,
 	 * at the hidden copy a page has of a global element, and at layouts that cannot be parsed.
 	 *
-	 * @param array $found Other places that use it, as text.
+	 * @param array $found  Other places that use it, as text.
+	 * @param int   $except A post that does not count.
 	 */
-	public static function require_unnamed( string $id, string $what, array $found ): void {
+	public static function require_unnamed( string $id, string $what, array $found, int $except = 0 ): void {
 		global $wpdb;
 		$until  = microtime( true ) + self::SECONDS;
 		$hidden = 0;
@@ -266,7 +267,7 @@ final class Style_Usage {
 		$keys   = implode( ', ', array_fill( 0, count( self::PAGE_COLORS ), '%s' ) );
 		do {
 			// phpcs:ignore WordPress.DB -- only what is stored now counts.
-			$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND ( post_content LIKE %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ( $keys ) AND meta_value = %s ) ) ORDER BY ID LIMIT %d", array_merge( array( $last, '%' . $wpdb->esc_like( $id ) . '%' ), self::PAGE_COLORS, array( $id, self::BATCH ) ) ) );
+			$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND ID <> %d AND post_type <> 'revision' AND ( post_content LIKE %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ( $keys ) AND meta_value = %s ) ) ORDER BY ID LIMIT %d", array_merge( array( $last, $except, '%' . $wpdb->esc_like( $id ) . '%' ), self::PAGE_COLORS, array( $id, self::BATCH ) ) ) );
 			self::require_database();
 			foreach ( $posts as $post ) {
 				$last = (int) $post->ID;
@@ -291,7 +292,7 @@ final class Style_Usage {
 			if ( $more > 0 ) {
 				$list[] = sprintf( '%d more, some of which this account may not see', $more );
 			}
-			throw new Refusal( sprintf( '%1$s is still named in: %2$s. Posts in the Trash count too. Nothing was removed.', $what, implode( '; ', $list ) ) );
+			throw new Refusal( sprintf( '%1$s is still named in: %2$s. Posts in the Trash count too. Nothing was changed.', $what, implode( '; ', $list ) ) );
 		}
 	}
 

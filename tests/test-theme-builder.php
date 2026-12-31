@@ -161,6 +161,61 @@ return static function ( int $admin ): void {
 	T::roles_back();
 	wp_set_current_user( $admin );
 
+	// A copy to try a change on.
+	$section = '[et_pb_section fb_built="1" _builder_version="4.27.9"][et_pb_row _builder_version="4.27.9"][et_pb_column type="4_4" _builder_version="4.27.9"][/et_pb_column][/et_pb_row][/et_pb_section]';
+	$first = $list();
+	$main  = current( array_filter( $first, static function ( array $template ): bool { return $template['default']; } ) );
+	$head  = T::post( $section, array( 'post_type' => 'et_header_layout', 'post_status' => 'publish', 'post_title' => 'Head' ) );
+	update_post_meta( $head, '_et_pb_custom_css', 'a::before{content:"\\\\201C"}' );
+	update_post_meta( $head, '_et_pb_ab_subjects', '1' );
+	$orig  = $run( 'create-template', array( 'name' => 'Original', 'use_on' => array( '404' ), 'header' => array( 'layout_id' => $head ), 'footer' => array( 'visible' => false ) ) )['template'];
+	$copy  = $run( 'create-template', array( 'name' => 'Trial', 'copy_of' => $orig['template_id'] ) );
+	$made  = $copy['template'];
+	T::same( array( false, array(), $orig['layouts']['footer'], $orig['layouts']['body'] ), array( $made['enabled'], $made['use_on'], $made['layouts']['footer'], $made['layouts']['body'] ), 'a copy is off and used nowhere', $copy );
+	$new_head = $made['layouts']['header']['layout_id'];
+	T::ok( $new_head > 0 && $new_head !== $head, 'its own layout is a new one' );
+	T::same( array( $section, get_post_meta( $head, '_et_pb_custom_css', true ), '' ), array( T::content( $new_head ), get_post_meta( $new_head, '_et_pb_custom_css', true ), get_post_meta( $new_head, '_et_pb_ab_subjects', true ) ), 'with the same content and page settings' );
+	T::same( $orig, $list()[ $orig['template_id'] ], 'the original is as before' );
+	$swap = $run( 'update-template', array( 'template_id' => $orig['template_id'], 'version' => $orig['version'], 'header' => array( 'layout_id' => $new_head ) ) );
+	T::same( $new_head, $swap['template']['layouts']['header']['layout_id'] ?? null, 'the original can take over the layout of the copy in one call' );
+	$undo( $swap );
+	T::same( $head, $list()[ $orig['template_id'] ]['layouts']['header']['layout_id'], 'and give it back' );
+	T::refused( $run( 'create-template', array( 'name' => 'x', 'copy_of' => 999999 ) ), 'no template', 'an unknown template cannot be copied' );
+	$shared = T::post( $section, array( 'post_type' => 'et_footer_layout', 'post_status' => 'publish' ) );
+	update_post_meta( $main['template_id'], '_et_footer_layout_id', $shared );
+	$follows = $run( 'create-template', array( 'name' => 'Follows' ) )['template'];
+	$dry     = $run( 'create-template', array( 'name' => 'Copy', 'copy_of' => $follows['template_id'], 'dry_run' => true ) );
+	T::same( $shared, $dry['template']['layouts']['footer']['layout_id'] ?? null, 'a layout of the default template stays shared' );
+	T::ok( false !== strpos( implode( ' ', $dry['warnings'] ?? array() ), 'changes the whole site' ), 'and the reply says so', $dry );
+	$whole = $run( 'create-template', array( 'name' => 'Copy of the default', 'copy_of' => $main['template_id'] ) )['template'];
+	T::ok( ! in_array( $whole['layouts']['footer']['layout_id'], array( 0, $shared ), true ) && ! $whole['default'], 'a copy of the default template has its own' );
+
+	// The Trash.
+	$bin    = static function ( int $template, array $input ) use ( $list ) {
+		$all = $list() + array_column( T::run( 'list-template-conditions', array( 'trashed' => true ) )['templates'], null, 'template_id' );
+		return T::run( 'update-template', array( 'template_id' => $template, 'version' => $all[ $template ]['version'] ?? 'none' ) + $input );
+	};
+	$tid    = $orig['template_id'];
+	T::refused( $bin( $main['template_id'], array( 'trashed' => true ) ), 'default template', 'the default template is not thrown away' );
+	$bin( $tid, array( 'enabled' => true ) );
+	T::refused( $bin( $tid, array( 'trashed' => true ) ), 'turned on', 'nor one that is on' );
+	$bin( $tid, array( 'enabled' => false ) );
+	T::refused( $bin( $tid, array( 'trashed' => true, 'name' => 'x' ) ), 'alone', 'the Trash goes alone' );
+	T::same( array( false, true ), array( $bin( $tid, array( 'trashed' => true, 'dry_run' => true ) )['saved'] ?? null, isset( $list()[ $tid ] ) ), 'a dry run leaves it' );
+	$before = $list()[ $tid ];
+	T::same( array( true, false, 'trash' ), array( $bin( $tid, array( 'trashed' => true ) )['trashed'] ?? null, isset( $list()[ $tid ] ), get_post_status( $tid ) ), 'a template goes to the Trash' );
+	T::refused( $bin( $tid, array( 'name' => 'x' ) ), 'no template', 'where it is not changed' );
+	wp_trash_post( $head );
+	$back = $bin( $tid, array( 'trashed' => false ) );
+	T::same( array( $before, 'publish' ), array( $list()[ $tid ] ?? $back, get_post_status( $head ) ), 'and comes back with name, conditions and layouts' );
+	$bin( $tid, array( 'trashed' => true ) );
+	update_post_meta( $tid, '_et_enabled', '1' );
+	$taker = $run( 'create-template', array( 'name' => 'Took it', 'use_on' => array( '404' ) ) );
+	T::refused( $bin( $tid, array( 'trashed' => false ) ), 'Took it', 'a taken place is noticed' );
+	T::same( array( 'trash', array(), false ), array( get_post_status( $tid ), $bin( $tid, array( 'trashed' => false, 'use_on' => array() ) )['template']['use_on'] ?? null, $list()[ $tid ]['enabled'] ?? null ), 'it can come back without its conditions, and always turned off' );
+	et_theme_builder_trash_draft_and_unused_posts();
+	T::same( array( 'publish', 'publish' ), array( get_post_status( $tid ), get_post_status( $head ) ), 'Divi\'s cleanup leaves it' );
+
 	// Someone has the Theme Builder open.
 	apply_filters( 'heartbeat_received', array(), array(), 'divi_page_et_theme_builder' );
 	T::refused( $change( array( 'enabled' => true ) ), 'Theme Builder open', 'changes wait while the Theme Builder is open' );

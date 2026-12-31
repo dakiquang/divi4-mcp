@@ -55,6 +55,10 @@ final class Library {
 		if ( 'module' === $found['type'] ) {
 			$found['module'] = (string) get_post_meta( $item->ID, '_et_pb_module_type', true );
 		}
+		if ( 'trash' === $item->post_status ) {
+			$found['trashed'] = true;
+		}
+		$found['version'] = Site_Styles::version( $found );
 		return $found;
 	}
 
@@ -171,6 +175,19 @@ final class Library {
 			throw new Refusal( sprintf( 'Element %1$s is a %2$s. The Library stores sections, rows and modules.', $address, $element['tag'] ) );
 		}
 		return array( 'module', array( '_et_pb_module_type' => $element['tag'] ), 0 === strpos( $element['tag'], 'et_pb_fullwidth_' ) ? 'fullwidth' : 'regular' );
+	}
+
+	/** Names the way WordPress has them, or will have them. */
+	public static function clean_names( array $names, string $taxonomy ): array {
+		$clean = array();
+		foreach ( $names as $name ) {
+			$name = trim( sanitize_text_field( (string) $name ) );
+			if ( '' !== $name ) {
+				$term    = get_term_by( 'name', $name, $taxonomy );
+				$clean[] = $term instanceof \WP_Term ? html_entity_decode( $term->name ) : $name;
+			}
+		}
+		return array_values( array_unique( $clean ) );
 	}
 
 	/** Term IDs for names, creating the missing ones when this account may. */

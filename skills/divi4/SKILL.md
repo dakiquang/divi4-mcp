@@ -15,7 +15,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | New page | `…create_page` |
 | New sections or rows, also on an empty page | `…add_section`, `…add_row` |
 | Replace a text or an image everywhere on a page | `…replace_in_layout` |
-| Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item` |
+| Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item`, `…update_library_item` |
 | Work on a copy of a published page | `wp_duplicate_post`, `wp_create_preview_link`, `wp_republish_post` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
@@ -98,7 +98,7 @@ Use `…replace_in_layout`, with `dry_run: true` first. Give the text as a visit
 
 ### Global Library items
 
-A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one.
+A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one. `…update_library_item` does not move one to the Trash while something uses it; do not remove it from the pages just to get around that.
 
 ## Colors and presets
 
@@ -127,7 +127,8 @@ If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use th
 2. Create the template. It starts turned off. On a site without templates, Divi's empty default template is added with it. An area with `layout_id` 0 shows the theme's own header or footer, or the page itself for the body. An area you leave out uses the layout of the default template, and **editing that layout changes the whole site**. To change an area for this template only, start it with `empty` or `library_item_id`.
 3. Build the area like a page, with its `layout_id` as `post_id`. An empty layout reads as `builder: null`; use the `version` of that read with `…add_section`. A body layout needs `et_pb_post_content` where the page's own content should appear.
 4. Tell the person which pages it will change, then turn it on when they agree.
-5. Undo with `…undo_site_change` and the `change_id` from the reply. Undoing a new template puts it in the Trash.
+5. To change the header, body or footer of a template that is **on**, work on a copy: `…create_template` with `copy_of`, edit the layouts of the copy, set its `use_on` to one draft page and turn it on so the person can look. When they agree, call `…update_template` on the original with `header: {"layout_id": …}` of the copy, then turn the copy off and send it to the Trash. If the reply says that an area is the layout of the default template, do not edit that one for this template only.
+6. Undo with `…undo_site_change` and the `change_id` from the reply. Undoing a new template puts it in the Trash.
 
 ## Finish
 

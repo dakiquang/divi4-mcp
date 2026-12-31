@@ -7,8 +7,9 @@ defined( 'ABSPATH' ) || exit;
 /** Theme Builder templates as items of a remembered change, by their ID. */
 final class Template_Items {
 
-	public static function can(): bool {
-		return Theme_Builder::can() && et_pb_is_allowed( 'theme_builder' );
+	/** Whether this account may change such items. */
+	public static function can( array $items = array() ): bool {
+		return Bridge::divi4_active() && Theme_Builder::can() && et_pb_is_allowed( 'theme_builder' );
 	}
 
 	/** Runs a change of these items alone, with the checks every change of them goes through. */

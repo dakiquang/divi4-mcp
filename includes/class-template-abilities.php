@@ -29,6 +29,11 @@ final class Template_Abilities {
 						'minimum' => 1,
 						'default' => 1,
 					),
+					'trashed' => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => 'true lists the last 50 templates in the Trash instead of the live ones.',
+					),
 				),
 				'can'         => $can,
 				'run'         => array( self::class, 'list_conditions' ),
@@ -53,9 +58,14 @@ final class Template_Abilities {
 			'create-template',
 			array(
 				'label'       => 'Create a Theme Builder template',
-				'description' => 'Creates a template that is turned off, so no page changes. An area left out uses the layout of the default template, as in the Theme Builder. Edit the layouts with wp_update_page_layout or add-section, passing layout_id as post_id, then turn the template on with update-template.',
+				'description' => 'Creates a template that is turned off, so no page changes. An area left out uses the layout of the default template, as in the Theme Builder. Edit the layouts with wp_update_page_layout or add-section, passing layout_id as post_id, then turn the template on with update-template. With copy_of it starts as a copy of another template, to try a change without touching the pages that one is used on.',
 				'properties'  => array(
 					'name'         => $name,
+					'copy_of'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => 'template_id to copy, with copies of its own layouts. The conditions are not copied, because Divi allows one template for each place.',
+					),
 					'use_on'       => self::conditions_property( 'Places the template is for.' ),
 					'exclude_from' => self::conditions_property( 'Places it is not for, although use_on covers them.' ),
 					'header'       => self::area_property(),
@@ -73,7 +83,7 @@ final class Template_Abilities {
 			'update-template',
 			array(
 				'label'       => 'Change a Theme Builder template',
-				'description' => 'Changes the name, conditions or areas of a template, or turns it on or off. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
+				'description' => 'Changes the name, conditions or areas of a template, turns it on or off, or moves it to the Trash and back. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
 				'destructive' => true,
 				'properties'  => array(
 					'template_id'  => array(
@@ -83,6 +93,10 @@ final class Template_Abilities {
 					'version'      => Ability::version_property( 'list-template-conditions' ),
 					'name'         => $name,
 					'enabled'      => array( 'type' => 'boolean' ),
+					'trashed'      => array(
+						'type'        => 'boolean',
+						'description' => 'true moves a template that is turned off to the Trash. false restores one, turned off.',
+					),
 					'use_on'       => self::conditions_property( 'Replaces the whole list.' ),
 					'exclude_from' => self::conditions_property( 'Replaces the whole list.' ),
 					'header'       => self::area_property(),
@@ -154,7 +168,7 @@ final class Template_Abilities {
 		}
 		return array(
 			'conditions' => Theme_Builder::conditions(),
-			'templates'  => array_values( Theme_Builder::templates() ),
+			'templates'  => array_values( empty( $input['trashed'] ) ? Theme_Builder::templates() : Theme_Builder::trashed() ),
 		);
 	}
 
@@ -184,7 +198,25 @@ final class Template_Abilities {
 						$template['layouts'] = $other['layouts'];
 					}
 				}
-				return self::apply( $template, $input, $templates, $dry_run, $warnings );
+				$copies = array();
+				if ( isset( $input['copy_of'] ) ) {
+					$source = $templates[ (int) $input['copy_of'] ] ?? null;
+					if ( null === $source ) {
+						throw new Refusal( sprintf( 'The Theme Builder has no template %d. Use list-template-conditions.', $input['copy_of'] ) );
+					}
+					foreach ( $source['layouts'] as $area => $layout ) {
+						$shared = ! $source['default'] && $layout['layout_id'] === $template['layouts'][ $area ]['layout_id'];
+						if ( $layout['layout_id'] > 0 && empty( $input[ $area ] ) ) {
+							if ( $shared ) {
+								$warnings[] = sprintf( 'The %1$s is the layout of the default template (%2$d), in the copy too. Editing it changes the whole site.', $area, $layout['layout_id'] );
+							} else {
+								$copies[ $area ] = $layout['layout_id'];
+							}
+						}
+					}
+					$template['layouts'] = $source['layouts'];
+				}
+				return self::apply( $template, $input, $templates, $dry_run, $warnings, $copies );
 			}
 		);
 	}
@@ -195,7 +227,11 @@ final class Template_Abilities {
 			$dry_run,
 			static function ( array $warnings ) use ( $input, $dry_run ): array {
 				$templates = Theme_Builder::templates();
-				$template  = $templates[ (int) $input['template_id'] ] ?? null;
+				$id        = (int) $input['template_id'];
+				$template  = $templates[ $id ] ?? null;
+				if ( null === $template && false === ( $input['trashed'] ?? null ) ) {
+					$template = Theme_Builder::trashed()[ $id ] ?? null;
+				}
 				if ( null === $template ) {
 					throw new Refusal( sprintf( 'The Theme Builder has no template %d. Use list-template-conditions.', $input['template_id'] ) );
 				}
@@ -205,12 +241,48 @@ final class Template_Abilities {
 				if ( $template['version'] !== $input['version'] ) {
 					throw new Refusal( sprintf( 'Template %1$d changed since it was read (version "%2$s", now "%3$s"). Read it again with list-template-conditions.', $template['template_id'], $input['version'], $template['version'] ) );
 				}
+				if ( ! empty( $input['trashed'] ) ) {
+					return self::trash( $template, $input, $dry_run, $warnings );
+				}
+				if ( ! isset( $templates[ $id ] ) ) {
+					foreach ( $template['layouts'] as $area => $layout ) {
+						if ( $layout['layout_id'] > 0 && empty( $input[ $area ] ) ) {
+							Theme_Builder::check_restore( $layout['layout_id'], Theme_Builder::AREAS[ $area ] );
+						}
+					}
+					Theme_Builder::check_restore( $id, Theme_Builder::TEMPLATE_TYPE );
+					$input += array( 'use_on' => $template['use_on'] );
+				}
 				return self::apply( $template, $input, $templates, $dry_run, $warnings ) + array( 'previous' => $template );
 			}
 		);
 	}
 
-	private static function apply( array $template, array $input, array $templates, bool $dry_run, array $warnings ): array {
+	private static function trash( array $template, array $input, bool $dry_run, array $warnings ): array {
+		$id = $template['template_id'];
+		if ( array() !== array_diff_key( $input, array_flip( array( 'template_id', 'version', 'trashed', 'dry_run' ) ) ) ) {
+			throw new Refusal( 'Send trashed: true alone.' );
+		}
+		if ( $template['enabled'] ) {
+			throw new Refusal( sprintf( 'Template %d is turned on. Turn it off first and check the pages it is used on.', $id ) );
+		}
+		Theme_Builder::check_trash( $id );
+		return Layout_Writer::with_warnings(
+			array(
+				'dry_run'   => $dry_run,
+				'saved'     => ! $dry_run,
+				'template'  => $template,
+				'trashed'   => true,
+				'change_id' => $dry_run ? null : Site_Changes::write( 'update-template', 'templates', array( $id => null ) ),
+			),
+			$warnings
+		);
+	}
+
+	/**
+	 * @param array $copies Area => ID of the layout its new layout is a copy of.
+	 */
+	private static function apply( array $template, array $input, array $templates, bool $dry_run, array $warnings, array $copies = array() ): array {
 		$id   = $template['template_id'];
 		$name = $template['name'];
 		unset( $template['version'] );
@@ -232,7 +304,7 @@ final class Template_Abilities {
 			if ( count( array_filter( array_diff_key( $wanted, array( 'visible' => 1 ) ) ) ) > 1 ) {
 				throw new Refusal( sprintf( 'For %s send only one of library_item_id, layout_id, empty and theme.', $area ) );
 			}
-			$markup = Theme_Builder::new_markup( $wanted );
+			$markup = isset( $copies[ $area ] ) ? (string) get_post_field( 'post_content', $copies[ $area ], 'raw' ) : Theme_Builder::new_markup( $wanted );
 			if ( null !== $markup ) {
 				$new[ $area ]                               = $markup;
 				$template['layouts'][ $area ]['layout_id'] = 0;
@@ -266,11 +338,19 @@ final class Template_Abilities {
 				$id > 0 ? 'update-template' : 'create-template',
 				'templates',
 				$id > 0 ? array( $id => $template ) : array(),
-				static function () use ( $new, $name, &$template, &$warnings, &$id ): array {
+				static function () use ( $new, $copies, $name, &$template, &$warnings, &$id ): array {
 					foreach ( $new as $area => $markup ) {
 						$template['layouts'][ $area ]['layout_id'] = Theme_Builder::insert_layout( $area, $template['name'], $markup );
 						if ( (string) get_post_field( 'post_content', $template['layouts'][ $area ]['layout_id'], 'raw' ) !== $markup ) {
-							$warnings[] = sprintf( 'The stored %s layout differs from the Library item: a plugin or filter changed it while saving.', $area );
+							$warnings[] = sprintf( 'The stored %1$s layout differs from the %2$s: a plugin or filter changed it while saving.', $area, isset( $copies[ $area ] ) ? 'layout it is a copy of' : 'Library item' );
+						}
+						if ( isset( $copies[ $area ] ) ) {
+							Theme_Builder::copy_settings( $copies[ $area ], $template['layouts'][ $area ]['layout_id'] );
+						}
+					}
+					if ( $id > 0 && 'trash' === get_post_status( $id ) ) {
+						foreach ( array_merge( array( $id ), array_column( $template['layouts'], 'layout_id' ) ) as $post_id ) {
+							Theme_Builder::restore( $post_id );
 						}
 					}
 					$generated = $id > 0 && $template['name'] === $name && '1' === get_post_meta( $id, '_et_autogenerated_title', true );

@@ -198,7 +198,10 @@ return static function ( int $admin ): void {
 	T::refused( $undo( $look['change_id'] ), 'Role Editor', 'Role Editor: a setting this account may not change' );
 	T::roles_back();
 	wp_set_current_user( T::user( 'editor' ) );
-	T::ok( is_wp_error( T::run( 'list-site-changes', array() ) ) && is_wp_error( $undo( $tint['change_id'] ) ) && is_wp_error( T::run( 'remove-unused-styles', array( 'version' => 'x', 'color_id' => $first ) ) ), 'an editor is refused' );
+	T::same( array(), $list(), 'an editor sees no change of styles' );
+	T::ok( is_wp_error( $undo( $tint['change_id'] ) ) && is_wp_error( T::run( 'remove-unused-styles', array( 'version' => 'x', 'color_id' => $first ) ) ), 'and is refused' );
+	wp_set_current_user( T::user( 'subscriber' ) );
+	T::ok( is_wp_error( T::run( 'list-site-changes', array() ) ), 'a subscriber sees nothing at all' );
 	wp_set_current_user( $admin );
 
 	// While a builder is open.

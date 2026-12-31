@@ -28,6 +28,11 @@ final class Library_Abilities {
 						'description' => 'Name or slug of a Library category.',
 					),
 					'search'   => array( 'type' => 'string' ),
+					'trashed'  => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => 'true lists the items in the Trash instead.',
+					),
 					'page'     => array(
 						'type'    => 'integer',
 						'minimum' => 1,
@@ -128,6 +133,43 @@ final class Library_Abilities {
 				),
 			)
 		);
+		Ability::register(
+			'update-library-item',
+			array(
+				'label'       => 'Change a Divi Library item',
+				'description' => 'Changes the name, categories or tags of a Library item, or moves it to the Trash and back. What is left out stays as it is. A global item that is in use cannot go to the Trash. Undo with undo-site-change and the `change_id` of the reply. Change the content of an item with wp_update_page_layout or replace-in-layout, passing its ID as post_id.',
+				'destructive' => true,
+				'properties'  => array(
+					'item_id'    => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'version'    => Ability::version_property( 'list-library-items' ),
+					'name'       => array(
+						'type'      => 'string',
+						'minLength' => 1,
+						'maxLength' => 200,
+					),
+					'categories' => self::names_property( 'Replaces all categories. Missing ones are created.' ),
+					'tags'       => self::names_property( 'Replaces all tags. Missing ones are created.' ),
+					'trashed'    => array(
+						'type'        => 'boolean',
+						'description' => 'true moves the item to the Trash, false restores it.',
+					),
+					'dry_run'    => Ability::dry_run_property(),
+				),
+				'required'    => array( 'item_id', 'version' ),
+				'can'         => static function ( array $input ): bool {
+					return current_user_can( 'edit_post', (int) ( $input['item_id'] ?? 0 ) );
+				},
+				'run'         => array( self::class, 'update_item' ),
+				'output'      => array(
+					'saved'     => array( 'type' => 'boolean' ),
+					'item'      => array( 'type' => 'object' ),
+					'change_id' => array( 'type' => array( 'string', 'null' ) ),
+				),
+			)
+		);
 	}
 
 	private static function names_property( string $description ): array {
@@ -169,7 +211,8 @@ final class Library_Abilities {
 		$query = new \WP_Query(
 			array(
 				'post_type'      => Library::POST_TYPE,
-				'post_status'    => 'publish',
+				'post_status'    => empty( $input['trashed'] ) ? 'publish' : 'trash',
+				'author'         => empty( $input['trashed'] ) || current_user_can( 'edit_others_posts' ) ? 0 : get_current_user_id(),
 				'posts_per_page' => (int) ( $input['per_page'] ?? 50 ),
 				'paged'          => (int) ( $input['page'] ?? 1 ),
 				'orderby'        => array(
@@ -303,6 +346,58 @@ final class Library_Abilities {
 				'item_id' => $item_id,
 			) + $reply,
 			$warnings
+		);
+	}
+
+	public static function update_item( array $input ): array {
+		Library::require_role( 'divi_library' );
+		$dry_run = ! empty( $input['dry_run'] );
+		$id      = (int) $input['item_id'];
+		return Library_Items::change(
+			$dry_run,
+			static function () use ( $input, $dry_run, $id ): array {
+				$now = Library_Items::read( array( $id ) )[ $id ];
+				if ( null === $now || ! in_array( get_post_status( $id ), array( 'publish', 'trash' ), true ) ) {
+					throw new Refusal( sprintf( 'There is no Divi Library item %d. Use list-library-items to find one.', $id ) );
+				}
+				$previous = Library::describe( get_post( $id ) );
+				if ( $previous['version'] !== $input['version'] ) {
+					throw new Refusal( sprintf( 'Library item %d changed since it was read. Read it again with list-library-items.', $id ) );
+				}
+				$fields = array_intersect_key( $input, array_flip( array( 'name', 'categories', 'tags' ) ) );
+				$trash  = $input['trashed'] ?? $now['trashed'];
+				if ( array() === $fields && $trash === $now['trashed'] ) {
+					throw new Refusal( 'This changes nothing. Send name, categories, tags or trashed.' );
+				}
+				if ( $trash && array() !== $fields ) {
+					throw new Refusal( $now['trashed'] ? 'The item is in the Trash. Send trashed: false to restore it with these changes.' : 'Send trashed: true alone.' );
+				}
+				$planned = array( 'trashed' => $trash ) + $now;
+				if ( isset( $fields['name'] ) ) {
+					$planned['name'] = trim( sanitize_text_field( $fields['name'] ) );
+					if ( '' === $planned['name'] ) {
+						throw new Refusal( 'The name is empty.' );
+					}
+				}
+				foreach ( array(
+					'categories' => 'layout_category',
+					'tags'       => 'layout_tag',
+				) as $field => $taxonomy ) {
+					if ( isset( $fields[ $field ] ) ) {
+						$planned[ $field ] = Library::clean_names( $fields[ $field ], $taxonomy );
+					}
+				}
+				Library_Items::check_one( $id, $planned );
+				$change_id = $dry_run ? null : Site_Changes::write( 'update-library-item', 'library', array( $id => $planned ) );
+				$item      = $dry_run ? $planned + $previous : Library::describe( get_post( $id ) );
+				return array(
+					'dry_run'   => $dry_run,
+					'saved'     => ! $dry_run,
+					'item'      => $item,
+					'previous'  => $previous,
+					'change_id' => $change_id,
+				);
+			}
 		);
 	}
 }

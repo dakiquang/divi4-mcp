@@ -48,11 +48,35 @@ final class Theme_Builder {
 		return $templates;
 	}
 
-	private static function template( int $id ): ?array {
+	/** The latest templates in the Trash, by ID. They are turned off here, whatever they were before. */
+	public static function trashed(): array {
+		$templates = array();
+		$ids       = get_posts(
+			array(
+				'post_type'      => self::TEMPLATE_TYPE,
+				'post_status'    => 'trash',
+				'posts_per_page' => 50,
+				'orderby'        => array(
+					'modified' => 'DESC',
+					'ID'       => 'DESC',
+				),
+				'fields'         => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			$template = self::template( (int) $id, 'trash' );
+			if ( null !== $template ) {
+				$templates[ $template['template_id'] ] = $template;
+			}
+		}
+		return $templates;
+	}
+
+	private static function template( int $id, string $status = 'publish' ): ?array {
 		wp_cache_delete( $id, 'posts' );
 		wp_cache_delete( $id, 'post_meta' );
 		$post   = get_post( $id );
-		$stored = $post instanceof \WP_Post && 'publish' === $post->post_status ? et_theme_builder_get_template( $id ) : array();
+		$stored = $post instanceof \WP_Post && $status === $post->post_status ? et_theme_builder_get_template( $id ) : array();
 		if ( array() === $stored ) {
 			return null;
 		}
@@ -66,8 +90,8 @@ final class Theme_Builder {
 		$template            = array(
 			'template_id'  => $id,
 			'name'         => $post->post_title,
-			'default'      => (bool) $stored['default'],
-			'enabled'      => (bool) $stored['enabled'],
+			'default'      => 'trash' !== $status && $stored['default'],
+			'enabled'      => 'trash' !== $status && $stored['enabled'],
 			'use_on'       => array_values( array_map( 'strval', $stored['use_on'] ) ),
 			'exclude_from' => array_values( array_map( 'strval', $stored['exclude_from'] ) ),
 			'layouts'      => $layouts,
@@ -198,6 +222,13 @@ final class Theme_Builder {
 			throw new Refusal( sprintf( 'WordPress did not create the %1$s layout%2$s.', $area, is_wp_error( $id ) ? ': ' . $id->get_error_message() : '' ) );
 		}
 		return (int) $id;
+	}
+
+	/** Gives a layout the page settings of the layout it is a copy of. */
+	public static function copy_settings( int $from, int $to ): void {
+		foreach ( et_core_get_post_builder_meta( $from ) as $entry ) {
+			update_post_meta( $to, $entry['key'], wp_slash( maybe_unserialize( $entry['value'] ) ) );
+		}
 	}
 
 	/** Stores a template and keeps it in the live Theme Builder. Returns its ID. */

@@ -5,8 +5,8 @@ namespace Divi4_MCP;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Remembers what site-wide styles and templates were before each change made here, so it can be undone
- * later. WordPress keeps revisions of posts only, and these are options and post meta.
+ * Remembers what site-wide styles, templates and Library items were before each change made here, so it
+ * can be undone later. WordPress keeps revisions of the content of posts only.
  */
 final class Site_Changes {
 
@@ -24,6 +24,7 @@ final class Site_Changes {
 		'colors'    => Color_Items::class,
 		'presets'   => Preset_Items::class,
 		'templates' => Template_Items::class,
+		'library'   => Library_Items::class,
 	);
 
 	/**
@@ -68,6 +69,41 @@ final class Site_Changes {
 			self::store( array_merge( array_values( $left ), array() === $changed ? array() : array( $change ) ) );
 		}
 		return array() === $changed ? null : $id;
+	}
+
+	/** Gives items new values and makes sure that they have them. */
+	public static function write( string $tool, string $kind, array $values, ?string $undoes = null ): ?string {
+		$items     = self::KINDS[ $kind ];
+		$change_id = self::record(
+			$tool,
+			$kind,
+			$values,
+			static function () use ( $items, $values ): void {
+				$items::put( $values );
+			},
+			$undoes
+		);
+		foreach ( $items::read( array_keys( $values ) ) as $item => $value ) {
+			if ( ! $items::same( $value, $values[ $item ] ) ) {
+				throw new Refusal( sprintf( '%1$s did not get the value it should have: Divi or another plugin changed it. list-site-changes shows what was stored (%2$s).', $item, $change_id ?? 'nothing' ) );
+			}
+		}
+		return $change_id;
+	}
+
+	/** Whether this account could have made at least one kind of these changes. */
+	public static function can_any(): bool {
+		foreach ( self::KINDS as $items ) {
+			if ( $items::can() ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether this account could have made this change. */
+	public static function can( array $change ): bool {
+		return self::KINDS[ $change['kind'] ]::can( array_keys( $change['before'] ) );
 	}
 
 	/** The remembered changes, the oldest first. */
