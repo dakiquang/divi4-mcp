@@ -24,6 +24,9 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/list-template-conditions`](#divi4-mcplist-template-conditions) | No | No |
 | [`divi4-mcp/create-template`](#divi4-mcpcreate-template) | Yes | No |
 | [`divi4-mcp/update-template`](#divi4-mcpupdate-template) | Yes | Yes |
+| [`divi4-mcp/list-site-changes`](#divi4-mcplist-site-changes) | No | No |
+| [`divi4-mcp/undo-site-change`](#divi4-mcpundo-site-change) | Yes | Yes |
+| [`divi4-mcp/remove-unused-styles`](#divi4-mcpremove-unused-styles) | Yes | Yes |
 
 ## Conventions
 
@@ -260,7 +263,7 @@ Adds global colors or changes existing ones, on every page that uses them. Globa
 { "version": "<version>", "colors": [{ "color": "#1f7a4d" }] }
 ```
 
-**Returns** `saved`, `version` and `changes`, with the IDs and the previous values.
+**Returns** `saved`, `version`, `changes` with the IDs and the previous values, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
 
 **Permission:** `edit_theme_options`.
 
@@ -315,7 +318,7 @@ Each change has:
 
 Custom CSS goes into `custom_css_main_element` as declarations, without selectors. The skill [`divi4-ui-styling`](../skills/divi4-ui-styling/SKILL.md) explains how fonts, spacing and values for phones are written.
 
-**Returns** `saved`, `version` and `changes`, with the preset IDs in the order you sent them and the previous values.
+**Returns** `saved`, `version`, `changes` with the preset IDs in the order you sent them and the previous values, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
 
 **Permission:** `switch_themes`.
 
@@ -439,7 +442,7 @@ Creates a template that is turned off, so no page changes.
 { "name": "Search page", "use_on": ["search"], "footer": { "empty": true } }
 ```
 
-**Returns** `saved` and `template`. Edit a layout of it with its `layout_id` as `post_id`, in `add-section` and `wp_update_page_layout`.
+**Returns** `saved`, `template` and `change_id`. Edit a layout of it with its `layout_id` as `post_id`, in `add-section` and `wp_update_page_layout`.
 
 **Permission:** `edit_others_posts` and `edit_theme_options`.
 
@@ -464,6 +467,79 @@ Changes the name, conditions or areas of a template, or turns it on or off. This
 { "template_id": 120, "version": "<version>", "enabled": true }
 ```
 
-**Returns** `saved` and `template`. The reply also holds the previous state for undo.
+**Returns** `saved`, `template`, the previous state, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
 
 **Permission:** `edit_others_posts` and `edit_theme_options`.
+
+## Undo and clean up
+
+`update-global-colors`, `update-presets`, `create-template`, `update-template` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
+
+### `divi4-mcp/list-site-changes`
+
+Lists the remembered changes, the newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `change_id` | string | No | One change, with the values before and after. Leave out for the whole list |
+
+```json
+{ "change_id": "3f9a1c07be52" }
+```
+
+**Returns** `changes`. Each has its `change_id`, time, user, tool and items, and:
+
+- `in_place`: whether everything still has the value this change gave it. Only then can it be undone.
+- `undoes`: the change that this one undid, if any.
+
+**Permission:** `edit_theme_options`. The list holds only changes this account could have made.
+
+### `divi4-mcp/undo-site-change`
+
+Puts back what one change replaced, on every page it reaches. Later changes of other colors, presets or templates stay.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `change_id` | string | Yes | From `list-site-changes` or the reply of the change |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "change_id": "3f9a1c07be52", "dry_run": true }
+```
+
+Undoing a change that added something takes it away again: a color is marked as removed, a preset is removed, and a template goes to the Trash.
+
+It is refused when:
+
+- something the change set was changed again since. The message names it
+- a color or preset it would remove is still used
+- another template now has the place of the one it would bring back
+- a layout of a template was deleted for good
+
+**Returns** `saved`, `undone`, `items` with the values before and after, and a new `change_id`, because an undo can be undone too.
+
+**Permission:** the same as for the change.
+
+### `divi4-mcp/remove-unused-styles`
+
+Removes one global color or one preset that nothing uses. Otherwise it is refused and says where it is used.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `version` | string | Yes | From `list-global-colors` for a color, or `list-presets` for a preset |
+| `color_id` | string | No | ID from `list-global-colors`. Send it alone |
+| `module` | string | No | Module such as `et_pb_button`, together with `preset_id` |
+| `preset_id` | string | No | ID from `list-presets` |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "version": "<version>", "color_id": "gcid-3e0c1b52-8a55-4c0e-9f4e-0d6f1f2f7a10" }
+```
+
+It looks at all posts of the site, including those in the Trash, and for a color also at the presets and Divi's page settings. The default preset of a module and the colors of the Customizer stay.
+
+It does not look at revisions. A removed color keeps showing in an old revision that you restore. An element that had a removed preset follows the default preset of its module instead.
+
+**Returns** `saved`, `version`, `items` and `change_id`.
+
+**Permission:** `edit_theme_options` for a color, and also `switch_themes` for a preset.

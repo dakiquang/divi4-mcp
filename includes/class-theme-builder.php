@@ -244,8 +244,7 @@ final class Theme_Builder {
 			false
 		);
 		self::list_in( $theme_builder, $stored );
-		et_theme_builder_clear_wp_cache( 'all' );
-		\ET_Core_PageResource::remove_static_resources( 'all', 'all', false, 'dynamic' );
+		self::clear_caches();
 		return (int) $stored;
 	}
 
@@ -290,6 +289,56 @@ final class Theme_Builder {
 		if ( ! in_array( (string) $template_id, get_post_meta( $theme_builder, '_et_template', false ), true ) ) {
 			add_post_meta( $theme_builder, '_et_template', $template_id );
 		}
+	}
+
+	/** Refuses when a template cannot go to the Trash. */
+	public static function check_trash( int $id ): void {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			throw new Refusal( 'The Trash is turned off on this site (EMPTY_TRASH_DAYS), so WordPress would delete the template for good. Remove it in the Theme Builder.' );
+		}
+		if ( ! current_user_can( 'delete_post', $id ) ) {
+			throw new Refusal( sprintf( 'This account cannot delete template %d.', $id ) );
+		}
+	}
+
+	/** Takes a template out of the live Theme Builder and puts it in the Trash. Its layouts stay: Divi trashes them when nothing uses them for a week. */
+	public static function trash( int $id ): void {
+		if ( ! wp_trash_post( $id ) ) {
+			throw new Refusal( sprintf( 'WordPress did not put template %d in the Trash.', $id ) );
+		}
+		delete_post_meta( Open_Builders::theme_builder_id(), '_et_template', $id );
+		self::clear_caches();
+	}
+
+	/** Refuses when a template or layout is no longer there, not even in the Trash. */
+	public static function check_restore( int $id, string $type ): void {
+		if ( $type !== get_post_type( $id ) || ! in_array( get_post_status( $id ), array( 'publish', 'trash' ), true ) ) {
+			throw new Refusal( sprintf( 'Post %1$d (%2$s) was deleted, so this state cannot be put back.', $id, $type ) );
+		}
+		if ( 'trash' === get_post_status( $id ) && ! current_user_can( 'delete_post', $id ) ) {
+			throw new Refusal( sprintf( 'This account cannot restore post %d from the Trash.', $id ) );
+		}
+	}
+
+	/** Takes a template or layout out of the Trash, published as before. WordPress alone would make it a draft. */
+	public static function restore( int $id ): void {
+		if ( $id < 1 ) {
+			return;
+		}
+		if ( 'trash' === get_post_status( $id ) ) {
+			$publish = static function (): string {
+				return 'publish';
+			};
+			add_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
+			wp_untrash_post( $id );
+			remove_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
+		}
+		delete_post_meta( $id, '_et_theme_builder_marked_as_unused' );
+	}
+
+	private static function clear_caches(): void {
+		et_theme_builder_clear_wp_cache( 'all' );
+		\ET_Core_PageResource::remove_static_resources( 'all', 'all', false, 'dynamic' );
 	}
 
 	/** Runs one change alone, and never while someone has the Theme Builder open: saving there replaces all templates. */

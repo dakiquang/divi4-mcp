@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: `undo-site-change` puts back a change of global colors, presets or templates, up to 30 days later. `list-site-changes` lists these changes with the values before and after. The four tools that make them now return a `change_id`.
+- New: `remove-unused-styles` removes a global color or preset that nothing uses.
+- Deleting the plugin removes its list of changes, on every site of a multisite network.
 - Fixed: `inspect-styles` did not count a global color in Divi's page settings (background of the content area and of sections), so such a color could look unused.
 
 ## 0.2.1 (31 December 2026)

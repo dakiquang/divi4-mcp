@@ -33,7 +33,7 @@ final class Style_Abilities {
 			'update-global-colors',
 			array(
 				'label'       => 'Change Divi global colors',
-				'description' => 'Adds global colors or changes existing ones, on every page that uses them. Send all changes in one call. The reply holds the previous values; send them back to undo.',
+				'description' => 'Adds global colors or changes existing ones, on every page that uses them. Send all changes in one call. Undo with undo-site-change and the `change_id` of the reply.',
 				'destructive' => true,
 				'properties'  => array(
 					'version' => Ability::version_property( 'list-global-colors' ),
@@ -91,7 +91,7 @@ final class Style_Abilities {
 			'update-presets',
 			array(
 				'label'       => 'Change Divi presets',
-				'description' => 'Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo in the preset history of the Visual Builder.',
+				'description' => 'Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo with undo-site-change and the `change_id` of the reply.',
 				'destructive' => true,
 				'properties'  => array(
 					'version' => Ability::version_property( 'list-presets' ),
@@ -231,12 +231,13 @@ final class Style_Abilities {
 
 	private static function change_output(): array {
 		return array(
-			'saved'   => array( 'type' => 'boolean' ),
-			'version' => array( 'type' => 'string' ),
-			'changes' => array(
+			'saved'     => array( 'type' => 'boolean' ),
+			'version'   => array( 'type' => 'string' ),
+			'changes'   => array(
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
+			'change_id' => array( 'type' => array( 'string', 'null' ) ),
 		);
 	}
 
@@ -292,14 +293,20 @@ final class Style_Abilities {
 					);
 					$colors[ $id ]['color'] = $color;
 				}
-				if ( ! $dry_run ) {
-					Site_Styles::save_colors( $colors );
-				}
+				$change_id = $dry_run ? null : Site_Changes::record(
+					'update-global-colors',
+					'colors',
+					array_intersect_key( $colors, array_flip( array_column( $changes, 'id' ) ) ),
+					static function () use ( $colors ): void {
+						Site_Styles::save_colors( $colors );
+					}
+				);
 				return array(
-					'dry_run' => $dry_run,
-					'saved'   => ! $dry_run,
-					'version' => Site_Styles::version( Site_Styles::colors() ),
-					'changes' => $changes,
+					'dry_run'   => $dry_run,
+					'saved'     => ! $dry_run,
+					'version'   => Site_Styles::version( Site_Styles::colors() ),
+					'changes'   => $changes,
+					'change_id' => $change_id,
 				) + self::next_step( $dry_run );
 			}
 		);
@@ -362,19 +369,34 @@ final class Style_Abilities {
 			static function () use ( $input, $dry_run ): array {
 				$stored = Site_Styles::presets();
 				self::same_version( $stored, (string) $input['version'], 'presets', 'list-presets' );
-				$presets = unserialize( serialize( $stored ), array( 'allowed_classes' => array( 'stdClass' ) ) ); // phpcs:ignore -- a deep copy.
+				$presets = Preset_Items::copy( $stored );
 				$changes = array();
+				$after   = array();
 				foreach ( $input['changes'] as $change ) {
-					$changes[] = self::change_preset( $presets, $change );
+					$done      = self::change_preset( $presets, $change );
+					$changes[] = $done;
+					$module    = $done['module'];
+					$id        = $done['preset_id'];
+
+					$after[ $module . '/' . $id ] = $presets->$module->presets->$id;
+					if ( ! empty( $change['make_default'] ) ) {
+						$after[ $module . '/' . Preset_Items::DEFAULT_ITEM ] = $id;
+					}
 				}
-				if ( ! $dry_run ) {
-					Site_Styles::save_presets( $presets );
-				}
+				$change_id = $dry_run ? null : Site_Changes::record(
+					'update-presets',
+					'presets',
+					$after,
+					static function () use ( $presets ): void {
+						Site_Styles::save_presets( $presets );
+					}
+				);
 				return array(
-					'dry_run' => $dry_run,
-					'saved'   => ! $dry_run,
-					'version' => Site_Styles::version( Site_Styles::presets() ),
-					'changes' => $changes,
+					'dry_run'   => $dry_run,
+					'saved'     => ! $dry_run,
+					'version'   => Site_Styles::version( Site_Styles::presets() ),
+					'changes'   => $changes,
+					'change_id' => $change_id,
 				) + self::next_step( $dry_run );
 			}
 		);
@@ -462,7 +484,7 @@ final class Style_Abilities {
 		return '' === $css || ';' === substr( $css, -1 ) ? $css : $css . ';';
 	}
 
-	private static function same_version( $stored, string $version, string $what, string $source ): void {
+	public static function same_version( $stored, string $version, string $what, string $source ): void {
 		$current = Site_Styles::version( $stored );
 		if ( $current !== $version ) {
 			throw new Refusal( sprintf( 'The %1$s changed since they were read (version "%2$s", now "%3$s"). Read them again with %4$s.', $what, $version, $current, $source ) );

@@ -137,8 +137,16 @@ Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditio
 |---|---|
 | Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
 | Page that was replaced by a copy | The same. The title comes back too |
-| Global color | Ask the AI to send back the previous values from the reply of the change |
-| Preset | Use the preset history in the Visual Builder, or ask for the previous settings from the reply |
-| Template | Ask the AI to restore the previous state from the reply, or turn the template off |
+| Global color, preset or template | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
 
-The change history of Easy MCP AI lists changes of colors, presets and templates, but cannot put them back. The previous values are in the reply. Check such a change before you close the conversation.
+Tools for the last row: [`list-site-changes`](reference.md#divi4-mcplist-site-changes) and [`undo-site-change`](reference.md#divi4-mcpundo-site-change). They reach back 30 days, or 50 changes, and cover what tools of this plugin changed. For a change made in Divi itself, use the history in Divi. The change history of Easy MCP AI lists changes of colors, presets and templates too, but cannot put them back.
+
+When the same color, preset or template was changed again later, undo the later change first.
+
+## Remove unused colors and presets
+
+- "Which global colors are not used anywhere? Remove them."
+
+The AI removes one at a time, and only when no page, Library item, template or preset uses it, the Trash included. A removal can be undone for 30 days.
+
+Tool: [`remove-unused-styles`](reference.md#divi4-mcpremove-unused-styles).

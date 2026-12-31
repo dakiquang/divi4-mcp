@@ -252,6 +252,58 @@ final class Style_Usage {
 		return self::with_page_colors( $posts );
 	}
 
+	/**
+	 * Refuses when any post names the ID. This looks further than the lists above: at posts in the Trash,
+	 * at the hidden copy a page has of a global element, and at layouts that cannot be parsed.
+	 *
+	 * @param array $found Other places that use it, as text.
+	 */
+	public static function require_unnamed( string $id, string $what, array $found ): void {
+		global $wpdb;
+		$until  = microtime( true ) + self::SECONDS;
+		$hidden = 0;
+		$last   = 0;
+		$keys   = implode( ', ', array_fill( 0, count( self::PAGE_COLORS ), '%s' ) );
+		do {
+			// phpcs:ignore WordPress.DB -- only what is stored now counts.
+			$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_type <> 'revision' AND ( post_content LIKE %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ( $keys ) AND meta_value = %s ) ) ORDER BY ID LIMIT %d", array_merge( array( $last, '%' . $wpdb->esc_like( $id ) . '%' ), self::PAGE_COLORS, array( $id, self::BATCH ) ) ) );
+			self::require_database();
+			foreach ( $posts as $post ) {
+				$last = (int) $post->ID;
+				// Divi's own index of colors may name some that are gone.
+				$content = preg_replace( '/\sglobal_colors_info="[^"]*"/', '', $post->post_content );
+				if ( null !== $content && false === stripos( $content, $id ) && false !== stripos( $post->post_content, $id ) && ! self::has_page_color( $last, $id ) ) {
+					continue;
+				}
+				if ( self::may_name( $post ) ) {
+					$found[] = sprintf( '"%1$s" (%2$d, %3$s, %4$s)', $post->post_title, $post->ID, $post->post_type, $post->post_status );
+				} else {
+					++$hidden;
+				}
+			}
+			if ( microtime( true ) > $until && count( $posts ) === self::BATCH ) {
+				throw new Refusal( $what . ': the site has too many layouts to check in one call, so nothing was removed. Remove it in the Visual Builder.' );
+			}
+		} while ( count( $posts ) === self::BATCH && count( $found ) + $hidden < self::BATCH );
+		if ( array() !== $found || $hidden > 0 ) {
+			$list = array_slice( $found, 0, 10 );
+			$more = count( $found ) - count( $list ) + $hidden;
+			if ( $more > 0 ) {
+				$list[] = sprintf( '%d more, some of which this account may not see', $more );
+			}
+			throw new Refusal( sprintf( '%1$s is still named in: %2$s. Posts in the Trash count too. Nothing was removed.', $what, implode( '; ', $list ) ) );
+		}
+	}
+
+	private static function has_page_color( int $post_id, string $id ): bool {
+		foreach ( self::PAGE_COLORS as $key ) {
+			if ( get_post_meta( $post_id, $key, true ) === $id ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static function with_page_colors( array $posts ): array {
 		global $wpdb;
 		$colors = array();

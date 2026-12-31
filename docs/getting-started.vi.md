@@ -46,7 +46,7 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 1. Tải [`divi4-mcp.zip`](https://github.com/dakiquang/divi4-mcp/releases/latest) ở bản phát hành mới nhất. Đừng dùng file "Source code": WordPress coi mỗi phiên bản của file đó là một plugin khác.
 2. Vào **Plugins → Add New Plugin → Upload Plugin**, chọn file ZIP, bấm **Install Now** rồi **Activate**. Nếu thiếu Divi 4 hoặc Easy MCP AI, trang quản trị hiện thông báo.
 3. Mở **Easy MCP AI → Tools**, tìm các ability của `divi4-mcp` trong nhóm **Plugin / Theme abilities**.
-4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, năm công cụ chỉ đọc đang bật, các công cụ ghi đang tắt.
+4. Bật phần cần dùng rồi bấm **Save changes**. Theo thứ tự cài ở trên, sáu công cụ chỉ đọc đang bật, các công cụ ghi đang tắt.
 
 | Việc | Bật |
 |---|---|
@@ -55,10 +55,12 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 | Dùng lại thiết kế | **`apply-library-item`**, `create-library-item` |
 | Màu và preset | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Header, footer và template | `create-template`, **`update-template`** |
+| Hoàn tác thay đổi về màu, preset và template | **`undo-site-change`** |
+| Gỡ màu và preset không dùng | **`remove-unused-styles`** |
 
-Bốn công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt hai dòng cuối.
+Các công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt bốn dòng cuối.
 
-Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác, cần `wp_list_revisions` và `wp_restore_revision`. Muốn sửa trang đang công khai qua bản sao, cần `wp_duplicate_post`, `wp_create_preview_link` và `wp_republish_post` (công cụ cuối nằm ở nhóm **Destructive**).
+Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác trên trang, cần `wp_list_revisions` và `wp_restore_revision`. Muốn sửa trang đang công khai qua bản sao, cần `wp_duplicate_post`, `wp_create_preview_link` và `wp_republish_post` (công cụ cuối nằm ở nhóm **Destructive**).
 
 **Multisite:** quản trị mạng tải hai plugin lên, sau đó từng site cần dùng tự kích hoạt và cài đặt. Công cụ, token và cài đặt thuộc riêng từng site. Đừng dùng **Network Activate**: hai plugin sẽ bật trên mọi site, kể cả site chưa ai giới hạn công cụ.
 
@@ -188,11 +190,13 @@ Lưu xong, mở trang để kiểm trên máy tính và điện thoại. Công c
 | Thay đổi | Cách làm |
 |---|---|
 | Trang, mẫu Library hoặc layout | Nhờ AI "hoàn tác lần sửa cuối ở trang 42", hoặc dùng **Easy MCP AI → Change history** |
-| Màu global | Nhờ AI gửi lại giá trị cũ có trong kết quả của lần đổi |
-| Preset | Lịch sử preset trong Visual Builder, hoặc giá trị cũ trong kết quả |
-| Template | Nhờ AI khôi phục trạng thái cũ có trong kết quả, hoặc tắt template |
+| Màu global, preset hoặc template | Nhờ AI "hoàn tác lần đổi màu cuối", hoặc hỏi "tuần này đã đổi những preset nào?" |
 
-Change history của Easy MCP AI có ghi thay đổi về màu, preset và template nhưng không khôi phục được. Giá trị cũ nằm trong kết quả trả về. Hãy kiểm tra xong rồi mới đóng cuộc trò chuyện.
+Dòng cuối dùng `list-site-changes` và `undo-site-change`. Hai công cụ này giữ 50 thay đổi gần nhất trong 30 ngày, và chỉ gồm thay đổi do plugin này thực hiện. Thay đổi làm trong Divi thì dùng lịch sử của Divi. Change history của Easy MCP AI có ghi các thay đổi này nhưng không khôi phục được.
+
+Nếu cùng một màu, preset hoặc template đã bị đổi tiếp sau đó, hãy hoàn tác lần đổi sau trước.
+
+**Gỡ màu và preset thừa:** nhờ AI "gỡ những màu global không dùng ở đâu cả". AI chỉ gỡ được khi không trang, mẫu Library, template hay preset nào dùng, kể cả trong Thùng rác. Trong 30 ngày vẫn hoàn tác được.
 
 ## 8. Khi gặp lỗi
 

@@ -54,7 +54,7 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 ## Turn the tools on
 
 1. Open **Easy MCP AI → Tools** and find the abilities of `divi4-mcp` under **Plugin / Theme abilities**.
-2. Check what is on. In the order above, the five that only read are on and the ones that write are off.
+2. Check what is on. In the order above, the six that only read are on and the ones that write are off.
 3. Turn on what the job needs and click **Save changes**.
 
 | Job | Turn on |
@@ -64,10 +64,12 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 | Reuse designs | **`apply-library-item`**, `create-library-item` |
 | Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Headers, footers and templates | `create-template`, **`update-template`** |
+| Undo changes of colors, presets and templates | **`undo-site-change`** |
+| Remove unused colors and presets | **`remove-unused-styles`** |
 
-The four in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last two rows off for an AI that only writes content.
+Those in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last four rows off for an AI that only writes content.
 
-Editing modules also needs `wp_get_page_layout`, `wp_list_layout_elements` and `wp_update_page_layout` of Easy MCP AI. Undo needs `wp_list_revisions` and `wp_restore_revision`.
+Editing modules also needs `wp_get_page_layout`, `wp_list_layout_elements` and `wp_update_page_layout` of Easy MCP AI. Undo on pages needs `wp_list_revisions` and `wp_restore_revision`.
 
 To change published pages [through a copy](usage.md#change-a-published-page-through-a-copy), turn on `wp_duplicate_post`, `wp_create_preview_link` and `wp_republish_post`. The last one is in **Destructive**.
 
@@ -100,6 +102,6 @@ After an update of Divi or Easy MCP AI, let the AI read a page and do a dry run 
 
 ## Remove
 
-Deactivate and delete Divi 4 MCP under **Plugins**. It has no settings or tables of its own. Pages, Library items, colors, presets and templates stay as normal Divi content.
+Deactivate and delete Divi 4 MCP under **Plugins**. That also deletes its list of changes, so they can no longer be undone. Pages, Library items, colors, presets and templates stay as normal Divi content.
 
 Deactivating Easy MCP AI keeps its settings. Deleting it also removes its tokens, logs and change history, on every site of a multisite network.

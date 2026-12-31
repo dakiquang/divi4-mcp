@@ -3,6 +3,7 @@
 use Divi4_MCP_Tests as T;
 
 return static function ( int $admin ): void {
+	delete_option( Divi4_MCP\Site_Changes::OPTION );
 	// A Theme Builder of its own, newer than any other, so templates on the test site stay as they are.
 	$builder    = wp_insert_post(
 		array(
@@ -121,6 +122,44 @@ return static function ( int $admin ): void {
 	$row = T::post( '[et_pb_row][et_pb_column type="4_4"][/et_pb_column][/et_pb_row]', array( 'post_type' => 'et_pb_layout', 'post_status' => 'publish' ) );
 	wp_set_object_terms( $row, 'row', 'layout_type' );
 	T::refused( $change( array( 'body' => array( 'library_item_id' => $row ) ) ), 'not a layout or section', 'a row cannot be a template' );
+
+	// Undo.
+	$undo   = static function ( $reply, bool $dry_run = false ) {
+		return T::run( 'undo-site-change', array( 'change_id' => (string) ( $reply['change_id'] ?? '' ), 'dry_run' => $dry_run ) );
+	};
+	$before = $list()[ $id ];
+	$moved  = $change( array( 'name' => 'Moved', 'enabled' => true, 'use_on' => array( 'search' ), 'header' => array( 'empty' => true ), 'body' => array( 'visible' => false ) ) );
+	T::same( array( 'changed', array( 'name', 'enabled', 'use_on', 'header', 'body' ) ), (static function () use ( $moved ) { $item = T::run( 'list-site-changes', array() )['changes'][0]['items'][0]; return array( $item['action'], $item['settings'] ); })(), 'a change of a template is remembered' );
+	T::same( $list()[ $id ]['version'], $undo( $moved, true )['templates'][0]['version'] ?? null, 'a dry run leaves the template alone' );
+	T::same( $before, $undo( $moved )['templates'][0] ?? null, 'the whole state comes back' );
+	$own    = $run( 'create-template', array( 'name' => 'Undo me', 'use_on' => array( '404' ), 'body' => array( 'empty' => true ) ) );
+	$own_id = $own['template']['template_id'];
+	$own_at = $own['template']['layouts']['body']['layout_id'];
+	$on     = $run( 'update-template', array( 'template_id' => $own_id, 'version' => $own['template']['version'], 'enabled' => true ) );
+	T::refused( $undo( $own ), 'no longer in place', 'a new template that was turned on is not thrown away' );
+	$undo( $on );
+	$thrown = $undo( $own );
+	T::same( array( true, 'trash', false, false ), array( $thrown['saved'] ?? $thrown, get_post_status( $own_id ), isset( $list()[ $own_id ] ), in_array( (string) $own_id, get_post_meta( $builder, '_et_template' ), true ) ), 'undoing a new template puts it in the Trash' );
+	wp_trash_post( $own_at ); // Divi does this a week later.
+	update_post_meta( $own_id, '_et_theme_builder_marked_as_unused', '2000-01-01 00:00:00' );
+	$again = $undo( $thrown );
+	T::same( array( $own['template'], 'publish' ), array( $list()[ $own_id ] ?? $again, get_post_status( $own_at ) ), 'and undoing that brings it back with its layout' );
+	et_theme_builder_trash_draft_and_unused_posts();
+	T::same( 'publish', get_post_status( $own_id ), 'where Divi\'s cleanup leaves it' );
+	T::same( true, $undo( $again )['saved'] ?? null, 'out again' );
+	$taker = $run( 'create-template', array( 'name' => 'Taker', 'use_on' => array( '404' ) ) );
+	$third = T::run( 'list-site-changes', array() )['changes'][1];
+	T::refused( $undo( $third ), 'Taker', 'a place another template took meanwhile is not taken back' );
+	T::same( 'trash', get_post_status( $own_id ), 'and the template stays in the Trash' );
+	$undo( $taker );
+	wp_delete_post( $own_at, true );
+	T::refused( $undo( $third ), 'was deleted', 'a layout that is gone for good is noticed' );
+	T::role_off( 'administrator', 'theme_builder' );
+	wp_set_current_user( T::user( 'administrator' ) );
+	T::same( array(), T::run( 'list-site-changes', array() )['changes'], 'Role Editor: without the Theme Builder no template change is shown' );
+	T::refused( $undo( $third ), 'no change', 'or undone' );
+	T::roles_back();
+	wp_set_current_user( $admin );
 
 	// Someone has the Theme Builder open.
 	apply_filters( 'heartbeat_received', array(), array(), 'divi_page_et_theme_builder' );

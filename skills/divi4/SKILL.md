@@ -107,8 +107,10 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - `…style_elements` accepts some color fields that `wp_list_layout_elements` does not list. If a field is refused, the message lists the color fields of that module.
 - The background of a button is `button_bg_color`. It shows only when the button has `custom_button` set to `true`; on other modules with a button, look for the matching `custom_…` switch.
 - Global colors have no names. Tell the person the ID and value of a new one and where it is used.
-- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Before you save, call `…inspect_styles` for it and tell the person which pages change and how many elements. When `done` is `false`, read the other parts first. Say that something is unused only when `layouts_unread` is 0 in every part `hidden` has no use either, and for a color `presets` is empty.
-- Send all color changes in one call, and all preset changes in one call. Keep the `previous…` values from the reply for undo.
+- Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Before you save, call `…inspect_styles` for it and tell the person which pages change and how many elements. When `done` is `false`, read the other parts first. Say that something is unused only when `layouts_unread` is 0 in every part, `hidden` has no use either, and for a color `presets` is empty.
+- Send all color changes in one call, and all preset changes in one call. The reply has a `change_id`.
+- To undo a change of colors, presets or templates, call `…undo_site_change` with its `change_id`; `…list_site_changes` finds an older one. Do a dry run first and tell the person what comes back. If it is refused because something changed again later, name the later change and ask; do not overwrite it.
+- `…remove_unused_styles` removes one color or preset that nothing uses. Remove only what the person asked you to remove. When it is refused, the message says where it is used.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
 - Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.
 - Corners, borders and shadows cannot be set as fields through these tools, except the corners and border of buttons. Use `custom_css_main_element` in a preset, such as `border-radius:8px;overflow:hidden;`.
@@ -125,7 +127,7 @@ If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use th
 2. Create the template. It starts turned off. On a site without templates, Divi's empty default template is added with it. An area with `layout_id` 0 shows the theme's own header or footer, or the page itself for the body. An area you leave out uses the layout of the default template, and **editing that layout changes the whole site**. To change an area for this template only, start it with `empty` or `library_item_id`.
 3. Build the area like a page, with its `layout_id` as `post_id`. An empty layout reads as `builder: null`; use the `version` of that read with `…add_section`. A body layout needs `et_pb_post_content` where the page's own content should appear.
 4. Tell the person which pages it will change, then turn it on when they agree.
-5. Undo with the `previous` state from the reply.
+5. Undo with `…undo_site_change` and the `change_id` from the reply. Undoing a new template puts it in the Trash.
 
 ## Finish
 

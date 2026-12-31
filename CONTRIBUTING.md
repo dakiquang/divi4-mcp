@@ -34,7 +34,8 @@ Add names to run a part, such as `styles docs`:
 | `replace` | Texts and images replaced across a layout |
 | `styles` | Global colors, presets and `style-elements` |
 | `style-usage` | Where colors and presets are used |
-| `theme-builder` | Templates and open builders |
+| `theme-builder` | Templates, undoing their changes, and open builders |
+| `site-changes` | Undoing changes of colors and presets, and removing unused ones |
 | `skills` | Modules and examples named in the skills |
 | `docs` | The tool reference against the registered abilities |
 
@@ -57,6 +58,7 @@ GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 | `includes/class-bridge.php` | The only place that calls Easy MCP AI |
 | `includes/class-layout-writer.php` | Checks and saves layouts |
 | `includes/class-site-styles.php`, `class-theme-builder.php`, `class-library.php` | Divi's own storage |
+| `includes/class-site-changes.php`, `class-*-items.php` | Remembered changes, and how each kind is read and put back |
 | `includes/class-open-builders.php` | Notices open Divi builders |
 | `skills/` | Skills for AI clients |
 | `tests/` | Tests |
