@@ -8,7 +8,7 @@ Fixes for 0.3.0. Stored changes and tool choices stay.
 - Fixed: undoing a restore that also changed the name, conditions or areas of a template reported success but kept the new values.
 - Fixed: a copy of a template lost scripts, iframes and other code when the account may not post unfiltered HTML, such as an administrator of one site in a multisite network. The original was not changed.
 - Fixed: a template could not be restored with its conditions while a page it is used on was in the Trash.
-- Fixed: for such an account, the revision WordPress makes when a Library item is renamed or restored lost its code. The item itself kept it.
+- Fixed: when an account that may not post unfiltered HTML renamed or restored a Library item, the revision WordPress made lost its code. The item itself kept it.
 - Fixed: moving a Library item or template to the Trash or back could replace a save someone else made at the same moment with the text from before.
 - Fixed: `inspect-styles` did not count a global color in the page settings of a page without a Divi layout. `remove-unused-styles` did find it.
 - Fixed: `remove-unused-styles` did not look at the content a post had before Divi's builder was turned on, which comes back when the builder is turned off.

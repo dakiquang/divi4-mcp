@@ -384,7 +384,7 @@ Posts this account may not edit are only counted, in `hidden`. Without a color o
 
 **How it counts.** As Divi does: a setting of the element itself wins over its preset, and an element whose preset is gone follows the default. Hidden and switched-off elements count too.
 
-**What it does not look at:** the trash, revisions, widgets, Theme Options and code.
+**What it does not look at:** the trash, revisions, widgets, Theme Options, code, and the content a post had before Divi's builder was turned on. `remove-unused-styles` also checks the trash and that earlier content before it removes anything.
 
 **Permission:** `edit_posts`.
 
