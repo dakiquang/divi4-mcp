@@ -30,6 +30,8 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/update-template`](#divi4-mcpupdate-template) | Yes | Yes |
 | [`divi4-mcp/get-site-design`](#divi4-mcpget-site-design) | No | No |
 | [`divi4-mcp/update-site-design`](#divi4-mcpupdate-site-design) | Yes | Yes |
+| [`divi4-mcp/update-page-css`](#divi4-mcpupdate-page-css) | Yes | Yes |
+| [`divi4-mcp/add-font`](#divi4-mcpadd-font) | Yes | Yes |
 | [`divi4-mcp/clear-css-cache`](#divi4-mcpclear-css-cache) | Yes | No |
 | [`divi4-mcp/list-dynamic-content`](#divi4-mcplist-dynamic-content) | No | No |
 | [`divi4-mcp/set-dynamic-content`](#divi4-mcpset-dynamic-content) | Yes | No |
@@ -617,7 +619,7 @@ Reads the design settings of the whole site: fonts, text sizes, Customizer color
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `post_id` | integer | No | Also returns the design settings and custom CSS of this page |
+| `post_id` | integer | No | Also returns `page`: the design settings of this page, its `custom_css`, and the `css_version` for [`update-page-css`](#divi4-mcpupdate-page-css) |
 | `with_code` | boolean | No | Also returns the custom CSS of the site and the integration code. Default `false` |
 
 ```json
@@ -661,6 +663,50 @@ Close the Theme Options and the Customizer first. Both save all their settings, 
 **Returns** `saved`, `settings`, the previous settings, the new `version`, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
 
 **Permission:** `edit_theme_options`. In Divi's Role Editor, fonts also need the Theme Customizer and the other settings the Theme Options.
+
+### `divi4-mcp/update-page-css`
+
+Replaces the custom CSS in the page settings of one page, Library item or Theme Builder layout. Divi loads it only where that layout is shown.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | The `css_version` of the page, from `get-site-design` with `post_id` |
+| `css` | string | Yes | All custom CSS of the page, 100 KB at most. An empty text removes it |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<css_version>", "css": "#hero h1 { text-wrap: balance; }" }
+```
+
+**Returns** `saved`, `version`, `css` and `previous_css`. WordPress keeps no revisions of this CSS: to go back, send `previous_css`.
+
+**What it refuses:** `<`, `@import` from another site, braces, quotes or comments that are not closed, and codes such as `%20`, which Divi takes out while saving.
+
+**Permission:** edit the page, and **Page Options** in the Divi Role Editor.
+
+### `divi4-mcp/add-font`
+
+Adds a TTF or OTF font that Divi does not have. After that it can be used in `update-site-design`, in presets and in the Divi Builder.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | Yes | Name for the font in Divi: letters without accents, digits, spaces, `_` and `-` |
+| `url` | string | No | Public `https` address of the font file. WordPress downloads it once |
+| `content` | string | No | The font file in Base64, instead of `url` |
+| `weights` | array | No | Weights in the file, such as `["400"]`. All nine for a variable font. Without it `400` |
+| `type` | string | No | `serif`, `sans-serif` or `cursive`: what browsers show until the font is loaded. Default `sans-serif` |
+| `dry_run` | boolean | No | Default `false`. An address is downloaded for the check, but nothing is stored |
+
+```json
+{ "name": "Brand Sans", "url": "https://example.com/fonts/BrandSans-Regular.ttf", "weights": ["400"] }
+```
+
+**Returns** `saved`, `name`, `format`, `bytes` and `next`.
+
+One file is one font in Divi. For another weight in a file of its own, add a second font, such as "Brand Sans Bold". A file can have 3 MB at most, and Divi takes no WOFF files. The file is public, so the site needs a license to use the font on the web. To remove a font, use the font list of the Divi Builder.
+
+**Permission:** `upload_files`, and **Upload/Remove Fonts** in the Divi Role Editor.
 
 ### `divi4-mcp/clear-css-cache`
 

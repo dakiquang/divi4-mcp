@@ -124,8 +124,9 @@ final class Site_Settings {
 			throw new Refusal( sprintf( 'This account cannot edit post %d.', $post_id ) );
 		}
 		$found = array(
-			'post_id'    => $post_id,
-			'custom_css' => (string) get_post_meta( $post_id, '_et_pb_custom_css', true ),
+			'post_id'     => $post_id,
+			'custom_css'  => Page_Css::read( $post_id ),
+			'css_version' => Page_Css::version( $post_id ),
 		);
 		foreach ( array(
 			'page_layout'             => '_et_pb_page_layout',
@@ -191,7 +192,7 @@ final class Site_Settings {
 		}
 		asort( $near );
 		$near = array_keys( $near );
-		throw new Refusal( sprintf( 'Divi has no font "%1$s" on this site.%2$s Use "none" for Divi\'s own default. An uploaded font has to be added in Divi first.', $name, array() === $near ? '' : ' Similar: ' . implode( ', ', array_slice( $near, 0, 8 ) ) . '.' ) );
+		throw new Refusal( sprintf( 'Divi has no font "%1$s" on this site.%2$s Use "none" for Divi\'s own default. Add one that Divi does not have with add-font.', $name, array() === $near ? '' : ' Similar: ' . implode( ', ', array_slice( $near, 0, 8 ) ) . '.' ) );
 	}
 
 	private static function logo( int $id ): string {

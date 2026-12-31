@@ -40,7 +40,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | "Template … is already used on …" | Divi allows one template for each place. Change the conditions of the other template first |
 | "Template … is turned on. Turn it off first …" | Only a template that is turned off goes to the Trash. Turn it off, look at its pages, then try again |
 | "This is the default template of the whole site …" | The tools do not change it. Use the Theme Builder |
-| "Divi has no font …" | Use the exact name from Divi's font list. The message suggests similar names. Add an uploaded font in Divi first |
+| "Divi has no font …" | Use the exact name from Divi's font list. The message suggests similar names. Add a font that Divi does not have with `add-font`, or upload it in the Divi Builder |
 | "Change … is no longer in place …" | The same color, preset, template or setting was changed again later. Undo the later change first |
 | "… is still named in …" | Something uses this color or preset, perhaps in the Trash. Change it there first |
 | "There is no change … that this account may see …" | Changes are kept for 30 days, the last 50 at most, and an account sees only the kinds it may change itself |

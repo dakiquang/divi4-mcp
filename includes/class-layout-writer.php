@@ -157,7 +157,8 @@ final class Layout_Writer {
 		}
 	}
 
-	private static function editable_post( int $post_id ): \WP_Post {
+	/** The post as it is stored now, when this account may edit it. */
+	public static function editable_post( int $post_id ): \WP_Post {
 		wp_cache_delete( $post_id, 'posts' );
 		wp_cache_delete( $post_id, 'post_meta' );
 		$post = get_post( $post_id );
