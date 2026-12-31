@@ -136,7 +136,7 @@ final class Style_Abilities {
 			'style-elements',
 			array(
 				'label'       => 'Use presets and global colors on a Divi 4 page',
-				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it.',
+				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it. Also gives them the ID that a link such as #contact leads to.',
 				'properties'  => array(
 					'post_id'  => array(
 						'type'    => 'integer',
@@ -164,6 +164,11 @@ final class Style_Abilities {
 									'type'                 => 'object',
 									'description'          => 'Color field to global color ID, such as {"background_color": "gcid-primary-color"}.',
 									'additionalProperties' => array( 'type' => 'string' ),
+								),
+								'css_id'        => array(
+									'type'        => 'string',
+									'pattern'     => '^([A-Za-z][A-Za-z0-9_-]{0,63})?$',
+									'description' => 'ID for links, without "#", such as contact. Used once on a page. "" removes it.',
 								),
 							),
 						),
@@ -364,6 +369,9 @@ final class Style_Abilities {
 					continue;
 				}
 				$previous[ $field ] = $preset->settings->$field ?? null;
+				if ( null !== $value && Site_Styles::is_css_declarations( $module, $field ) ) {
+					$value = self::closed_css( (string) $value );
+				}
 				if ( null === $value ) {
 					unset( $preset->settings->$field );
 				} else {
@@ -394,6 +402,12 @@ final class Style_Abilities {
 		);
 	}
 
+	/** Divi puts its own declarations right after these, so a missing last semicolon breaks both. */
+	private static function closed_css( string $css ): string {
+		$css = rtrim( $css );
+		return '' === $css || ';' === substr( $css, -1 ) ? $css : $css . ';';
+	}
+
 	private static function same_version( $stored, string $version, string $what, string $source ): void {
 		$current = Site_Styles::version( $stored );
 		if ( $current !== $version ) {
@@ -410,6 +424,8 @@ final class Style_Abilities {
 				$presets = Site_Styles::presets();
 				$colors  = Site_Styles::active_colors();
 				$edits   = array();
+				$ids     = self::css_ids( $items );
+				$new_ids = array();
 				foreach ( $input['elements'] as $wanted ) {
 					$address = (string) $wanted['address'];
 					$path    = Structure::path( $items, $address );
@@ -436,8 +452,15 @@ final class Style_Abilities {
 						}
 						$set[ (string) $field ] = (string) $color;
 					}
+					if ( isset( $wanted['css_id'] ) ) {
+						if ( ! isset( Site_Styles::fields( $element['tag'] )['module_id'] ) ) {
+							throw new Refusal( sprintf( 'Element %1$s: a %2$s cannot have an ID. Give it to the module, column, row or section around it.', $address, $element['tag'] ) );
+						}
+						$set['module_id']    = trim( (string) $wanted['css_id'] );
+						$new_ids[ $address ] = $set['module_id'];
+					}
 					if ( array() === $set ) {
-						throw new Refusal( sprintf( 'Element %s: send preset_id, global_colors or both.', $address ) );
+						throw new Refusal( sprintf( 'Element %s: send preset_id, global_colors or css_id.', $address ) );
 					}
 					$refusal = Bridge::restyle_refusal( $path, array_keys( $set ), isset( $wanted['global_colors'] ) );
 					if ( null !== $refusal ) {
@@ -448,9 +471,32 @@ final class Style_Abilities {
 					}
 					$edits[ $element['start'] ] = self::opening_tag( $content, $element, $address, $set );
 				}
+				$ids = $new_ids + $ids;
+				foreach ( $new_ids as $address => $id ) {
+					$other = '' === $id ? array() : array_diff( array_keys( $ids, $id, true ), array( $address ) );
+					if ( array() !== $other ) {
+						throw new Refusal( sprintf( 'Element %1$s: element %2$s has the ID "%3$s" already, and an ID is used once on a page.', $address, reset( $other ), $id ) );
+					}
+				}
 				return $edits;
 			}
 		);
+	}
+
+	/** IDs of the elements of a layout, as address => ID. */
+	private static function css_ids( array $items, string $prefix = '' ): array {
+		$ids = array();
+		foreach ( array_values( $items ) as $index => $item ) {
+			if ( Bridge::is_text( $item ) ) {
+				continue;
+			}
+			$address = $prefix . $index;
+			if ( '' !== (string) ( $item['atts']['module_id'] ?? '' ) ) {
+				$ids[ $address ] = (string) $item['atts']['module_id'];
+			}
+			$ids += self::css_ids( $item['children'], $address . '.' );
+		}
+		return $ids;
 	}
 
 	/** The edit that puts attributes into an opening tag and leaves its other bytes alone. */

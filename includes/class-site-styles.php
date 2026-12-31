@@ -216,6 +216,12 @@ final class Site_Styles {
 		return null === $refusal ? null : sprintf( 'setting "%1$s" %2$s', $name, $refusal );
 	}
 
+	/** Whether a setting holds CSS declarations. The free-form field holds whole rules instead. */
+	public static function is_css_declarations( string $module, string $name ): bool {
+		$base = (string) preg_replace( self::STATES, '', $name );
+		return 'custom_css' === ( self::fields( $module )[ $base ]['type'] ?? '' ) && 'custom_css_free_form' !== $base && ! preg_match( '/(?:_last_edited|_enabled)$/', $name );
+	}
+
 	/** Some lists are grouped, with the real options one level down. */
 	private static function has_option( array $options, string $value ): bool {
 		foreach ( $options as $key => $option ) {

@@ -97,6 +97,10 @@ return static function ( int $admin ): void {
 	$refuse = static function ( array $settings, string $why, string $what ) use ( $change, $preset ): void {
 		T::refused( $change( array( 'module' => 'et_pb_blurb', 'preset_id' => $preset, 'settings' => $settings ) ), $why, $what );
 	};
+	$css = $change( array( 'module' => 'et_pb_image', 'name' => 'Rounded', 'settings' => array( 'custom_css_main_element' => "border-radius:20px;overflow:hidden \n", 'custom_css_main_element__hover' => 'opacity:0.9;', 'custom_css_main_element_tablet' => 'opacity:1', 'custom_css_main_element_last_edited' => 'on|desktop', 'custom_css_after' => '', 'custom_css_free_form' => 'selector img{opacity:1}' ) ) );
+	$img = $css['changes'][0]['preset_id'] ?? '';
+	$got = array_diff_key( (array) ( $stored()->et_pb_image->presets->$img->settings ?? array() ), array( 'global_colors_info' => 1 ) );
+	T::same( array( 'custom_css_main_element' => 'border-radius:20px;overflow:hidden;', 'custom_css_main_element__hover' => 'opacity:0.9;', 'custom_css_main_element_tablet' => 'opacity:1;', 'custom_css_main_element_last_edited' => 'on|desktop', 'custom_css_after' => '', 'custom_css_free_form' => 'selector img{opacity:1}' ), $got, 'CSS declarations end with a semicolon, and only those', $css );
 	$was = $presets()['version'];
 	$refuse( array( 'nope' => '1' ), 'no setting', 'an unknown setting is refused' );
 	$refuse( array( 'nope_tablet' => '1' ), 'no setting', 'an unknown responsive setting is refused' );
@@ -135,6 +139,26 @@ return static function ( int $admin ): void {
 	T::refused( $use( array( 'address' => '0.0.0.0', 'global_colors' => array( 'background_color' => '#fff' ) ) ), 'no active global color', 'only global colors are taken' );
 	T::refused( $use( array( 'address' => '0.0.0.0' ) ), 'send preset_id', 'an empty change is refused' );
 	T::refused( $use( array( 'address' => '0.0.0.1', 'preset_id' => 'default' ), array( 'address' => '0.0.0.1', 'preset_id' => 'default' ) ), 'twice', 'an element is listed once' );
+
+	// IDs that links such as #contact lead to.
+	$was   = T::content( $post );
+	$reply = $use( array( 'address' => '0', 'css_id' => 'contact' ), array( 'address' => '0.0.0.1', 'css_id' => 'card_1' ) );
+	T::same( strtr( $was, array( "fullwidth=\"off\" $b]" => "fullwidth=\"off\" $b module_id=\"contact\"]", ' _module_preset="' . $preset . '"]' => ' _module_preset="' . $preset . '" module_id="card_1"]' ) ), T::content( $post ), 'sections and modules get an ID', $reply );
+	T::ok( false !== strpos( do_shortcode( T::content( $post ) ), 'id="contact"' ), 'which Divi puts on the page' );
+	T::refused( $use( array( 'address' => '0.0', 'css_id' => 'contact' ) ), 'element 0 has', 'an ID is used once on a page' );
+	T::refused( $use( array( 'address' => '0.0', 'css_id' => 'new' ), array( 'address' => '0.0.0', 'css_id' => 'new' ) ), 'element 0.0.0 has', 'also within one call' );
+	T::same( true, $use( array( 'address' => '0', 'css_id' => "contact\n" ) )['saved'] ?? null, 'an element keeps its own ID' );
+	T::ok( false !== strpos( T::content( $post ), 'module_id="contact"]' ), 'which is stored without a line break' );
+	T::same( true, $use( array( 'address' => '0', 'css_id' => 'card_1' ), array( 'address' => '0.0.0.1', 'css_id' => 'contact' ) )['saved'] ?? null, 'two elements can swap IDs' );
+	T::same( true, $use( array( 'address' => '0', 'css_id' => '' ), array( 'address' => '0.0', 'css_id' => 'card_1' ) )['saved'] ?? null, 'an ID can be removed and used elsewhere' );
+	foreach ( array( '#contact', 'a b', '1st', 'x"]' ) as $bad ) {
+		T::ok( is_wp_error( $use( array( 'address' => '0', 'css_id' => $bad ) ) ), "\"$bad\" is not an ID" );
+	}
+	$tabs = T::post( "[et_pb_section fb_built=\"1\" $b][et_pb_row $b][et_pb_column type=\"4_4\" $b][et_pb_tabs $b][et_pb_tab title=\"x\" $b]x[/et_pb_tab][/et_pb_tabs][/et_pb_column][/et_pb_row][/et_pb_section]" );
+	T::refused( T::run( 'style-elements', array( 'post_id' => $tabs, 'version' => T::version( $tabs ), 'elements' => array( array( 'address' => '0.0.0.0.0', 'css_id' => 'tab' ) ) ) ), 'cannot have an ID', 'items without an ID field are refused' );
+	T::role_off( 'administrator', 'custom_css_settings' );
+	T::refused( $use( array( 'address' => '0', 'css_id' => 'other' ) ), 'Advanced Settings', 'Role Editor: IDs' );
+	T::roles_back();
 
 	// Someone has a page open in the builder: it would save its own copy of all styles.
 	$editor = T::user( 'editor' );

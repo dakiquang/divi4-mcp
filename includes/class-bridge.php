@@ -157,7 +157,8 @@ final class Bridge {
 			$refusal = $refusal ?? self::inside_refusal( $parent );
 		}
 		foreach ( $fields as $field ) {
-			$refusal = $refusal ?? self::adapter()->field_refusal( $element, $field );
+			// Easy MCP AI leaves the Advanced tab alone, where Divi keeps the ID.
+			$refusal = $refusal ?? ( 'module_id' === $field ? self::style_refusal( $element['tag'], $field ) : self::adapter()->field_refusal( $element, $field ) );
 		}
 		if ( $colors ) {
 			$refusal = $refusal ?? self::color_refusal();
