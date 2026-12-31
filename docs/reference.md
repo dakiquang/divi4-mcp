@@ -24,6 +24,7 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/update-presets`](#divi4-mcpupdate-presets) | Yes | Yes |
 | [`divi4-mcp/inspect-styles`](#divi4-mcpinspect-styles) | No | No |
 | [`divi4-mcp/style-elements`](#divi4-mcpstyle-elements) | Yes | No |
+| [`divi4-mcp/promote-styles`](#divi4-mcppromote-styles) | Yes | Yes |
 | [`divi4-mcp/list-template-conditions`](#divi4-mcplist-template-conditions) | No | No |
 | [`divi4-mcp/create-template`](#divi4-mcpcreate-template) | Yes | No |
 | [`divi4-mcp/update-template`](#divi4-mcpupdate-template) | Yes | Yes |
@@ -423,13 +424,15 @@ Custom CSS goes into `custom_css_main_element` as declarations, without selector
 
 ### `divi4-mcp/inspect-styles`
 
-Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it, and how many elements in each. Without a color or preset it counts the uses of all of them.
+Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it, and how many elements in each. Without a color or preset it counts the uses of all of them. With `repeated` it lists elements that have the same Design settings.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `color_id` | string | No | ID from `list-global-colors`. Send it alone |
 | `module` | string | No | Module such as `et_pb_button`, together with `preset_id` |
 | `preset_id` | string | No | ID from `list-presets` |
+| `repeated` | boolean | No | List Design settings that more than one element of the same type has. Send it without a color or preset. Default `false` |
+| `post_id` | integer | No | With `repeated`: look at this page only |
 | `cursor` | string | No | The `next_cursor` of the previous part |
 
 ```json
@@ -451,6 +454,8 @@ For one color or preset, `places` lists each layout with its post ID, title, typ
 | `page_settings` | For a color: not elements, but the two background colors in Divi's page settings, for the content area and for sections |
 
 Posts this account may not edit are only counted, in `hidden`. Without a color or preset, the reply has `colors` and `presets` with the totals. A color whose `color` is `null` no longer exists, but layouts still name it.
+
+With `repeated`, `groups` lists each style with its `style_id`, `module`, present `preset_id`, `settings`, number of `elements`, and `places` with the `addresses` in each layout. The styles that say most come first; `more_groups` counts those left out. Elements are in one group only when all their settings from the Design tab are the same. Backgrounds are on Divi's Content tab and do not count. A style is found within one part, so when a site needs more than one part, elements in different parts are in separate groups with the same `style_id`, and a style with one element in each part is not listed. Global elements are listed in their Library item, not on the pages, and layouts this account may not edit are left out. [`promote-styles`](#divi4-mcppromote-styles) turns a group into a preset.
 
 **How it counts.** As Divi does: a setting of the element itself wins over its preset, and an element whose preset is gone follows the default. Hidden and switched-off elements count too.
 
@@ -493,6 +498,34 @@ Each element has:
 **Returns** `saved`, `version` and `restore_revision_id`.
 
 **Permission:** edit the page.
+
+### `divi4-mcp/promote-styles`
+
+Makes a preset from the Design settings of one element, gives it to the elements you name, and takes what they share with it off them. The page looks the same as before.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `elements` | array | Yes | [Addresses](#addresses) of the elements to give the preset |
+| `from` | string | No | Address of the element whose look becomes a new preset. It gets the preset too. Goes with `name` |
+| `name` | string | No | Name of the new preset |
+| `preset_id` | string | No | A preset from `list-presets`, instead of `from` and `name`. Use it for the next page with the same style |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "from": "0.0.0.1", "name": "Main button", "elements": ["2.0.1.0", "3.0.0.2"] }
+```
+
+**Returns** `saved`, `version`, `restore_revision_id`, `preset` with its `module`, `preset_id`, `name` and `settings`, `changes` with the `previous_preset` and the settings `removed` from each element, `skipped` with the `reason`, and `change_id` for a new preset.
+
+**What goes into the preset.** The settings of the Design tab with their values for tablet, phone, hover and sticky, and those of the preset the element has now. Texts, links, images and backgrounds stay on the element.
+
+**Which elements get it.** Those that look the same with it. A setting that the preset does not have, or has with another value, stays on the element. An element that would look different is left alone and listed in `skipped`.
+
+**When something fails.** The preset is stored first. If the page cannot be saved after that, the preset is removed again and the reply says so. To go back later, restore the revision of the page, then undo `change_id` with [`undo-site-change`](#divi4-mcpundo-site-change): a preset in use is not removed.
+
+**Permission:** edit the page, what the Divi Role Editor asks for each setting, and for a new preset `switch_themes`.
 
 ## Theme Builder
 

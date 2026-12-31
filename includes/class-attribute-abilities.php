@@ -371,7 +371,7 @@ final class Attribute_Abilities {
 	}
 
 	/** Divi's index of global colors, when the change adds or removes the use of one. */
-	private static function colors_index( array $element, array $set ): array {
+	public static function colors_index( array $element, array $set ): array {
 		$ids = array();
 		foreach ( $set as $name => $value ) {
 			$ids = array_merge( $ids, Site_Styles::color_ids( (string) $value ), Site_Styles::color_ids( (string) ( $element['atts'][ $name ] ?? '' ) ) );

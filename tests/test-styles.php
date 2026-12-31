@@ -52,6 +52,18 @@ return static function ( int $admin ): void {
 	add_filter( 'pre_update_option_et_divi', $keep, 10, 2 );
 	T::refused( $try( array( 'id' => $id, 'color' => '#445566' ) ), 'did not store', 'a color that was not stored is not reported as saved' );
 	remove_filter( 'pre_update_option_et_divi', $keep );
+	$card = static function ( array $settings ) {
+		return T::run( 'update-presets', array( 'version' => T::run( 'list-presets', array() )['version'], 'dry_run' => true, 'changes' => array( array( 'module' => 'et_pb_blurb', 'name' => 'Card', 'settings' => $settings ) ) ) );
+	};
+	$reply = $card( array( 'border_radii' => 'on|8px|8px|8px|8px', 'border_width_all' => '1px', 'border_color_all__hover' => '#112233', 'box_shadow_style' => 'preset1' ) );
+	T::ok( ! is_wp_error( $reply ), 'a preset takes corners, borders and shadows', $reply );
+	T::refused( $card( array( 'box_shadow_style' => 'huge' ) ), 'preset1', 'a shadow that Divi does not have' );
+	T::refused( $card( array( 'border_color_all' => 'blueish' ) ), 'takes a color', 'the color of a border' );
+	T::refused( $card( array( 'border_styles' => 'x' ) ), 'has no setting', 'the group itself is no setting' );
+	T::role_off( 'administrator', 'edit_borders' );
+	T::refused( $card( array( 'border_radii' => 'on|8px|8px|8px|8px' ) ), 'Edit Borders', 'Role Editor: borders' );
+	T::roles_back();
+
 	T::role_off( 'administrator', 'edit_colors' );
 	T::refused( $try( array( 'id' => $id, 'color' => '#445566' ) ), 'Edit Colors', 'Role Editor: global colors' );
 	T::roles_back();

@@ -195,17 +195,13 @@ final class Bridge {
 
 	/** Why this account may not set this field of a module in a preset, or null. */
 	public static function style_refusal( string $tag, string $field ): ?string {
+		$definition = Site_Styles::fields( $tag )[ $field ] ?? array();
+		$tab        = (string) ( $definition['tab_slug'] ?? '' );
 		// Easy MCP AI leaves Divi's Advanced tab alone on pages, but a preset may hold these fields.
-		if ( 'custom_css' === ( self::modules()[ $tag ]['fields'][ $field ]['tab_slug'] ?? '' ) ) {
+		if ( 'custom_css' === $tab ) {
 			return et_pb_is_allowed( 'custom_css_settings' ) ? null : sprintf( 'Divi\'s Role Editor does not give this account "Advanced Settings" (Divi › Role Editor), which field "%s" needs.', $field );
 		}
-		return self::adapter()->field_refusal(
-			array(
-				'tag'  => $tag,
-				'atts' => array(),
-			),
-			$field
-		);
+		return Divi_Access::module_refusal( $tag ) ?? Divi_Access::tab_refusal( $field, $tab ) ?? Divi_Access::field_refusal( $field, (string) ( $definition['option_category'] ?? '' ) );
 	}
 
 	/** Every module Divi and its add-ons register, with their raw field definitions. */

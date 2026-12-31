@@ -33,6 +33,7 @@ Add names to run a part, such as `styles docs`:
 | `library` | Library items |
 | `replace` | Texts and images replaced across a layout |
 | `attributes` | Settings removed or replaced on many elements, and locks |
+| `promote-styles` | Repeated styles, and turning them into a preset without a change of look |
 | `styles` | Global colors, presets and `style-elements` |
 | `dynamic` | Dynamic content and icons |
 | `conditions` | Display conditions, each type shown and hidden |

@@ -19,6 +19,9 @@ final class Site_Styles {
 
 	private static $registry;
 
+	/** Modules whose grouped fields are in the registry already. */
+	private static $expanded = array();
+
 	public static function colors(): array {
 		$stored = et_get_option( 'et_global_colors' );
 		return is_array( $stored ) ? $stored : array();
@@ -138,7 +141,39 @@ final class Site_Styles {
 		if ( null === self::$registry ) {
 			self::$registry = Bridge::modules();
 		}
-		return self::$registry[ self::base_module( $module ) ]['fields'] ?? null;
+		$module = self::base_module( $module );
+		if ( isset( self::$registry[ $module ]['fields'] ) && ! isset( self::$expanded[ $module ] ) ) {
+			self::$expanded[ $module ]             = true;
+			self::$registry[ $module ]['fields'] += self::grouped_fields( $module );
+		}
+		return self::$registry[ $module ]['fields'] ?? null;
+	}
+
+	/**
+	 * Fields that Divi registers in groups: borders, shadows and transforms. A group stands in the list of a
+	 * module as the ID of a template, or as one field with the real ones in it.
+	 */
+	private static function grouped_fields( string $module ): array {
+		$listed = array();
+		foreach ( (array) ( \ET_Builder_Element::get_modules()[ $module ]->fields_unprocessed ?? array() ) as $name => $field ) {
+			if ( is_array( $field ) ) {
+				$listed[ $name ] = $field;
+			} elseif ( et_pb_option_template()->is_option_template_field( (string) $name ) ) {
+				$listed += (array) et_pb_option_template()->rebuild_field_template( (string) $name );
+			}
+		}
+		$fields = array();
+		foreach ( $listed as $name => $field ) {
+			foreach ( (array) ( $field['composite_structure'] ?? array() ) as $part ) {
+				foreach ( (array) ( $part['controls'] ?? array() ) as $control => $definition ) {
+					$fields[ $control ] = (array) $definition + array_intersect_key( $field, array_flip( array( 'tab_slug', 'option_category' ) ) );
+				}
+			}
+			if ( ! isset( $field['composite_structure'] ) ) {
+				$fields[ $name ] = $field;
+			}
+		}
+		return $fields;
 	}
 
 	/** Names of the color fields of a module, without their variants for hover, tablet and so on. */
@@ -211,6 +246,9 @@ final class Site_Styles {
 		}
 		if ( 'select' === $type && isset( $field['options'] ) && is_array( $field['options'] ) && ! self::has_option( $field['options'], $value ) ) {
 			return sprintf( 'setting "%1$s" takes one of: %2$s.', $name, implode( ', ', array_slice( array_keys( $field['options'] ), 0, 40 ) ) );
+		}
+		if ( 'select_box_shadow' === $type && ! in_array( $value, array_column( (array) ( $field['presets'] ?? array() ), 'value' ), true ) ) {
+			return sprintf( 'setting "%1$s" takes one of: %2$s.', $name, implode( ', ', array_column( (array) ( $field['presets'] ?? array() ), 'value' ) ) );
 		}
 		$refusal = Bridge::value_refusal( self::base_module( $module ), $base, $value );
 		return null === $refusal ? null : sprintf( 'setting "%1$s" %2$s', $name, $refusal );

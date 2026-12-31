@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 const VERSION  = '0.3.1';
 const CATEGORY = 'divi4-mcp';
 
-foreach ( array( 'refusal', 'bridge', 'open-builders', 'ability', 'structure', 'layout-writer', 'opening-tag', 'page-abilities', 'library', 'library-abilities', 'site-styles', 'style-usage', 'style-abilities', 'attributes', 'stored-text', 'image-swap', 'replacement', 'replace-abilities', 'theme-builder', 'template-abilities', 'color-items', 'preset-items', 'template-items', 'library-items', 'setting-items', 'site-settings', 'site-changes', 'change-abilities', 'setting-abilities', 'dynamic-content', 'display-conditions', 'icons', 'dynamic-abilities', 'attribute-abilities' ) as $divi4_mcp_file ) {
+foreach ( array( 'refusal', 'bridge', 'open-builders', 'ability', 'structure', 'layout-writer', 'opening-tag', 'page-abilities', 'library', 'library-abilities', 'site-styles', 'style-usage', 'style-abilities', 'attributes', 'stored-text', 'image-swap', 'replacement', 'replace-abilities', 'theme-builder', 'template-abilities', 'color-items', 'preset-items', 'template-items', 'library-items', 'setting-items', 'site-settings', 'site-changes', 'change-abilities', 'setting-abilities', 'dynamic-content', 'display-conditions', 'icons', 'dynamic-abilities', 'attribute-abilities', 'shared-styles', 'shared-style-abilities' ) as $divi4_mcp_file ) {
 	require_once __DIR__ . '/includes/class-' . $divi4_mcp_file . '.php';
 }
 unset( $divi4_mcp_file );
@@ -55,6 +55,7 @@ add_action(
 		Setting_Abilities::register();
 		Dynamic_Abilities::register();
 		Attribute_Abilities::register();
+		Shared_Style_Abilities::register();
 		Change_Abilities::register();
 	}
 );

@@ -136,7 +136,7 @@ final class Style_Abilities {
 			'inspect-styles',
 			array(
 				'label'       => 'Find where Divi colors and presets are used',
-				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. When `done` is false, call again with `next_cursor` and add the parts up. A color or preset is unused only when `done` is true, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.',
+				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. With repeated it lists elements that have the same Design settings instead, which promote-styles can turn into a preset. When `done` is false, call again with `next_cursor` and add the parts up. A color or preset is unused only when `done` is true, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.',
 				'readonly'    => true,
 				'properties'  => array(
 					'color_id'  => array(
@@ -149,6 +149,16 @@ final class Style_Abilities {
 						'type'        => 'string',
 						'minLength'   => 1,
 						'description' => 'ID from list-presets.',
+					),
+					'repeated'  => array(
+						'type'        => 'boolean',
+						'default'     => false,
+						'description' => 'List Design settings that more than one element of the same type has. Send it without a color or preset.',
+					),
+					'post_id'   => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => 'With repeated: look at this page only.',
 					),
 					'cursor'    => array(
 						'type'        => 'string',
@@ -355,7 +365,14 @@ final class Style_Abilities {
 		if ( ( null === $module ) !== ( null === $preset ) || ( null !== $color && null !== $preset ) ) {
 			throw new Refusal( 'Send color_id alone, or module and preset_id together, or none of them.' );
 		}
+		$repeated = ! empty( $input['repeated'] );
+		if ( ( $repeated && ( null !== $color || null !== $preset ) ) || ( isset( $input['post_id'] ) && ( ! $repeated || '' !== $cursor ) ) ) {
+			throw new Refusal( 'Send repeated without a color or preset, and post_id only with repeated and without cursor.' );
+		}
 		$usage = new Style_Usage();
+		if ( $repeated ) {
+			return $usage->repeated( (int) ( $input['post_id'] ?? 0 ), $cursor );
+		}
 		if ( null !== $color ) {
 			return $usage->of_color( (string) $color, $cursor );
 		}

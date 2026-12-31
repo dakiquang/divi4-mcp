@@ -16,6 +16,9 @@ final class Style_Usage {
 
 	const BATCH = 20;
 
+	/** Repeated styles in one reply, those that say most first. */
+	const GROUPS = 40;
+
 	const STATUSES = array( 'publish', 'future', 'draft', 'pending', 'private' );
 
 	/** Settings of a whole page, outside its content, that take a global color. */
@@ -137,6 +140,93 @@ final class Style_Usage {
 		);
 	}
 
+	/** Elements that repeat the same Design settings, on one layout or on those of this call. */
+	public function repeated( int $post_id, string $cursor ): array {
+		$groups = array();
+		$add    = function ( \stdClass $post, array $uses, array $items ) use ( &$groups ): bool {
+			if ( self::may_name( $post ) ) {
+				$this->group( $groups, $post, $items );
+			}
+			return false;
+		};
+		if ( $post_id > 0 ) {
+			$found = get_post( $post_id );
+			if ( ! $found instanceof \WP_Post || ! self::may_name( (object) $found->to_array() ) ) {
+				throw new Refusal( sprintf( 'There is no layout with ID %d that this account may edit.', $post_id ) );
+			}
+			$add( (object) $found->to_array(), array(), self::read( $found->post_content ) );
+			$reply = array(
+				'done'            => true,
+				'next_cursor'     => null,
+				'layouts_checked' => 1,
+				'layouts_unread'  => 0,
+			);
+		} else {
+			$reply = $this->scan( 'repeated', $cursor, null, $add );
+		}
+		$groups = array_values(
+			array_filter(
+				$groups,
+				static function ( array $group ): bool {
+					return $group['elements'] > 1;
+				}
+			)
+		);
+		usort(
+			$groups,
+			static function ( array $one, array $two ): int {
+				return ( $two['elements'] - 1 ) * count( $two['settings'] ) <=> ( $one['elements'] - 1 ) * count( $one['settings'] );
+			}
+		);
+		foreach ( $groups as $index => $group ) {
+			$groups[ $index ]['places'] = array_values( $group['places'] );
+		}
+		return $reply + array(
+			'groups'      => array_slice( $groups, 0, self::GROUPS ),
+			'more_groups' => max( 0, count( $groups ) - self::GROUPS ),
+		);
+	}
+
+	private function group( array &$groups, \stdClass $post, array $items, array $path = array(), string $prefix = '' ): void {
+		foreach ( array_values( $items ) as $index => $item ) {
+			// What a page stores of a global element is not what it shows. The Library item is looked at itself.
+			if ( Bridge::is_text( $item ) || (int) ( $item['atts']['global_module'] ?? 0 ) > 0 ) {
+				continue;
+			}
+			$steps = array_merge( $path, array( $item ) );
+			$own   = Shared_Styles::own( $steps );
+			if ( array() !== $own ) {
+				$module = Site_Styles::preset_module( $steps );
+				$preset = Shared_Styles::preset_of( $this->presets, $steps );
+				$key    = md5( wp_json_encode( array( $module, $preset, $own ) ) );
+				if ( ! isset( $groups[ $key ] ) ) {
+					$groups[ $key ] = array(
+						'style_id'  => substr( $key, 0, 16 ),
+						'module'    => $module,
+						'preset_id' => $preset,
+						'settings'  => $own,
+						'elements'  => 0,
+						'places'    => array(),
+					);
+				}
+				++$groups[ $key ]['elements'];
+				if ( ! isset( $groups[ $key ]['places'][ $post->ID ] ) && count( $groups[ $key ]['places'] ) < self::PLACES ) {
+					$groups[ $key ]['places'][ $post->ID ] = array(
+						'post_id'   => (int) $post->ID,
+						'title'     => $post->post_title,
+						'type'      => $post->post_type,
+						'status'    => $post->post_status,
+						'addresses' => array(),
+					);
+				}
+				if ( isset( $groups[ $key ]['places'][ $post->ID ] ) ) {
+					$groups[ $key ]['places'][ $post->ID ]['addresses'][] = $prefix . $index;
+				}
+			}
+			$this->group( $groups, $post, $item['children'], $steps, $prefix . $index . '.' );
+		}
+	}
+
 	/**
 	 * Lists the layouts with elements that match.
 	 *
@@ -198,7 +288,7 @@ final class Style_Usage {
 	 *
 	 * @param string     $question What is looked for; a cursor goes on with the same only.
 	 * @param array|null $needles Layouts without any of these texts are not parsed; null for all.
-	 * @param callable   $each    Takes a post and the elements in it; true ends this call.
+	 * @param callable   $each    Takes a post, the elements in it and its parsed layout; true ends this call.
 	 */
 	private function scan( string $question, string $cursor, ?array $needles, callable $each ): array {
 		$styles = Site_Styles::version( array( $this->colors, $this->presets, $question ) );
@@ -223,7 +313,8 @@ final class Style_Usage {
 				++$checked;
 				if ( null === $needles || array() !== $post->page_colors || self::holds( $post->post_content, $needles ) ) {
 					try {
-						$stop = $each( $post, $this->uses( self::read( $post->post_content ) ) );
+						$items = self::read( $post->post_content );
+						$stop  = $each( $post, $this->uses( $items ), $items );
 					} catch ( Refusal $e ) {
 						$unread[] = $post;
 					}

@@ -115,7 +115,7 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - `…remove_unused_styles` removes one color or preset that nothing uses. Remove only what the person asked you to remove. When it is refused, the message says where it is used.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
 - Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.
-- Corners, borders and shadows cannot be set as fields through these tools, except the corners and border of buttons. Use `custom_css_main_element` in a preset, such as `border-radius:8px;overflow:hidden;`.
+- Corners, borders and shadows are set in presets too: `border_radii` as `on|8px|8px|8px|8px`, `border_width_all`, `border_color_all`, and `box_shadow_style` as `preset1` to `preset7`. `wp_update_page_layout` refuses them. The corners and border of a button are `button_border_radius` and `button_border_width`.
 
 If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use the first to style a page or site and the second when the look is still open.
 
