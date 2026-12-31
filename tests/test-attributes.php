@@ -91,14 +91,14 @@ return static function ( int $admin ): void {
 	foreach ( array( 7, 11 ) as $seed ) {
 		$modules = '';
 		$want    = '';
-		for ( $i = 0; $i < 60; $i++ ) {
+		for ( $i = 0; $i < 70; $i++ ) {
 			$size     = 10 + ( $i * $seed ) % 9;
 			$html     = '<p>Đoạn ' . $i . ' “a” &amp; [b] ' . str_repeat( 'x', $i % 5 ) . '</p>';
 			$own      = " text_font_size=\"{$size}px\" title_text=\"%22$i%22\"";
 			$modules .= $text( $own, $html ) . ( $i % 2 ? '' : "[et_pb_divider $v$own /]" );
 			$want    .= $text( 14 === $size ? str_replace( ' text_font_size="14px"', '', $own ) : $own, $html ) . ( $i % 2 ? '' : "[et_pb_divider $v$own /]" );
 		}
-		T::ok( substr_count( $want, 'px' ) < substr_count( $modules, 'px' ) && $page( $want ) === $try( $page( $modules ), array( array( 'name' => 'text_font_size', 'from' => '14px' ) ), array( 'modules' => array( 'et_pb_text' ) ) ), 'every other byte of a page with 90 modules stays' );
+		T::ok( substr_count( $want, 'px' ) < substr_count( $modules, 'px' ) && $page( $want ) === $try( $page( $modules ), array( array( 'name' => 'text_font_size', 'from' => '14px' ) ), array( 'modules' => array( 'et_pb_text' ) ) ), 'every other byte of a page with 105 modules stays' );
 	}
 
 	// Locks.

@@ -98,12 +98,12 @@ return static function ( int $admin ): void {
 	wp_set_object_terms( $global, 'global', 'scope' );
 	wp_set_object_terms( $global, 'module', 'layout_type' );
 	update_post_meta( $global, '_et_pb_excluded_global_options', '[]' );
-	$linked = T::post( $page( $blurb( "global_module=\"$global\" background_color=\"$other\"" ) . $blurb( "global_module=\"$global\"" ) ) );
+	$linked = T::post( $page( $blurb( "global_module=\"$global\" background_color=\"$other\" _module_preset=\"$chosen\"" ) . $blurb( "global_module=\"$global\"" ) ) );
 	$counts = $count( $inspect( array( 'module' => 'et_pb_blurb', 'preset_id' => $chosen ) ), 'by_default' );
-	T::same( array( array( 1, 0, 0 ), array( 2, 0, 2 ) ), array( $counts[ $global ] ?? null, $counts[ $linked ] ?? null ), 'a global item and the page that shows it are both listed' );
+	T::same( array( array( 1, 0, 0 ), array( 1, 0, 1 ) ), array( $counts[ $global ] ?? null, $counts[ $linked ] ?? null ), 'a global item is listed, and a page where the module names the preset itself, which is what Divi shows' );
 	update_post_meta( $global, '_et_pb_excluded_global_options', '["_module_preset"]' );
 	$counts = $count( $inspect( array( 'module' => 'et_pb_blurb', 'preset_id' => $standard ) ), 'by_default' );
-	T::same( array( 2, 2, 2 ), $counts[ $linked ] ?? null, 'settings kept separate on each page count as the page holds them' );
+	T::same( array( 1, 1, 1 ), $counts[ $linked ] ?? null, 'settings kept separate on each page count as the page holds them' );
 	wp_update_post( array( 'ID' => $global, 'post_status' => 'draft' ) );
 	$counts = $count( $inspect( array( 'color_id' => $other ) ), 'through_presets' );
 	T::same( array( 2, 1, 0 ), $counts[ $linked ] ?? null, 'without the item, Divi shows the copy on the page' );
