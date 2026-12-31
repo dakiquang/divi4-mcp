@@ -40,7 +40,11 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 | Find where a global color or preset is used, remove unused ones | No | Yes |
 | Undo a change of colors, presets, templates or site settings | No | Yes, for 30 days |
 | Change the fonts, logo and social links of the site | No | Yes |
-| Skills that teach an AI client to work with Divi 4 | No | [Yes, three](#skills) |
+| Dynamic content, display conditions, icons | No | Yes |
+| Turn repeated styles into a preset, take settings off elements | No | Yes |
+| Custom CSS of a page, own fonts | No | Yes |
+| Make elements global, move a layout to another site | No | Yes |
+| Skills that teach an AI client to work with Divi 4 | No | [Yes, four](#skills) |
 
 Compared with Easy MCP AI 2.9.1.
 
@@ -150,7 +154,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 - A global color or preset can be removed only when nothing uses it. Templates and Library items only go to the Trash, which WordPress empties after 30 days. The four colors from the Customizer are read-only.
 - The default template of the Theme Builder cannot be changed.
 - Text and images are replaced on one page per call.
-- Corners, borders and shadows are set through custom CSS in a preset, except on buttons.
+- Values for phones and tablets, corners, borders and shadows are set in a preset, not on a single element.
 - Canvas, Loop Builder, Interactions, Components and Design Variables exist only in Divi 5 and are out of scope. So is converting Divi 4 content to Divi 5.
 
 ## Support and contributing

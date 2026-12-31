@@ -5,7 +5,7 @@ Divi 4 designs for the desktop first. The plain value of a setting is for the de
 ## What Divi does by itself
 
 - Rows of two and three columns become one column from 980 px down, on tablets too, in the order from left to right. Rows of four equal columns show two beside each other on tablets and one on phones.
-- Sections and rows get less space above and below.
+- Sections and rows without `custom_padding` get less space above and below. One with `custom_padding` keeps its desktop value on phones, which is the usual cause of too much empty space.
 
 ## Find what needs work
 
@@ -13,7 +13,15 @@ Open the page at about 820 and 390 px, or read the settings: large font sizes wi
 
 ## Change it
 
-`wp_update_page_layout` does not write values for phones and tablets. They go into a preset:
+`wp_update_page_layout` does not write values for phones and tablets. They go into a preset.
+
+**The elements are styled one by one:** turn the look of one into a preset and give it to the others with `…promote_styles`. The page looks as before. Then add the values for phones to that preset with `…update_presets`. A text, a section and a button need a preset each.
+
+```json
+{ "post_id": 42, "version": "<version>", "from": "1.0.0.1", "name": "Button / page", "elements": ["1.0.1.1", "1.0.2.1"], "dry_run": true }
+```
+
+**The elements have a preset:**
 
 1. `…list_presets`, and `…inspect_styles` for the preset the elements use now: other pages may follow it.
 2. When all its pages should change, change that preset. Otherwise add a new one with the settings of the old one and the values for phones.

@@ -54,6 +54,13 @@ return static function (): void {
 				$reply              = T::run( 'update-presets', $request + array( 'dry_run' => true ) );
 				T::same( count( $request['changes'] ), is_array( $reply ) ? count( $reply['changes'] ) : null, "$skill: the presets are accepted", $reply );
 				++$presets;
+			} elseif ( isset( $request['from'], $request['name'] ) ) {
+				$card               = '[et_pb_column type="1_3" _builder_version="4.27.9"][et_pb_text _builder_version="4.27.9"]x[/et_pb_text][et_pb_button button_text="x" custom_button="on" button_text_size="17px" _builder_version="4.27.9"][/et_pb_button][/et_pb_column]';
+				$request['post_id'] = T::post( '[et_pb_section fb_built="1" _builder_version="4.27.9"][/et_pb_section][et_pb_section fb_built="1" _builder_version="4.27.9"][et_pb_row column_structure="1_3,1_3,1_3" _builder_version="4.27.9"]' . str_repeat( $card, 3 ) . '[/et_pb_row][/et_pb_section]' );
+				$request['version'] = T::version( $request['post_id'] );
+				$reply              = T::run( 'promote-styles', $request );
+				T::same( 3, is_array( $reply ) ? count( $reply['changes'] ) : null, "$skill: the styles become a preset" );
+				++$others;
 			} elseif ( isset( $request['elements'] ) ) {
 				$post               = T::post( str_repeat( '[et_pb_section fb_built="1" _builder_version="4.27.9"][/et_pb_section]', 5 ) );
 				$request['post_id'] = $post;
@@ -66,6 +73,8 @@ return static function (): void {
 				T::same( true, T::run( 'set-display-conditions', $request )['saved'] ?? null, "$skill: the conditions are accepted" );
 				++$others;
 			} elseif ( isset( $request['use_on'] ) ) {
+				$post              = T::post( 'x', array( 'post_type' => 'post', 'post_status' => 'publish' ) );
+				$request['use_on'] = preg_replace( '/:id:\d+$/', ":id:$post", $request['use_on'] );
 				$reply = T::run( 'create-template', $request + array( 'dry_run' => true ) );
 				T::ok( is_array( $reply ) && $request['use_on'] === $reply['template']['use_on'], "$skill: the template is accepted", $reply );
 				++$others;
@@ -78,6 +87,6 @@ return static function (): void {
 			}
 		}
 	}
-	T::same( array( 1, 1, 3 ), array( $presets, $ids, $others ), 'the examples were found' );
+	T::same( array( 1, 1, 4 ), array( $presets, $ids, $others ), 'the examples were found' );
 	remove_filter( 'wp_check_post_lock_window', $window );
 };

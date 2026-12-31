@@ -121,7 +121,7 @@ How values are written:
 | Alert, call to action | Section with a background color | One heading, one sentence, one button. `et_pb_cta` puts them in one module |
 | Accordion, FAQ | `et_pb_accordion`, or `et_pb_toggle` for a single one | |
 | Tabs | `et_pb_tabs` | Only for equal alternatives; tabs hide text from people who skim |
-| Form | `et_pb_contact_form`, `et_pb_signup` | Set the address that receives the mail in `email`. Test one submission |
+| Form | `et_pb_contact_form`, `et_pb_signup` | Set the address that receives the mail in `email`. Send a test message only when the person agrees |
 | Badge, eyebrow line | `et_pb_text` with its own preset | |
 | Separator | `et_pb_divider` | `color`, `divider_weight` |
 | Quote | `et_pb_testimonial` | Real quotes only |

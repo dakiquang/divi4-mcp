@@ -47,7 +47,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 
 ## Addresses
 
-An address counts from 0: `1.0.2.3` is section 1, row 0, column 2, module 3. In a fullwidth section, modules sit directly in the section: `0.0`. Addresses change when something is added, moved or removed before them, so take them from the last read or reply. Within one call they mean the page as it was before the call; an element the call adds is `$op1` for the first operation, `$op2` for the second. A read also lists the text inside a module as a `#text` child; leave that one alone.
+An address counts from 0: `1.0.2.3` is section 1, row 0, column 2, module 3. In a fullwidth section, modules sit directly in the section: `0.0`. Addresses change when something is added, moved or removed before them, so take them from the last read or reply. Within one call they mean the page as it was before the call; an element the call adds is `$op1` for the first operation, `$op2` for the second, or the name you give it with `"ref": "$form"`. A read also lists the text inside a module as a `#text` child; leave that one alone.
 
 ## Values
 
@@ -82,7 +82,7 @@ An address counts from 0: `1.0.2.3` is section 1, row 0, column 2, module 3. In 
 }
 ```
 
-5. Read the page back with `include_settings: true` and compare it with the plan. Give the person a link from `wp_create_preview_link` and list the placeholders.
+5. Read the page back with `include_settings: true` and `depth: 8`, which includes the fields of a form and the items of an accordion, and compare it with the plan. Give the person a link from `wp_create_preview_link` and list the placeholders.
 
 A fullwidth section takes only fullwidth modules, such as `et_pb_fullwidth_header`, with the section itself as `parent` (`"0"`); columns take the others. Specialty sections cannot be created: duplicate one that exists.
 
@@ -97,8 +97,8 @@ Read it, find the element by its text, change only that, read the reply. Undo wi
 3. Read the copy, edit it, and give the person a link from `wp_create_preview_link`. It works for an hour unless you ask for longer, and anyone who has it can open it. Make a new link after another edit.
 4. Wait until the person agrees.
 5. Read the page again. If its `version` is not the one from step 1, someone changed it in the meantime, and `wp_republish_post` would overwrite that change without a warning. Tell the person, and make the edit again on a new copy.
-6. `wp_republish_post` with the `copy_id`. The page keeps its ID and address, and the copy goes to the trash. Never publish the copy itself: that makes a second page.
-7. To undo, use `wp_restore_revision` with the `revision_id` from the reply.
+6. `wp_republish_post` with the `copy_id`. Read the page again before you start on another copy. The page keeps its ID and address, and the copy goes to the trash. Never publish the copy itself: that makes a second page.
+7. To undo, follow the steps in the reply: `wp_restore_revision` with its `revision_id` brings the layout back, and `wp_history_apply` the other fields.
 
 `wp_republish_post` is often switched off. If it is not in your tool list, say so before you start. A copy does not protect what pages share: a change of a global Library item, color, preset or template is live at once.
 
@@ -124,7 +124,7 @@ When only one page should change, give it its own copy with `…change_global_el
 - To undo a change of colors, presets or templates, call `…undo_site_change` with its `change_id`; `…list_site_changes` finds an older one. Do a dry run first and tell the person what comes back. If it is refused because something changed again later, name the later change and ask; do not overwrite it.
 - `…remove_unused_styles` removes one color or preset that nothing uses. Remove only what the person asked you to remove. When it is refused, the message says where it is used.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
-- Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.
+- Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. That tool does take the text sizes and colors it lists, for a single exception. A font is written as `Lora|700|||||||`.
 - An element's own setting wins over its preset. When a preset seems to do nothing, read the element's settings and take the old one off with `…change_attributes`.
 - The same look on several elements becomes a preset with `…promote_styles`, and the page looks as before. Find candidates with `…inspect_styles` and `repeated: true`.
 - Corners, borders and shadows are set in presets too: `border_radii` as `on|8px|8px|8px|8px`, `border_width_all`, `border_color_all`, and `box_shadow_style` as `preset1` to `preset7`. `wp_update_page_layout` refuses them. The corners and border of a button are `button_border_radius` and `button_border_width`.
@@ -166,7 +166,7 @@ If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use th
 | The custom CSS of a page | `…update_page_css` with the `previous_css` of the reply |
 | Colors, presets, templates, site settings; name, categories, `global` or Trash of a Library item | `…undo_site_change` with the `change_id` of the reply, or from `…list_site_changes`, up to 30 days later |
 
-`wp_history_apply` does not undo the second row. Before you undo something you did not just do yourself, say what comes back and wait for an answer.
+`wp_history_apply` undoes neither the custom CSS of a page nor colors, presets, templates and site settings. Before you undo something you did not just do yourself, say what comes back and wait for an answer.
 
 ## Finish
 

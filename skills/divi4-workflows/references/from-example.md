@@ -19,6 +19,8 @@ An element in a global item changes on every page. Say so when you make one.
 
 A large page may be too long to pass on in a call. Then ask the person to save the export as a file and use Import & Export in the Divi Builder.
 
+`…import_layout` is switched off at first, and each site has its own switches. When it is missing on the second site, ask the person to turn it on. Building the page again there by hand takes longer and loses details; do that only when they choose it.
+
 ## From a picture or another website
 
 Use it for structure, spacing and mood. Do not copy texts, pictures, logos or code of others. Say which parts you could not build with Divi's modules instead of imitating them with custom code.

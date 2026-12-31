@@ -25,7 +25,7 @@ Read only the file for the job at hand:
 
 1. **Say what done means** in one or two sentences, such as "the form sends to the office and works on a phone". Ask only for what you cannot leave as a placeholder.
 2. **Check the tools** the file names against your tool list before you start. Tell the person which ones are missing.
-3. **Choose where to work.** A new page is a draft. A published page gets a copy. A template starts turned off. A change of colors, presets, fonts or a global Library item has no copy: do a dry run and ask first.
+3. **Choose where to work.** A new page is a draft. A published page gets a copy. A template starts turned off. Colors, presets, fonts and global Library items have no copy: a change is live at once. Do a dry run, and ask first when it reaches more than the person asked for. New presets change nothing until an element uses them.
 4. **Do the work** in few calls, each with several changes.
 5. **Check** as described in [references/check.md](references/check.md).
 6. **Report** what changed, where, how to undo it, what is still a placeholder or turned off, and what you could not check.

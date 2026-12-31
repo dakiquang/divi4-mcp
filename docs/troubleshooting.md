@@ -59,6 +59,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | Symptom | Cause and solution |
 |---|---|
 | The old page still shows | A cache plugin or CDN keeps it. Clear the cache, and check in a private window |
+| New sizes and colors of a template do not show, and the page has no CSS for them | Divi cannot write to `wp-content/et-cache`, for example after a command ran as another user on the server. Give the folder back to the user of the web server |
 | A preset has no effect on an element | The element has settings of its own, which win. Remove them with [`change-attributes`](reference.md#divi4-mcpchange-attributes) |
 | An element with a display condition shows to the wrong visitors | A page cache or CDN keeps the page made for somebody else. Leave the page out of the cache |
 | Images of an imported layout disappear later | They still load from the first site. Upload them and change the addresses |

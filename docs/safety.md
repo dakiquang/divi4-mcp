@@ -37,7 +37,7 @@ With WordPress's standard roles, editors can work on pages and the Library but c
 ## What every write does
 
 - **Dry run.** With `dry_run: true` the call is checked and returns the planned result without saving. An open builder shows up as a warning.
-- **Version check.** A write needs the `version` of the last read. It is refused when something changed since, so it does not overwrite a change the AI has not seen.
+- **Version check.** A change of something that exists needs the `version` of the last read. It is refused when something changed since, so it does not overwrite a change the AI has not seen. Tools that only add something, such as `import-layout` and `add-font`, take no version and replace nothing.
 - **All or nothing.** A refused call changes no layout.
 - **Nothing else is touched.** Shortcodes outside the change stay the same, byte for byte. WordPress itself may rewrite characters such as `&` for an account without `unfiltered_html`; the reply then warns that the stored layout differs.
 - **A way back.** Edits of pages can be undone from revisions. Changes of colors, presets, templates, site settings and the names and categories of Library items are remembered for 30 days, and nothing is changed when the present values cannot be saved first. Two things have no such memory: the custom CSS of a page, which the reply returns as it was, and a font, which you remove in the Divi Builder. See [Undo](usage.md#undo).
