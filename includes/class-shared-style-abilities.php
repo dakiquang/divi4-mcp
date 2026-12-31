@@ -190,7 +190,10 @@ final class Shared_Style_Abilities {
 					$element = $path[ count( $path ) - 1 ];
 					$set     = Site_Styles::preset_module( $path ) === $module ? Shared_Styles::moved( $presets, $path, $id, $settings ) : sprintf( 'it is a %s and has presets of its own.', $element['tag'] );
 					$names   = is_array( $set ) ? array_keys( $set ) : array();
-					$reason  = is_array( $set ) ? Bridge::restyle_refusal( $path, array( '_module_preset' ), false ) : $set;
+					if ( 1 === count( $path ) && ! in_array( $element['tag'], Library::STRUCTURE, true ) && has_term( 'global', 'scope', (int) $input['post_id'] ) ) {
+						$set = 'it is a global module. Each page names the preset of its own copy, so pages that use it would not follow this one.';
+					}
+					$reason = is_array( $set ) ? Bridge::restyle_refusal( $path, array( '_module_preset' ), false ) : $set;
 					foreach ( array_diff( $names, array( '_module_preset' ) ) as $setting ) {
 						$reason = $reason ?? Bridge::replace_field_refusal( $element, (string) $setting, (string) preg_replace( Site_Styles::STATES, '', (string) $setting ) );
 					}

@@ -86,8 +86,15 @@ final class Global_Elements {
 		$content = self::element_text( (string) $post->post_content, (string) $input['address'], $kind );
 		$item_id = Library::store( $name, $content, $kind, $post->post_type, array(), true );
 		try {
+			if ( (string) get_post( $item_id )->post_content !== $content ) {
+				throw new Refusal( 'a plugin or filter changes the Library item while saving, so the page would look different.' );
+			}
 			$reply = self::link( $input, false, $item_id );
 		} catch ( \Throwable $e ) {
+			wp_cache_delete( $post->ID, 'posts' );
+			if ( false !== strpos( (string) get_post( $post->ID )->post_content, sprintf( 'global_module="%d"', $item_id ) ) ) {
+				throw new Refusal( sprintf( 'The element is global now and follows Library item %d, but another plugin stopped the save before it was complete. Read the page again.', $item_id ) );
+			}
 			// The item is seconds old and nothing links to it.
 			wp_delete_post( $item_id, true );
 			throw new Refusal( sprintf( 'Nothing was changed: %s', $e instanceof Refusal ? $e->getMessage() : 'the page could not be saved.' ) );
@@ -178,7 +185,8 @@ final class Global_Elements {
 
 	/**
 	 * What a global element shows, without its link. Divi lays the settings of the item over those of the
-	 * page, except the ones the item leaves to each page, and takes the content of the item.
+	 * page, except the ones the item leaves to each page, and takes the content of the item. A module
+	 * keeps the preset the page names. Sections and rows are rendered from the item alone.
 	 */
 	private static function local( string $content, array $element, string $address ): string {
 		$own  = substr( $content, $element['start'], $element['end'] - $element['start'] );
@@ -208,7 +216,12 @@ final class Global_Elements {
 			if ( ! metadata_exists( 'post', $item->ID, Library::LEFT_TO_PAGES ) ) {
 				throw new Refusal( sprintf( 'Library item %d was saved by an old version of Divi. Open and save it in the Divi Library first.', $item->ID ) );
 			}
-			$own_keys = (array) json_decode( (string) get_post_meta( $item->ID, Library::LEFT_TO_PAGES, true ), true );
+			$own_keys   = (array) json_decode( (string) get_post_meta( $item->ID, Library::LEFT_TO_PAGES, true ), true );
+			$own_keys[] = '_module_preset';
+			if ( preg_match( '/\s([\w-]+)="[^"]*"$/', substr( $text, $roots[0]['start'], $roots[0]['content_at'] - 1 - $roots[0]['start'] ), $last ) ) {
+				// Divi does not read the last setting of a module's item when "]" follows it at once.
+				$own_keys[] = $last[1];
+			}
 		} elseif ( Structure::SECTION === $element['tag'] ) {
 			$own_keys = array( 'next_background_color', 'prev_background_color' );
 		}

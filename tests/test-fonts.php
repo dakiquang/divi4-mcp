@@ -56,7 +56,24 @@ return static function ( int $admin ): void {
 	T::refused( $from( $serve( 'no', 404 ), array( 'name' => 'Lost font', 'url' => $url ) ), '404', 'an address without a file' );
 	T::refused( $from( $serve( '<html>' ), array( 'name' => 'Lost font', 'url' => $url ) ), 'not a complete', 'a web page instead of a font' );
 	T::refused( $add( array( 'name' => 'Lost font', 'url' => 'http://example.com/x.ttf' ) ), 'https', 'an address without https' );
-	T::refused( $add( array( 'name' => 'Lost font', 'url' => 'https://127.0.0.1/x.ttf' ) ), 'public https', 'an address inside the network' );
+	foreach ( array( '127.0.0.1', '10.1.2.3', '169.254.169.254', '[::1]' ) as $inside ) {
+		T::refused( $add( array( 'name' => 'Lost font', 'url' => "https://$inside/x.ttf" ) ), 'public https', "an address inside the network: $inside" );
+	}
+	$moved = static function ( string $to ) use ( $serve, $font, &$asked ): callable {
+		return static function ( $reply, array $args, string $url ) use ( $to, $serve, $font ) {
+			$found = $serve( $font )( $reply, $args, $url );
+			return $to === $url ? $found : array( 'headers' => array( 'location' => $to ), 'body' => '', 'response' => array( 'code' => 302, 'message' => '' ) ) + $found;
+		};
+	};
+	$asked = array();
+	T::refused( $from( $moved( 'https://127.0.0.1/x.ttf' ), array( 'name' => 'Lost font', 'url' => $url ) ), 'public https', 'an address that leads inside the network' );
+	T::same( 1, count( $asked ), 'which is not asked' );
+	T::refused( $from( $moved( str_replace( 'https:', 'http:', $url ) ), array( 'name' => 'Lost font', 'url' => $url ) ), 'public https', 'an address that leads away from https' );
+	$reply = $from( $moved( $url . '?v=2' ), array( 'name' => $name . ' moved', 'url' => $url ) );
+	T::ok( ! is_wp_error( $reply ), 'a font that has moved', $reply );
+	$pinned = new ReflectionMethod( Divi4_MCP\Fonts::class, 'pinned' );
+	$pinned->setAccessible( true );
+	T::ok( is_callable( $pinned->invoke( null, $url ) ), 'the connection uses the server that was checked' );
 
 	// Files that are no fonts.
 	foreach ( array(
@@ -64,6 +81,9 @@ return static function ( int $admin ): void {
 		'PHP behind the start'  => "\x00\x01\x00\x00\x00\x01<?php echo 1; ?>" . str_repeat( ' ', 100 ),
 		'the half of a font'    => substr( $font, 0, (int) ( strlen( $font ) / 2 ) ),
 		'text'                  => 'hello',
+		'a list of empty tables' => "\x00\x01\x00\x00\x00\x06" . str_repeat( "\0", 6 ) . implode( '', array_map( static function ( string $tag ): string {
+			return $tag . str_repeat( "\0", 12 );
+		}, array( 'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name' ) ) ) . str_repeat( 'x', 100 ),
 	) as $what => $bad ) {
 		T::refused( $add( array( 'name' => 'Bad font', 'content' => base64_encode( $bad ) ) ), 'not a complete', $what );
 	}

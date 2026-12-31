@@ -140,5 +140,69 @@ return static function ( int $admin ): void {
 	wp_set_current_user( T::user( 'contributor' ) );
 	T::ok( is_wp_error( T::run( 'change-global-element', array( 'post_id' => $other, 'version' => 'x', 'address' => '0', 'action' => 'detach' ) ) ), 'a Contributor may not change the page of somebody else' );
 	wp_set_current_user( $admin );
+	// What a module keeps from the page: its preset, and what Divi does not read from the item.
+	T::keep_options();
+	$presets = Divi4_MCP\Preset_Items::copy( Divi4_MCP\Site_Styles::presets() );
+	$presets->et_pb_text = $presets->et_pb_text ?? ET_Builder_Global_Presets_Settings::generate_module_initial_presets_structure( 'et_pb_text', ET_Builder_Element::get_modules() );
+	foreach ( array( 'of-page' => '31px', 'of-item' => '67px' ) as $name => $size ) {
+		$presets->et_pb_text->presets->$name = (object) array( 'name' => $name, 'created' => 1, 'updated' => 1, 'version' => '4.27.9', 'settings' => (object) array( 'text_font_size' => $size ) );
+	}
+	Divi4_MCP\Site_Styles::save_presets( $presets );
+	$manager  = ET_Builder_Global_Presets_Settings::instance();
+	$property = new ReflectionProperty( $manager, '_settings' );
+	$property->setAccessible( true );
+	Divi4_MCP\Site_Styles::forget_loaded();
+	$property->setValue( $manager, Divi4_MCP\Site_Styles::presets() );
+	$shown = static function ( string $content ): array {
+		$seen = array();
+		$look = static function ( $output, $slug, $module ) use ( &$seen ) {
+			if ( 'et_pb_text' === $slug && is_object( $module ) ) {
+				$seen = array_intersect_key( $module->props, array_flip( array( 'text_font_size', 'text_line_height', 'custom_margin' ) ) );
+			}
+			return $output;
+		};
+		add_filter( 'et_module_shortcode_output', $look, 10, 3 );
+		do_shortcode( $content );
+		remove_filter( 'et_module_shortcode_output', $look, 10 );
+		ksort( $seen );
+		return $seen;
+	};
+	$one  = static function ( string $atts ) use ( $b ): string {
+		return "[et_pb_section fb_built=\"1\" $b][et_pb_row $b][et_pb_column type=\"4_4\" $b][et_pb_text _builder_version=\"4.27.9\" $atts]<p>x</p>[/et_pb_text][/et_pb_column][/et_pb_row][/et_pb_section]";
+	};
+	$id   = T::post( $one( '_module_preset="of-page" text_line_height="1em" custom_margin="1px||||false|false"' ) );
+	$item = $change( $id, '0.0.0.0', 'make_global' )['item_id'] ?? 0;
+	wp_update_post( wp_slash( array( 'ID' => $item, 'post_content' => '[et_pb_text _builder_version="4.27.9" _module_preset="of-item" text_line_height="2em" custom_margin="2px||||false|false"]<p>x</p>[/et_pb_text]' ) ) );
+	$before = $shown( T::content( $id ) );
+	T::same( array( 'custom_margin' => '1px||||false|false', 'text_font_size' => '31px', 'text_line_height' => '2em' ), $before, 'Divi shows the preset of the page, and does not read the last setting of the item' );
+	$usage = ( new Divi4_MCP\Style_Usage() )->of_preset( 'et_pb_text', 'of-page', '' );
+	T::ok( false !== strpos( (string) wp_json_encode( $usage ), '"post_id":' . $id ), 'the preset of the page counts as used there', $usage );
+	T::refused( T::run( 'promote-styles', array( 'post_id' => $item, 'version' => T::version( $item ), 'from' => '0', 'name' => 'Promoted', 'elements' => array( '0' ) ) ), 'global module', 'a preset for the item would not reach the pages' );
+	$reply = $change( $id, '0.0.0.0', 'detach' );
+	T::same( $before, $shown( T::content( $id ) ), 'the detached copy looks the same', $reply );
+
+	// A plugin that changes the item, or stops after the page is stored.
+	$id    = T::post( $page );
+	$other = static function ( array $data ): array {
+		$data['post_content'] = 'et_pb_layout' === $data['post_type'] ? str_replace( '20px', '21px', $data['post_content'] ) : $data['post_content'];
+		return $data;
+	};
+	add_filter( 'wp_insert_post_data', $other );
+	T::refused( $change( $id, '0.0.0.0', 'make_global' ), 'changes the Library item', 'an item that is not the element' );
+	remove_filter( 'wp_insert_post_data', $other );
+	T::same( $page, T::content( $id ), 'the page stays as it is' );
+	$stop = static function ( int $saved ) use ( $id ): void {
+		if ( $saved === $id ) {
+			throw new RuntimeException( 'stop' );
+		}
+	};
+	add_action( 'save_post', $stop );
+	$reply = $change( $id, '0.0.0.0', 'make_global' );
+	remove_action( 'save_post', $stop );
+	preg_match( '/global_module="(\d+)"/', T::content( $id ), $link );
+	T::$posts[] = (int) ( $link[1] ?? 0 );
+	T::refused( $reply, 'is global now', 'a save that was cut short after the page was stored' );
+	T::ok( get_post( (int) ( $link[1] ?? 0 ) ) instanceof WP_Post && ! empty( $link ), 'the item the page follows is kept' );
+
 	remove_filter( 'wp_check_post_lock_window', $window );
 };

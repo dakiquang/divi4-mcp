@@ -511,6 +511,10 @@ final class Style_Usage {
 		} elseif ( isset( $item['atts']['saved_tabs'] ) ) {
 			$synced = 'all' === $item['atts']['saved_tabs'] || false !== strpos( (string) $item['atts']['saved_tabs'], 'general' );
 		}
+		if ( ! in_array( $item['tag'], Library::STRUCTURE, true ) ) {
+			// A module is shown with the preset the page names, not with the one of the item.
+			$apart[] = '_module_preset';
+		}
 		$item['atts'] = array_diff_key( (array) $root['atts'], array_flip( array_filter( $apart, 'is_string' ) ) ) + (array) $item['atts'];
 		if ( $synced ) {
 			$item['children'] = 'et_pb_row_inner' === $item['tag'] ? self::inner_columns( $root['children'] ) : $root['children'];

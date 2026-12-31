@@ -364,6 +364,7 @@ Makes an element of a page global, or gives a page its own copy of a global elem
 
 - `make_global` saves the element as a global Library item and links the element to it. Divi keeps no global element inside another, so an element that holds one is refused.
 - `detach` puts a copy of what the element shows now in its place. Settings that the item leaves to each page stay as they are. Other pages stay linked, and the item stays in the Library.
+- A global module keeps the preset that each page names. Divi does not use the preset of the item there, so give the preset to the element on each page. Sections and rows get the preset of the item.
 
 **Returns** `saved`, `version`, `item_id` and `restore_revision_id`. Restoring that revision links the element again after `detach`; after `make_global` the new item stays in the Library.
 
@@ -383,7 +384,7 @@ Gives a page, Library item or Theme Builder layout as the JSON of Divi's Import 
 
 **Returns** `name`, `layout` and `images`. Save `layout` as a `.json` file to import it in the Visual Builder of another site, or pass it to `import-layout` there.
 
-Global elements come along as copies of what they show. The images are not in the file: it keeps their addresses on this site, listed in `images`. An export by Divi itself has the images in it.
+Global elements come along as copies of what they show. The custom CSS of the page is not part of the layout; `warnings` says when there is some. Bindings to custom fields come along with the name of the field, also for an account that `list-dynamic-content` does not show it to. The images are not in the file: it keeps their addresses on this site, listed in `images`. An export by Divi itself has the images in it.
 
 **Permission:** edit the page, and **Portability** in the Divi Role Editor.
 
@@ -406,7 +407,8 @@ Stores a layout from [`export-layout`](#divi4-mcpexport-layout) or from Divi's o
 - Presets and global colors of this site keep their values. A preset or color that is the same here is used; another one is added, under a new ID when the ID is taken.
 - An element without a preset of its own gets the default preset it had on the other site as a named preset. When it had none, it follows the default preset of this site.
 - Images are not copied. `images` lists the ones on other sites; upload them to the Media Library and change their addresses with [`replace-in-layout`](#divi4-mcpreplace-in-layout).
-- `warnings` name modules this site does not have, code in the layout, and settings that point to IDs of the other site, such as menus and galleries.
+- `warnings` name modules this site does not have, code in the layout or its presets, and settings that point to IDs of the other site, such as menus, galleries and display conditions.
+- Dynamic content that shows a custom field starting with `_` is refused, and so are custom fields and display conditions that this account could not set on a page itself.
 - Import only files you trust.
 
 To take an import back, delete the item in the Divi Library for good and undo the `change_ids` with [`undo-site-change`](#divi4-mcpundo-site-change), the last one first.
@@ -595,7 +597,7 @@ Makes a preset from the Design settings of one element, gives it to the elements
 
 **What goes into the preset.** The settings of the Design tab with their values for tablet, phone, hover and sticky, and those of the preset the element has now. Texts, links, images and backgrounds stay on the element.
 
-**Which elements get it.** Those that look the same with it. A setting that the preset does not have, or has with another value, stays on the element. An element that would look different is left alone and listed in `skipped`.
+**Which elements get it.** Those that look the same with it. A setting that the preset does not have, or has with another value, stays on the element. An element that would look different is left alone and listed in `skipped`. So is a global module in its Library item, because each page names the preset of its own copy.
 
 **When something fails.** The preset is stored first. If the page cannot be saved after that, the preset is removed again and the reply says so. To go back later, restore the revision of the page, then undo `change_id` with [`undo-site-change`](#divi4-mcpundo-site-change): a preset in use is not removed.
 
@@ -753,7 +755,7 @@ Replaces the custom CSS in the page settings of one page, Library item or Theme 
 
 **Returns** `saved`, `version`, `css` and `previous_css`. WordPress keeps no revisions of this CSS: to go back, send `previous_css`.
 
-**What it refuses:** `<`, `@import` from another site, braces, quotes or comments that are not closed, and codes such as `%20`, which Divi takes out while saving.
+**What it refuses:** `<`, `@import` from another site or with escapes or comments in it, braces, quotes or comments that are not closed, and codes such as `%20`, which Divi takes out while saving.
 
 **Permission:** edit the page, and **Page Options** in the Divi Role Editor.
 
@@ -764,7 +766,7 @@ Adds a TTF or OTF font that Divi does not have. After that it can be used in `up
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | Yes | Name for the font in Divi: letters without accents, digits, spaces, `_` and `-` |
-| `url` | string | No | Public `https` address of the font file. WordPress downloads it once |
+| `url` | string | No | Public `https` address of the font file. WordPress downloads it once. Addresses inside the network of the server are refused |
 | `content` | string | No | The font file in Base64, instead of `url` |
 | `weights` | array | No | Weights in the file, such as `["400"]`. All nine for a variable font. Without it `400` |
 | `type` | string | No | `serif`, `sans-serif` or `cursive`: what browsers show until the font is loaded. Default `sans-serif` |

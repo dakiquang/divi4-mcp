@@ -140,7 +140,7 @@ final class Layout_Transfer {
 			}
 		}
 		// Divi writes an empty text where there is nothing.
-		return array(
+		$reply = array(
 			'post_id' => $post->ID,
 			'name'    => $post->post_title,
 			'layout'  => array(
@@ -153,6 +153,7 @@ final class Layout_Transfer {
 			),
 			'images'  => self::images( $content, $presets ),
 		);
+		return Layout_Writer::with_warnings( $reply, '' === Page_Css::read( $post->ID ) ? array() : array( 'This page has custom CSS of its own, which is not part of a layout. Read it with get-site-design and store it on the other site with update-page-css.' ) );
 	}
 
 	/** Calls a function with the path of every element. */
@@ -187,6 +188,7 @@ final class Layout_Transfer {
 		}
 		$file     = (array) json_decode( $json, true );
 		$content  = self::content_of( $file );
+		self::require_open_bindings( $content );
 		$dry_run  = ! empty( $input['dry_run'] );
 		$styles   = array();
 		$warnings = array();
@@ -200,7 +202,7 @@ final class Layout_Transfer {
 
 		// The styles are planned once to learn whether the site needs any, and again alone when it does.
 		$styles = self::planned( $file, $content, $warnings );
-		$kind   = self::checked( $styles['content'], $warnings );
+		$kind   = self::checked( $styles['content'], $styles['new_presets'], $warnings );
 		if ( array() !== $styles['new_colors'] || array() !== $styles['new_presets'] ) {
 			if ( ! current_user_can( 'switch_themes' ) ) {
 				throw new Refusal( 'This layout brings presets or global colors that this site does not have, and this account may not add them. An Administrator has to import it.' );
@@ -211,7 +213,7 @@ final class Layout_Transfer {
 			}
 			$warnings = array();
 			$open     = Site_Styles::change( $dry_run, $plan );
-			$kind     = self::checked( $styles['content'], $warnings );
+			$kind     = self::checked( $styles['content'], $styles['new_presets'], $warnings );
 			$warnings = array_merge( $warnings, $open['warnings'] ?? array() );
 		}
 		$item_id = null;
@@ -262,6 +264,32 @@ final class Layout_Transfer {
 			throw new Refusal( 'The layout in this file is empty.' );
 		}
 		return trim( $content );
+	}
+
+	/** Refuses dynamic content and display conditions that this account could not set on a page. */
+	private static function require_open_bindings( string $content ): void {
+		self::each(
+			Bridge::items( $content ),
+			static function ( array $path ): void {
+				$element = $path[ count( $path ) - 1 ];
+				$values  = array_filter( (array) $element['atts'], 'is_string' );
+				if ( '' !== ( $values[ Display_Conditions::ATTRIBUTE ] ?? '' ) ) {
+					$refusal = Bridge::style_refusal( $element['tag'], Display_Conditions::ATTRIBUTE );
+					if ( null !== $refusal ) {
+						throw new Refusal( $refusal );
+					}
+				}
+				foreach ( $element['children'] as $child ) {
+					$values[] = Bridge::is_text( $child ) ? (string) $child['content'] : '';
+				}
+				foreach ( $values as $value ) {
+					$refusal = Dynamic_Content::field_refusal( str_replace( '%22', '"', $value ) );
+					if ( null !== $refusal ) {
+						throw new Refusal( sprintf( 'A %1$s in this file %2$s', $element['tag'], $refusal ) );
+					}
+				}
+			}
+		);
 	}
 
 	/** What the layout becomes on this site, and the colors and presets it needs. */
@@ -442,7 +470,8 @@ final class Layout_Transfer {
 	}
 
 	/** What the Library stores the layout as. Refuses what this site or this account cannot store. */
-	private static function checked( string $content, array &$warnings ): array {
+	private static function checked( string $content, array $presets, array &$warnings ): array {
+		$presets = (string) wp_json_encode( $presets, JSON_UNESCAPED_SLASHES );
 		$roots = array();
 		$items = Bridge::items( $content );
 		foreach ( $items as $item ) {
@@ -480,11 +509,11 @@ final class Layout_Transfer {
 		if ( array() !== $missing ) {
 			$warnings[] = sprintf( 'This site does not have: %s. They show as text until the plugin that has them is active.', implode( ', ', array_slice( $missing, 0, 20 ) ) );
 		}
-		if ( preg_match( '/<script|<iframe|<style|\son[a-z]+\s*=|javascript:|\[et_pb_(?:fullwidth_)?code[\s\]]/i', $content ) ) {
-			$warnings[] = 'The layout holds code (a Code module, a script, an iframe or styles). Read it before the item goes on a page.';
+		if ( preg_match( '/<script|<iframe|<style|\son[a-z]+\s*=|javascript:|\[et_pb_(?:fullwidth_)?code[\s\]]/i', $content . ' ' . $presets ) ) {
+			$warnings[] = 'The layout or a preset in it holds code (a Code module, a script, an iframe or styles). Read it before the item goes on a page.';
 		}
-		if ( preg_match( '/\s(?:gallery_ids|menu_id|include_categories|form_field_id_format|_dynamic_attributes)="[^"]+"/', $content ) ) {
-			$warnings[] = 'The layout names things by the IDs or fields of the other site, such as gallery images, menus, categories or dynamic content. Choose them again on this site.';
+		if ( preg_match( '/\s(?:gallery_ids|menu_id|include_categories|form_field_id_format|_dynamic_attributes|display_conditions|product|product_id)="[^"]+"/', $content ) ) {
+			$warnings[] = 'The layout names things by the IDs or fields of the other site, such as gallery images, menus, categories, products, display conditions or dynamic content. Choose them again on this site.';
 		}
 		return $kind;
 	}

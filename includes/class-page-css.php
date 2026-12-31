@@ -97,7 +97,7 @@ final class Page_Css {
 				\ET_Core_PageResource::remove_static_resources( in_array( $post->post_type, array_merge( Theme_Builder::AREAS, array( Library::POST_TYPE ) ), true ) ? 'all' : $post_id, 'all' );
 				wp_cache_delete( $post_id, 'post_meta' );
 				if ( self::read( $post_id ) !== $css ) {
-					throw new Refusal( sprintf( 'Post %d did not get this CSS: a plugin or filter changed it while saving. Read it again with get-site-design.', $post_id ) );
+					$warnings[] = 'The stored CSS differs from the one sent: a plugin or filter changed it while saving. The reply has the CSS as it is stored now; send previous_css to go back.';
 				}
 			}
 			return Layout_Writer::with_warnings(
@@ -106,7 +106,7 @@ final class Page_Css {
 					'dry_run'      => $dry_run,
 					'saved'        => ! $dry_run,
 					'version'      => self::version( $post_id ),
-					'css'          => $css,
+					'css'          => $dry_run ? $css : self::read( $post_id ),
 					'previous_css' => $before,
 				),
 				$warnings
@@ -156,25 +156,30 @@ final class Page_Css {
 		return null === $left || preg_match( '~/\*|["\']~', $left ) ? null : $left;
 	}
 
+	/**
+	 * Allows @import only in its plain form with an address of this site. Anything else that a browser, or a
+	 * plugin that takes comments out, could read as an @import is refused, also inside comments and texts.
+	 */
 	private static function require_own_imports( string $css ): void {
-		// A browser reads "@\69mport" as "@import".
-		$plain = (string) preg_replace( '~/\*.*?\*/~s', '', $css );
-		$plain = (string) preg_replace_callback(
-			'/\\\\(?:([0-9a-f]{1,6})\s?|(.))/is',
-			static function ( array $part ): string {
-				return '' === $part[1] ? $part[2] : (string) mb_chr( (int) hexdec( $part[1] ), 'UTF-8' );
-			},
-			$plain
-		);
-		$own   = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		if ( ! preg_match_all( '/@import(.*?)(?:;|$)/is', $plain, $imports ) ) {
-			return;
-		}
-		foreach ( $imports[1] as $import ) {
-			$url  = preg_match( '/^\s*(?:url\(\s*)?["\']?\s*([^"\')\s]+)/i', $import, $found ) ? $found[1] : '';
-			$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
-			if ( '' === $url || ( '' === $host && ( false !== strpos( $url, ':' ) || preg_match( '~^[/\\\\]{2}~', $url ) ) ) || ( '' !== $host && $host !== $own ) ) {
-				throw new Refusal( '@import may load CSS from this site only. Add a font with add-font, or pick one that Divi has.' );
+		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		foreach ( array( $css, (string) preg_replace( '~/\*.*?\*/~s', '', $css ) ) as $text ) {
+			// A browser reads "@\69mport" as "@import".
+			$plain = (string) preg_replace_callback(
+				'/\\\\(?:([0-9a-f]{1,6})\s?|(.))/is',
+				static function ( array $part ): string {
+					$code = hexdec( $part[1] );
+					return '' === $part[1] ? $part[2] : ( $code < 128 ? chr( (int) $code ) : '?' );
+				},
+				$text
+			);
+			$fine  = 0;
+			preg_match_all( '~@import\s+(?:url\(\s*)?(["\']?)([^\s"\'()\\\\;]+)\1\s*\)?[^;{}"\'\\\\]*(?:;|$)~i', $text, $imports );
+			foreach ( $imports[2] as $url ) {
+				$host  = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+				$fine += preg_match( '~^(?:https?:)?//~i', $url ) ? (int) ( $host === $own ) : (int) ( false === strpos( $url, ':' ) );
+			}
+			if ( substr_count( strtolower( $plain ), '@import' ) !== $fine ) {
+				throw new Refusal( '@import may load CSS from this site only, written as @import "address"; without escapes or comments in it. Add a font with add-font, or pick one that Divi has.' );
 			}
 		}
 	}

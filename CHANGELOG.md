@@ -14,6 +14,7 @@ Twelve new tools. Those that write start switched off, so turn on what you need 
 - New: `export-layout` and `import-layout` move a layout to another site with its presets and global colors. The files fit Divi's own Import & Export both ways.
 - New skill `divi4-workflows` with the steps of larger jobs. The skills `divi4` and `divi4-ui-styling` cover the new tools. Copy the skills again after the update.
 - Fixed: `update-presets` did not know the settings for corners, borders, shadows and transforms and refused them, except on buttons.
+- Fixed: for a global module, `inspect-styles` counted the preset of its Library item instead of the one the page names, which is the one Divi shows.
 - Documentation: how to give an AI the rules of one site.
 
 ## 0.3.1 (31 December 2026)

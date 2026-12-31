@@ -183,6 +183,20 @@ final class Dynamic_Content {
 		return false;
 	}
 
+	/** Why this account may not store a value that shows a custom field, or null. */
+	public static function field_refusal( string $stored ): ?string {
+		$value = et_builder_parse_dynamic_content( $stored );
+		if ( ! $value->is_dynamic() || ! self::is_custom_field( (string) $value->get_content() ) ) {
+			return null;
+		}
+		$source = (string) $value->get_content();
+		$name   = self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) );
+		if ( self::is_hidden( $name ) ) {
+			return 'shows a custom field that WordPress keeps hidden. Import it in the Visual Builder if the field is meant to be public.';
+		}
+		return self::sees_custom_fields() ? null : 'shows a custom field, and Divi\'s Role Editor does not give this account "Dynamic Content Custom Fields".';
+	}
+
 	/** Whether Divi will drop most HTML of these settings, because of who wrote the post. */
 	public static function loses_html( int $post_id, array $settings ): bool {
 		return (bool) preg_match( '/[<>]/', implode( '', $settings ) ) && ! user_can( (int) get_post_field( 'post_author', $post_id ), 'unfiltered_html' );

@@ -15,7 +15,7 @@ An element in a global item changes on every page. Say so when you make one.
 3. The import is a Library item. Make a draft page with `…create_page` and add the item with `…apply_library_item`.
 4. **Images** still load from the first site. For each address in `images`, upload the picture to the second site, then replace it on the page with `…replace_in_layout`.
 5. Links to pages of the first site stay as they are. Change them.
-6. Check the page. Fonts and the settings of the site are not part of a layout: compare `…get_site_design` of both sites.
+6. Check the page. Fonts, the settings of the site and the custom CSS of the page are not part of a layout: compare `…get_site_design` of both sites, with the `post_id` of each page, and store missing CSS with `…update_page_css`.
 
 A large page may be too long to pass on in a call. Then ask the person to save the export as a file and use Import & Export in the Divi Builder.
 

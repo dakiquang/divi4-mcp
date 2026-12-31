@@ -138,6 +138,37 @@ return static function ( int $admin ): void {
 	$code = $import( $file( "[et_pb_section fb_built=\"1\" $b][et_pb_row $b][et_pb_column type=\"4_4\" $b][et_pb_code $b]<b>x</b>[/et_pb_code][acme_box $b][/acme_box][/et_pb_column][/et_pb_row][/et_pb_section]" ), array( 'dry_run' => true ) );
 	T::ok( false !== strpos( implode( ' ', $code['warnings'] ?? array() ), 'holds code' ) && false !== strpos( implode( ' ', $code['warnings'] ?? array() ), 'acme_box' ), 'code and unknown modules are named', $code );
 
+	$risky                                         = $file( "[et_pb_button button_text=\"x\" $b][/et_pb_button]" );
+	$risky['presets']                              = array( 'et_pb_button' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Risky', 'version' => '4.27.9', 'settings' => array( 'button_url' => 'javascript:x()' ) ) ) ) );
+	T::ok( false !== strpos( implode( ' ', $import( $risky, array( 'dry_run' => true ) )['warnings'] ?? array() ), 'holds code' ), 'code in a preset is named, too' );
+
+	// Dynamic content and conditions follow the rules of their own tools.
+	$bound = static function ( string $source, array $settings ) use ( $b, $file ): array {
+		$value = et_builder_serialize_dynamic_content( true, $source, $settings );
+		return $file( "[et_pb_text _dynamic_attributes=\"content\" $b]{$value}[/et_pb_text]" );
+	};
+	$legacy = $file( '[et_pb_heading title="{%22dynamic%22:true,%22content%22:%22post_meta_key%22,%22settings%22:{%22meta_key%22:%22_secret%22}}" _dynamic_attributes="title" ' . $b . '][/et_pb_heading]' );
+	$dry    = array( 'dry_run' => true );
+	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => '_secret' ) ), $dry ), 'keeps hidden', 'a hidden custom field' );
+	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => '<x>_secret' ) ), $dry ), 'keeps hidden', 'also behind a tag' );
+	T::refused( $import( $bound( 'custom_meta__secret', array() ), $dry ), 'keeps hidden', 'also as a source of its own' );
+	T::refused( $import( $legacy, $dry ), 'keeps hidden', 'also in the form of old Divi versions' );
+	T::ok( ! is_wp_error( $import( $bound( 'post_meta_key', array( 'meta_key' => 'price' ) ), $dry ) ), 'another custom field' );
+	T::ok( ! is_wp_error( $import( $bound( 'post_title', array() ), $dry ) ), 'the title' );
+	$shown = $file( "[et_pb_text display_conditions=\"W10=\" $b]<p>x</p>[/et_pb_text]" );
+	T::ok( false !== strpos( implode( ' ', $import( $shown, $dry )['warnings'] ?? array() ), 'display conditions' ), 'conditions are named, because they may hold IDs' );
+	wp_set_current_user( T::user( 'editor' ) );
+	T::role_off( 'editor', 'read_dynamic_content_custom_fields' );
+	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => 'price' ) ), $dry ), 'Custom Fields', 'Role Editor: custom fields' );
+	T::roles_back();
+	wp_set_current_user( $admin );
+	T::role_off( 'administrator', 'custom_css_settings' );
+	T::refused( $import( $shown, $dry ), 'Advanced Settings', 'Role Editor: conditions' );
+	T::roles_back();
+
+	update_post_meta( $id, '_et_pb_custom_css', 'a{color:red}' );
+	T::ok( false !== strpos( implode( ' ', T::run( 'export-layout', array( 'post_id' => $id ) )['warnings'] ?? array() ), 'custom CSS' ), 'the export says that the CSS of the page is not in it' );
+
 	// Permissions.
 	T::role_off( 'administrator', 'portability' );
 	T::refused( T::run( 'export-layout', array( 'post_id' => $id ) ), 'Portability', 'Role Editor: export' );

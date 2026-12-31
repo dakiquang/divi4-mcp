@@ -47,11 +47,31 @@ return static function ( int $admin ): void {
 		'@\\69mport url("https://example.com/x.css");'       => '@import',
 		'@im/**/port url(https://example.com/x.css);'        => '@import',
 		'@IMPORT \'data:text/css,a{}\';'                     => '@import',
+		"@import \"/\t/example.com/x.css\";"                => '@import',
+		'@import "/a.css?/*"; @import url(https://example.com/x.css); @import "/b.css?*/";' => '@import',
+		'@import url(/x/*);@import url(https://example.com/x.css);/**/' => '@import',
+		'@import "/a.css" @import "//example.com/x.css";'    => '@import',
+		'@import "/\\/example.com/x.css";'                   => '@import',
 	) as $bad => $why ) {
 		T::refused( $save( $id, $bad ), $why, "refused: $bad" );
 	}
 	T::ok( ! is_wp_error( $save( $id, '@import url("/wp-content/own.css"); a{color:red}', array( 'dry_run' => true ) ) ), 'an import from this site is fine' );
 	T::ok( ! is_wp_error( $save( $id, '@import "' . home_url( '/own.css' ) . '" screen;', array( 'dry_run' => true ) ) ), 'also with its full address' );
+
+	$change = static function ( $check, int $post, string $key, $value ) use ( &$change ) {
+		if ( '_et_pb_custom_css' !== $key ) {
+			return $check;
+		}
+		remove_filter( 'update_post_metadata', $change, 10 );
+		update_post_meta( $post, $key, wp_slash( $value . '/* other */' ) );
+		add_filter( 'update_post_metadata', $change, 10, 4 );
+		return true;
+	};
+	$save( $id, 'a{color:red}' );
+	add_filter( 'update_post_metadata', $change, 10, 4 );
+	$reply = $save( $id, 'a{color:green}' );
+	remove_filter( 'update_post_metadata', $change, 10 );
+	T::same( array( 'a{color:green}/* other */', 'a{color:red}', 1 ), array( $reply['css'] ?? $reply, $reply['previous_css'] ?? null, count( $reply['warnings'] ?? array() ) ), 'when a plugin changes the CSS, the reply says so and has both texts' );
 
 	$plain = T::post( '<p>No builder</p>' );
 	delete_post_meta( $plain, '_et_pb_use_builder' );

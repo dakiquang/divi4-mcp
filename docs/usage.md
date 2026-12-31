@@ -135,7 +135,7 @@ Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`creat
 The client needs a connection to both sites. The layout arrives as a Library item, and no page changes. Colors and presets that the second site has with other values get new IDs, so nothing changes there.
 
 - **Images are not copied.** They keep loading from the first site until you upload them and change the addresses.
-- **Fonts, menus and settings of the site** are not part of a layout.
+- **Fonts, menus, settings of the site and the custom CSS of the page** are not part of a layout.
 - For a very large page, use Import & Export in the Divi Builder. The files fit both ways.
 
 Tools: [`export-layout`](reference.md#divi4-mcpexport-layout), [`import-layout`](reference.md#divi4-mcpimport-layout), then [`apply-library-item`](reference.md#divi4-mcpapply-library-item).

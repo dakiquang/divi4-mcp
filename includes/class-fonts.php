@@ -122,21 +122,52 @@ final class Fonts {
 	}
 
 	private static function downloaded( string $url ): string {
-		if ( 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) || ! wp_http_validate_url( $url ) ) {
-			throw new Refusal( 'url has to be a public https address of a font file.' );
+		// Every step is checked here, so WordPress follows no redirect by itself.
+		for ( $steps = 0; $steps < 4; $steps++ ) {
+			$pin = self::pinned( $url );
+			add_action( 'http_api_curl', $pin );
+			try {
+				$reply = wp_safe_remote_get(
+					$url,
+					array(
+						'timeout'             => 20,
+						'redirection'         => 0,
+						'limit_response_size' => self::BYTES + 1,
+					)
+				);
+			} finally {
+				remove_action( 'http_api_curl', $pin );
+			}
+			$next = is_wp_error( $reply ) ? '' : wp_remote_retrieve_header( $reply, 'location' );
+			if ( ! is_string( $next ) || '' === $next || 3 !== intdiv( (int) wp_remote_retrieve_response_code( $reply ), 100 ) ) {
+				break;
+			}
+			$url = \WP_Http::make_absolute_url( $next, $url );
 		}
-		$reply = wp_safe_remote_get(
-			$url,
-			array(
-				'timeout'             => 20,
-				'redirection'         => 3,
-				'limit_response_size' => self::BYTES + 1,
-			)
-		);
 		if ( is_wp_error( $reply ) || 200 !== (int) wp_remote_retrieve_response_code( $reply ) ) {
 			throw new Refusal( sprintf( 'The font could not be downloaded: %s', is_wp_error( $reply ) ? $reply->get_error_message() : 'HTTP status ' . (int) wp_remote_retrieve_response_code( $reply ) . '.' ) );
 		}
 		return self::limited( (string) wp_remote_retrieve_body( $reply ) );
+	}
+
+	/**
+	 * Refuses an address that is not public. Returns what makes the connection use the server that was checked:
+	 * WordPress looks at the IPv4 address only, and the name is resolved once more for the connection.
+	 */
+	private static function pinned( string $url ): callable {
+		$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$own    = 0 === strcasecmp( $host, (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$ip     = gethostbyname( $host );
+		$public = $own || ( wp_http_validate_url( 'https://' . $ip . '/' ) && filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) );
+		if ( 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) || ! wp_http_validate_url( $url ) || ! $public ) {
+			throw new Refusal( 'url has to be a public https address of a font file.' );
+		}
+		$port = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?? 443 );
+		return static function ( $handle ) use ( $host, $port, $ip ): void {
+			if ( $ip !== $host ) {
+				curl_setopt( $handle, CURLOPT_RESOLVE, array( "$host:$port:$ip" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- the request is made by WordPress.
+			}
+		};
 	}
 
 	private static function limited( string $file ): string {
@@ -172,8 +203,11 @@ final class Fonts {
 		$found = array();
 		for ( $index = 0; $index < $count; $index++ ) {
 			$table = unpack( 'a4tag/Nsum/Noffset/Nlength', $file, 12 + 16 * $index );
-			if ( $table['offset'] + $table['length'] > $size ) {
+			if ( $table['offset'] + $table['length'] > $size || ( 'head' === $table['tag'] && "\x5F\x0F\x3C\xF5" !== substr( $file, $table['offset'] + 12, 4 ) ) ) {
 				return false;
+			}
+			if ( 0 === $table['length'] ) {
+				continue;
 			}
 			$found[] = $table['tag'];
 		}
