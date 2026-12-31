@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (31 December 2026)
+
+- Fixed: custom CSS in a preset without a semicolon at the end ran into the CSS that Divi puts after it, and browsers dropped both. `update-presets` now adds the semicolon. Presets saved earlier change when their CSS is sent again.
+- New: `style-elements` takes `css_id`, so a link such as `#contact` can lead to a section or module.
+- New skills: `divi4-ui-styling` for styling with global colors and presets, and `divi4-ui-ux-pro-max` for choosing colors, fonts and page structure. The second contains data and scripts from ui-ux-pro-max-skill (MIT).
+- Skill `divi4`: how to set fonts, spacing and IDs.
+- Documentation rewritten: separate guides for installation, connecting, usage, skills, safety and troubleshooting, a reference of all tools, and a contributing guide.
+
 ## 0.1.0 (31 December 2026)
 
 First version. Requires Easy MCP AI.
