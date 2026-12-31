@@ -1,0 +1,375 @@
+# Tool reference
+
+[Documentation](../README.md#documentation) · [Usage](usage.md) · [Permissions and safety](safety.md)
+
+The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_page_layout` and `wp_update_page_layout`, are described by that plugin.
+
+**Names.** Easy MCP AI offers the ability `divi4-mcp/create-page` as the tool `wp_ability_divi4_mcp_create_page`, and the others in the same way.
+
+| Ability | Writes | Destructive |
+|---|---|---|
+| [`divi4-mcp/create-page`](#divi4-mcpcreate-page) | Yes | No |
+| [`divi4-mcp/add-section`](#divi4-mcpadd-section) | Yes | No |
+| [`divi4-mcp/add-row`](#divi4-mcpadd-row) | Yes | No |
+| [`divi4-mcp/list-library-items`](#divi4-mcplist-library-items) | No | No |
+| [`divi4-mcp/apply-library-item`](#divi4-mcpapply-library-item) | Yes | Yes |
+| [`divi4-mcp/create-library-item`](#divi4-mcpcreate-library-item) | Yes | No |
+| [`divi4-mcp/list-global-colors`](#divi4-mcplist-global-colors) | No | No |
+| [`divi4-mcp/update-global-colors`](#divi4-mcpupdate-global-colors) | Yes | Yes |
+| [`divi4-mcp/list-presets`](#divi4-mcplist-presets) | No | No |
+| [`divi4-mcp/update-presets`](#divi4-mcpupdate-presets) | Yes | Yes |
+| [`divi4-mcp/style-elements`](#divi4-mcpstyle-elements) | Yes | No |
+| [`divi4-mcp/list-template-conditions`](#divi4-mcplist-template-conditions) | No | No |
+| [`divi4-mcp/create-template`](#divi4-mcpcreate-template) | Yes | No |
+| [`divi4-mcp/update-template`](#divi4-mcpupdate-template) | Yes | Yes |
+
+## Conventions
+
+### Addresses
+
+An address counts from 0: `1.0.2.3` is section 1, row 0, column 2, module 3. Modules of a fullwidth section sit directly in the section: `0.0`. Addresses change when something before them is added, moved or removed, so take them from the last read or reply.
+
+### Versions
+
+Each change needs the `version` of what it changes, from the last read or the last reply. The call is refused when something changed since.
+
+### Dry runs
+
+Each tool that writes takes `dry_run`. With `true` the call is checked and returns the planned result without saving; `saved` is then `false`.
+
+### Column structures
+
+A row is written as the widths of its columns:
+
+| Columns | Structures |
+|---|---|
+| 1 | `4_4` |
+| 2 | `1_2,1_2` · `2_5,3_5` · `3_5,2_5` · `1_3,2_3` · `2_3,1_3` · `1_4,3_4` · `3_4,1_4` |
+| 3 | `1_3,1_3,1_3` · `1_4,1_2,1_4` · `1_5,3_5,1_5` · `1_4,1_4,1_2` · `1_2,1_4,1_4` · `1_5,1_5,3_5` · `3_5,1_5,1_5` |
+| 4 | `1_4,1_4,1_4,1_4` · `1_6,1_6,1_6,1_2` · `1_2,1_6,1_6,1_6` |
+| 5 | `1_5,1_5,1_5,1_5,1_5` |
+| 6 | `1_6,1_6,1_6,1_6,1_6,1_6` |
+
+## Pages
+
+### `divi4-mcp/create-page`
+
+Creates a draft page from sections and rows.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `title` | string | Yes | Title of the page |
+| `sections` | array | Yes | Sections in order. Each has `type` (`regular` or `fullwidth`; without it `regular`) and, for a regular section, `rows`: a list of [column structures](#column-structures) |
+| `post_type` | string | No | A post type the Divi Builder is on for. Default `page` |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "title": "About us", "sections": [{ "type": "fullwidth" }, { "rows": ["4_4", "1_3,1_3,1_3"] }] }
+```
+
+**Returns** `saved`, `post_id`, `version` and `added`, the addresses of the new elements. Add modules with `wp_update_page_layout`.
+
+**Permission:** create posts of that type.
+
+### `divi4-mcp/add-section`
+
+Adds empty sections to a page, also to an empty one.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or Theme Builder layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `sections` | array | Yes | As in `create-page` |
+| `position` | integer | No | Position among the sections, from 0. Without it: the end |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "position": 2, "sections": [{ "rows": ["1_2,1_2"] }] }
+```
+
+**Returns** `saved`, `version`, `added` and `restore_revision_id`, the revision to restore for undo.
+
+**Permission:** edit the page.
+
+### `divi4-mcp/add-row`
+
+Adds empty rows to a regular section.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page, Library item or Theme Builder layout |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `section` | string | Yes | Address of the section |
+| `rows` | array | Yes | A list of [column structures](#column-structures) |
+| `position` | integer | No | Position among the rows, from 0. Without it: the end |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "section": "1", "rows": ["1_3,1_3,1_3"] }
+```
+
+**Returns** `saved`, `version`, `added` and `restore_revision_id`.
+
+**Permission:** edit the page.
+
+## Divi Library
+
+### `divi4-mcp/list-library-items`
+
+Lists saved layouts, sections, rows and modules. Read the content of one with `wp_get_page_layout`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `type` | string | No | `layout`, `section`, `row` or `module` |
+| `global` | boolean | No | `true` for global items only, `false` for the others only |
+| `category` | string | No | Name or slug of a Library category |
+| `search` | string | No | Text to search for |
+| `page` | integer | No | Default `1` |
+| `per_page` | integer | No | Default `50` |
+
+```json
+{ "type": "section", "search": "price" }
+```
+
+**Returns** `total` and `items`.
+
+**Permission:** `edit_posts`.
+
+### `divi4-mcp/apply-library-item`
+
+Adds a Library item to a page, or replaces the page with it. A global item stays linked to the Library.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `item_id` | integer | Yes | From `list-library-items` |
+| `post_id` | integer | Yes | The page |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `mode` | string | No | `add` or `replace`. `replace` takes a layout or section and removes everything else on the page. Default `add` |
+| `parent` | string | No | Address of the section for a row, or of the column or fullwidth section for a module. Leave out for layouts and sections |
+| `position` | integer | No | Position among the elements of the parent, from 0. Without it: the end |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "item_id": 87, "post_id": 42, "version": "<version>", "position": 1 }
+```
+
+**Returns** `saved`, `version`, `added` and `restore_revision_id`.
+
+**Permission:** edit the page.
+
+### `divi4-mcp/create-library-item`
+
+Saves a page, or one section, row or module of it, as a new item. The item is a copy: the page does not change and is not linked to it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page to copy from |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `name` | string | Yes | Name of the item |
+| `address` | string | No | Element to save. Leave out to save the whole layout |
+| `categories` | array | No | Names of Library categories. Missing ones are created |
+| `tags` | array | No | Names of Library tags. Missing ones are created |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42, "version": "<version>", "address": "3", "name": "Price table", "categories": ["Prices"] }
+```
+
+**Returns** `saved`, `item_id` and `type`.
+
+**Permission:** edit the page and create Library items.
+
+## Colors and presets
+
+### `divi4-mcp/list-global-colors`
+
+Lists the global colors. The four from the Customizer are read-only: `gcid-primary-color`, `gcid-secondary-color`, `gcid-heading-color` and `gcid-body-color`. This ability has no parameters.
+
+**Returns** `version` and `colors`.
+
+**Permission:** `edit_posts`.
+
+### `divi4-mcp/update-global-colors`
+
+Adds global colors or changes existing ones, on every page that uses them. Global colors have no names.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `version` | string | Yes | From `list-global-colors` |
+| `colors` | array | Yes | Each has `color` (required), such as `#1a2b3c` or `rgba(26,43,60,0.5)`, and `id` to change an existing color. Without `id` a color is added |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "version": "<version>", "colors": [{ "color": "#1f7a4d" }] }
+```
+
+**Returns** `saved`, `version` and `changes`, with the IDs and the previous values.
+
+**Permission:** `edit_theme_options`.
+
+### `divi4-mcp/list-presets`
+
+Lists the presets of every module, or of one module with all their settings.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `module` | string | No | Module such as `et_pb_button`. Leave out for a list without settings |
+
+```json
+{ "module": "et_pb_button" }
+```
+
+**Returns** `version` and `modules`.
+
+**Permission:** `edit_posts`.
+
+### `divi4-mcp/update-presets`
+
+Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `version` | string | Yes | From `list-presets` |
+| `changes` | array | Yes | The changes, all in one call. See below |
+| `dry_run` | boolean | No | Default `false` |
+
+Each change has:
+
+| Key | Description |
+|---|---|
+| `module` | Required. Variants have presets of their own: `et_pb_section_fullwidth`, `et_pb_section_specialty`, `et_pb_slide_fullwidth`, `et_pb_column_specialty` |
+| `preset_id` | From `list-presets`. Leave out to add a preset |
+| `name` | Required for a new preset |
+| `settings` | Style settings to set. `null` removes one; the others stay as they are |
+| `make_default` | `true` makes it the default for all elements of the module without a preset |
+
+```json
+{
+  "version": "<version>",
+  "changes": [
+    {
+      "module": "et_pb_button",
+      "name": "Button / main",
+      "settings": { "custom_button": "on", "button_bg_color": "#1f7a4d", "button_text_color": "#ffffff", "button_border_radius": "6px" }
+    }
+  ]
+}
+```
+
+Custom CSS goes into `custom_css_main_element` as declarations, without selectors. The skill [`divi4-ui-styling`](../skills/divi4-ui-styling/SKILL.md) explains how fonts, spacing and values for phones are written.
+
+**Returns** `saved`, `version` and `changes`, with the preset IDs in the order you sent them and the previous values.
+
+**Permission:** `switch_themes`.
+
+### `divi4-mcp/style-elements`
+
+Gives elements of a page a preset, a global color or an ID for links.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | Yes | The page |
+| `version` | string | Yes | From `wp_get_page_layout` or the previous edit |
+| `elements` | array | Yes | The elements. See below |
+| `dry_run` | boolean | No | Default `false` |
+
+Each element has:
+
+| Key | Description |
+|---|---|
+| `address` | Required |
+| `preset_id` | From `list-presets`, or `default` |
+| `global_colors` | Color field to global color ID |
+| `css_id` | ID for links, without `#`. Starts with a letter, then letters, digits, `-` and `_`, 64 characters at most. Used once on a page. An empty text removes it |
+
+```json
+{
+  "post_id": 42,
+  "version": "<version>",
+  "elements": [
+    { "address": "0", "global_colors": { "background_color": "gcid-primary-color" } },
+    { "address": "4", "css_id": "contact" }
+  ]
+}
+```
+
+**Returns** `saved`, `version` and `restore_revision_id`.
+
+**Permission:** edit the page.
+
+## Theme Builder
+
+### `divi4-mcp/list-template-conditions`
+
+Lists the places a template can be used on, and every template with its conditions, layouts and version.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `parent` | string | No | A condition with children, such as `singular:post_type:page:id:`. Returns those, 30 per page |
+| `search` | string | No | Only children whose name contains this |
+| `page` | integer | No | Default `1` |
+
+```json
+{ "parent": "singular:post_type:page:id:", "search": "Contact" }
+```
+
+**Returns** `conditions` and `templates`.
+
+**Permission:** `edit_others_posts` and `edit_theme_options`.
+
+### `divi4-mcp/create-template`
+
+Creates a template that is turned off, so no page changes.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | Yes | Name of the template |
+| `use_on` | array | No | Conditions it is used on, from `list-template-conditions` |
+| `exclude_from` | array | No | Conditions it is not used on, although `use_on` covers them |
+| `header` | object | No | See below |
+| `body` | object | No | See below |
+| `footer` | object | No | See below |
+| `dry_run` | boolean | No | Default `false` |
+
+`header`, `body` and `footer` take at most one of the first four keys. An area you leave out uses the layout of the default template.
+
+| Key | Description |
+|---|---|
+| `library_item_id` | Starts a new layout as a copy of this Library layout or section |
+| `layout_id` | Uses an existing Theme Builder layout of the same area. Templates that share a layout change together |
+| `empty` | `true` starts a new empty layout |
+| `theme` | `true` uses the header or footer of the theme, or for `body` the page itself |
+| `visible` | `false` hides the area |
+
+```json
+{ "name": "Search page", "use_on": ["search"], "footer": { "empty": true } }
+```
+
+**Returns** `saved` and `template`. Edit a layout of it with its `layout_id` as `post_id`, in `add-section` and `wp_update_page_layout`.
+
+**Permission:** `edit_others_posts` and `edit_theme_options`.
+
+### `divi4-mcp/update-template`
+
+Changes the name, conditions or areas of a template, or turns it on or off. This changes every page the template is used on. What you leave out stays as it is. The default template cannot be changed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `template_id` | integer | Yes | From `list-template-conditions` |
+| `version` | string | Yes | From `list-template-conditions` |
+| `name` | string | No | New name |
+| `enabled` | boolean | No | Turns the template on or off |
+| `use_on` | array | No | Replaces the whole list |
+| `exclude_from` | array | No | Replaces the whole list |
+| `header` | object | No | As in `create-template` |
+| `body` | object | No | As in `create-template` |
+| `footer` | object | No | As in `create-template` |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "template_id": 120, "version": "<version>", "enabled": true }
+```
+
+**Returns** `saved` and `template`. The reply also holds the previous state for undo.
+
+**Permission:** `edit_others_posts` and `edit_theme_options`.

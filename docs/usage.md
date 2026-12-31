@@ -1,0 +1,112 @@
+# Usage
+
+[Documentation](../README.md#documentation) · Before: [Connect a client](connecting-clients.md) · [Tool reference](reference.md)
+
+Ask in plain language. Name the page and the exact change. The sections below show what to ask, what happens, and which tools the client uses.
+
+- [Work safely](#work-safely)
+- [Read and edit a page](#read-and-edit-a-page)
+- [Build a new page](#build-a-new-page)
+- [Reuse designs from the Divi Library](#reuse-designs-from-the-divi-library)
+- [Colors and presets](#colors-and-presets)
+- [Links within a page](#links-within-a-page)
+- [Headers, footers and templates](#headers-footers-and-templates)
+- [Undo](#undo)
+
+## Work safely
+
+1. Close the page in the Divi builder. For colors, presets and templates, close every Divi builder on the site and wait about 3 minutes.
+2. Ask for a dry run before a change to a published page, and before a change that reaches many pages.
+3. After saving, look at the page on desktop and phone. The tools report what was stored, not how it looks.
+
+[Permissions and safety](safety.md) explains what is checked.
+
+## Read and edit a page
+
+- "Read page 42 and list its sections and modules."
+- "On page 42, change the heading to 'Our team'. Show me a dry run first."
+- "Which Divi modules does this site have for galleries?"
+- "Duplicate the second section of page 42 and change its text to …"
+- "Add a section with two columns below the second section of page 42."
+
+| Step | Tool |
+|---|---|
+| Find modules and their fields, third-party modules included | `wp_list_layout_elements` with `builder: "divi4"`. Fields on the Design tab need `tab: "design"` |
+| Read the page and its `version` | `wp_get_page_layout` |
+| Add empty sections or rows | [`add-section`](reference.md#divi4-mcpadd-section), [`add-row`](reference.md#divi4-mcpadd-row) |
+| Add, edit, move, duplicate or remove modules | `wp_update_page_layout` |
+
+This call of `wp_update_page_layout` adds a text module to a column and fills it:
+
+```json
+{
+  "post_id": 42,
+  "version": "<version from wp_get_page_layout>",
+  "dry_run": true,
+  "ops": [
+    { "op": "insert", "element_type": "et_pb_text", "parent": "0.0.0" },
+    { "op": "set_text", "element": "$op1", "value": "<p>Hello</p>" }
+  ]
+}
+```
+
+`0.0.0` is the [address](reference.md#addresses) of the first column of the first row in the first section. `$op1` is the module that the first operation adds.
+
+## Build a new page
+
+- "Create a draft page 'About us' with a large header, three columns with our values and a contact button."
+- "Build a landing page for our spring course. Use the colors and presets of the home page, and placeholders for prices."
+
+The client creates the page with its sections and rows, then adds the modules. The page is saved as a draft. Give the text you want, or ask for placeholders. Check prices, names and contact details before you publish.
+
+Tools: [`create-page`](reference.md#divi4-mcpcreate-page), then `wp_update_page_layout`.
+
+## Reuse designs from the Divi Library
+
+- "List the sections in the Divi Library."
+- "Save the price table of page 42 to the Library as 'Price table'."
+- "Add the Library section 'Price table' to the end of page 57."
+
+A normal item is copied into the page and is independent from then on. A **global** item stays linked: a later change of the item shows on every page that uses it. `mode: "replace"` puts the item in place of everything on the page.
+
+Tools: [`list-library-items`](reference.md#divi4-mcplist-library-items), [`create-library-item`](reference.md#divi4-mcpcreate-library-item), [`apply-library-item`](reference.md#divi4-mcpapply-library-item).
+
+## Colors and presets
+
+- "List the global colors and presets of this site."
+- "Make a global color for our green #1f7a4d and use it for all buttons on page 42."
+- "Make a preset 'Button / main' with this green, white text and rounded corners. Do not make it the default."
+
+Every page that uses a color or preset changes with it. A preset that becomes the **default** changes all elements of that module that have no preset of their own, on the whole site.
+
+Fonts, spacing, widths and custom CSS are set in presets. The skill [`divi4-ui-styling`](skills.md) has a set to start from.
+
+Tools: [`update-global-colors`](reference.md#divi4-mcpupdate-global-colors), [`update-presets`](reference.md#divi4-mcpupdate-presets), [`style-elements`](reference.md#divi4-mcpstyle-elements).
+
+## Links within a page
+
+- "Make the button in the first section of page 42 lead to the contact section."
+
+The client gives the section an ID, such as `contact`, and links the button to `#contact`.
+
+Tool: [`style-elements`](reference.md#divi4-mcpstyle-elements) with `css_id`.
+
+## Headers, footers and templates
+
+- "Create a template for the search page with its own footer. Leave it off."
+- "Which pages does the template 'Landing pages' change? Turn it on."
+
+A new template is turned off, so no page changes until you turn it on. An area you do not mention uses the layout of the **default template**, and editing that layout changes the whole site. Ask for "its own footer" when the footer is for these pages only.
+
+Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditions), [`create-template`](reference.md#divi4-mcpcreate-template), [`update-template`](reference.md#divi4-mcpupdate-template).
+
+## Undo
+
+| Change | How to undo it |
+|---|---|
+| Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
+| Global color | Ask the AI to send back the previous values from the reply of the change |
+| Preset | Use the preset history in the Visual Builder, or ask for the previous settings from the reply |
+| Template | Ask the AI to restore the previous state from the reply, or turn the template off |
+
+For colors and templates the previous values are only in the reply. Check such a change before you close the conversation.

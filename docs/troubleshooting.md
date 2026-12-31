@@ -1,0 +1,50 @@
+# Troubleshooting
+
+[Documentation](../README.md#documentation)
+
+A refused call changes no layout. Read the message first: it says what was wrong and usually what to do.
+
+## Connection
+
+| Message or symptom | What to do |
+|---|---|
+| "AI clients can't connect. The site isn't on HTTPS." | Browser sign-in needs HTTPS. On a local site, use an [API token](connecting-clients.md#local-site-without-https-api-token) |
+| 401 | The token is wrong, expired, revoked or from another site. Check that `WP_MCP_TOKEN` is set in this terminal |
+| Notice that Divi 4 or Easy MCP AI is missing | Activate it on this site. On a multisite, each site needs its own activation |
+
+## A tool is missing
+
+1. Look under **Easy MCP AI → Tools**. Tools that write start switched off.
+2. A **Custom** token holds only the tools you picked. Add the new ones to it.
+3. On a site with Divi 5, Divi 4 MCP adds no tools.
+4. Reconnect the client, so that it reads the list of tools again.
+
+## Saving is refused
+
+| Message | Cause and solution |
+|---|---|
+| "The layout … changed since it was read" or "Post … changed since it was read" | Someone saved the page in between. Read it again and repeat the change |
+| "… has post … open in the editor" | Someone has the page open, perhaps under the same account as the AI. Close it there, then wait about 3 minutes |
+| "These pages are open in an editor …" | Colors and presets cannot change while any Divi page is open. Close all builders and wait about 3 minutes |
+| "… has the Theme Builder open …" | Close it and wait about 3 minutes |
+| "Divi's Role Editor does not give this account …" | Allow it for that role under **Divi → Role Editor** |
+| "WordPress's save filters also change the rest of the page" | The page holds HTML this user may not post, such as an iframe. Let a user who may post it make the edit |
+| "The Divi Builder is off for post type …" | Turn it on under **Divi → Theme Options → Builder** |
+| "Post … holds content that is not a Divi 4 layout" | The page was made with another editor. Create a new page |
+| "… in a form that cannot be edited here" | Open the page in the Visual Builder, save it and try again |
+| "Easy MCP AI does not write layouts of Divi … yet" | Easy MCP AI does not support your Divi version yet. Wait for its update |
+
+## The result is not what you expected
+
+| Symptom | Cause and solution |
+|---|---|
+| The old page still shows | A cache plugin or CDN keeps it. Clear the cache, and check in a private window |
+| A change of a color or preset disappeared | A builder that was left open saved its own copy. Close or reload all builders, then make the change again |
+| A preset setting has no effect | The element may have its own value for that setting, which wins. Divi also leaves out a value that equals its default |
+| Another font shows | The name must match Google Fonts exactly. A wrong name is not refused |
+| The color of a button does not show | `custom_button` must be on |
+| A template shows a header or footer you did not choose | An area you left out uses the default template |
+
+## Still stuck?
+
+**Easy MCP AI → Dashboard → Diagnostics** checks the connection, and its audit log lists the calls. For a problem with the Divi 4 tools, open an [issue](https://github.com/dakiquang/divi4-mcp/issues) as described in [CONTRIBUTING.md](../CONTRIBUTING.md#report-a-bug).

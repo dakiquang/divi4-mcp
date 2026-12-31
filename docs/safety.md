@@ -1,0 +1,62 @@
+# Permissions and safety
+
+[Documentation](../README.md#documentation)
+
+An AI client can make mistakes. This page says what the plugin checks, and what it cannot protect.
+
+## Three locks
+
+A tool runs only when all three allow it:
+
+1. **Easy MCP AI:** the tool is on under **Tools**, and the token or sign-in includes it.
+2. **WordPress:** the user of the AI has the permission in the table below, and may edit the page in question.
+3. **Divi Role Editor:** the role of that user has the matching right.
+
+| Ability | WordPress permission |
+|---|---|
+| `create-page` | Create posts of that type |
+| `add-section`, `add-row`, `apply-library-item`, `style-elements` | Edit the page |
+| `create-library-item` | Edit the page, create Library items |
+| `list-library-items`, `list-global-colors`, `list-presets` | `edit_posts` |
+| `update-global-colors` | `edit_theme_options` |
+| `update-presets` | `switch_themes` |
+| `list-template-conditions`, `create-template`, `update-template` | `edit_others_posts` and `edit_theme_options` |
+
+With WordPress's standard roles, editors can work on pages and the Library but cannot change colors, presets or templates.
+
+## What every write does
+
+- **Dry run.** With `dry_run: true` the call is checked and returns the planned result without saving. An open builder shows up as a warning.
+- **Version check.** A write needs the `version` of the last read. It is refused when something changed since, so it does not overwrite a change the AI has not seen.
+- **All or nothing.** A refused call changes no layout.
+- **Nothing else is touched.** Shortcodes outside the change stay the same, byte for byte. WordPress itself may rewrite characters such as `&` for an account without `unfiltered_html`; the reply then warns that the stored layout differs.
+- **A way back.** Edits of pages can be undone from revisions. For colors, presets and templates the reply holds the previous values. See [Undo](usage.md#undo).
+
+New pages are saved as drafts and new templates are turned off.
+
+## Open builders
+
+A Divi builder holds its own copy of the page, and of all colors and presets, and saves it over newer ones. Divi does not tell WordPress that a page is open in a builder. This plugin does, so that:
+
+- an edit with a tool of this plugin is refused while anyone has the page open
+- an edit with `wp_update_page_layout` of Easy MCP AI is refused while another user has it open
+- a change of colors or presets is refused while any Divi page or the Theme Builder is open
+- a change of templates is refused while anyone has the Theme Builder open
+
+After a builder is closed, wait about 3 minutes.
+
+It does not notice:
+
+- a builder that nobody has touched for an hour. Reload that tab before you save there
+- for `wp_update_page_layout`, a page that is open under the AI's own user. This is why the AI needs [its own user](connecting-clients.md#create-a-user-for-the-ai)
+- an open Theme Builder on a site where the Theme Builder was never saved. Close it before the AI creates the first template
+
+## What is not protected
+
+- **Published pages.** An edit goes live at once. Ask for a dry run first, or let the AI work on a copy.
+- **Changes that reach many pages.** A global color, a preset, a global Library item or a template changes every page that uses it.
+- **Caches.** The plugin clears Divi's own cache only, and WordPress tells other plugins as for any saved page. A cache plugin or CDN may keep showing the old page.
+- **What the AI reads.** Text on a page, such as a comment or a form entry, can contain instructions meant for the AI. Turn on only the tools a job needs, and check changes before you publish.
+- **Other tools.** Easy MCP AI has many tools beyond Divi. See [Limit its tools](installation.md#limit-its-tools).
+
+All calls are listed in the audit log of Easy MCP AI while it is on.
