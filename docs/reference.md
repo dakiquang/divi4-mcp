@@ -410,7 +410,6 @@ Stores a layout from [`export-layout`](#divi4-mcpexport-layout) or from Divi's o
 - `warnings` name modules this site does not have, code in the layout or its presets, and settings that point to IDs of the other site, such as menus, galleries and display conditions.
 - Dynamic content and display conditions that use a custom field starting with `_` are refused, also in presets, and so are custom fields and display conditions that this account could not set on a page itself. Dynamic content and conditions in another form than the one Divi 4.27 writes are refused, too: open and save the layout in the Visual Builder of the other site, and export it again. That includes a script in a Code module that has JSON with a key named `dynamic`.
 - Import files only from people you trust. A layout can hold scripts, which `warnings` names, and text made to show a hidden custom field in the excerpts of a published post is not always found.
-- Import only files you trust.
 
 To take an import back, delete the item in the Divi Library for good and undo the `change_ids` with [`undo-site-change`](#divi4-mcpundo-site-change), the last one first.
 
