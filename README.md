@@ -142,7 +142,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 | [Connect a client](docs/connecting-clients.md) | A user for the AI, browser sign-in, API tokens, Claude Code, Codex |
 | [Usage](docs/usage.md) | Pages, Library, colors, presets, templates, site settings and undo, with examples |
 | [Tool reference](docs/reference.md) | Every ability with its parameters, permission and reply |
-| [Skills](docs/skills.md) | What the three skills teach and how to install them |
+| [Skills](docs/skills.md) | What the four skills teach and how to install them |
 | [Permissions and safety](docs/safety.md) | Who may do what, what is refused and what is not protected |
 | [Troubleshooting](docs/troubleshooting.md) | Messages, causes and solutions |
 | [Changelog](CHANGELOG.md) | Changes in each version |
