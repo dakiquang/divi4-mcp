@@ -82,6 +82,9 @@ return static function ( int $admin ): void {
 	T::same( false, $remove( array( 'color_id' => $id, 'dry_run' => true ) )['saved'] ?? null, 'Divi\'s index of colors alone does not count' );
 	update_post_meta( $index, '_et_pb_section_background_color', $id );
 	T::refused( $remove( array( 'color_id' => $id ) ), 'still named', 'the page settings do' );
+	delete_post_meta( $index, '_et_pb_section_background_color' );
+	update_post_meta( $index, '_et_pb_old_content', "Before the builder: $id" );
+	T::refused( $remove( array( 'color_id' => $id ) ), 'still named', 'and so does what Divi puts back when its builder is turned off' );
 	wp_delete_post( $index, true );
 	$holder = $preset( array( 'module' => 'et_pb_blurb', 'name' => 'Holds the color', 'settings' => array( 'background_color' => $id ) ) );
 	T::refused( $remove( array( 'color_id' => $id ) ), 'Holds the color', 'a preset does' );

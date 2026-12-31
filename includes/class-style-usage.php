@@ -20,6 +20,8 @@ final class Style_Usage {
 
 	/** Settings of a whole page, outside its content, that take a global color. */
 	const PAGE_COLORS = array( '_et_pb_content_area_background_color', '_et_pb_section_background_color' );
+	/** What a post held before Divi's builder was turned on. It comes back when the builder is turned off. */
+	const OLD_CONTENT = '_et_pb_old_content';
 
 	private $colors;
 	private $presets;
@@ -255,7 +257,7 @@ final class Style_Usage {
 
 	/**
 	 * Refuses when any post names an ID, or another text that stands for a use. This looks further than the lists above: at posts in the Trash,
-	 * at the hidden copy a page has of a global element, and at layouts that cannot be parsed.
+	 * at the hidden copy a page has of a global element, at layouts that cannot be parsed, and at the content from before the builder.
 	 *
 	 * @param array $found  Other places that use it, as text.
 	 * @param int   $except A post that does not count.
@@ -265,16 +267,17 @@ final class Style_Usage {
 		$until  = microtime( true ) + self::SECONDS;
 		$hidden = 0;
 		$last   = 0;
+		$like   = '%' . $wpdb->esc_like( $id ) . '%';
 		$keys   = implode( ', ', array_fill( 0, count( self::PAGE_COLORS ), '%s' ) );
 		do {
 			// phpcs:ignore WordPress.DB -- only what is stored now counts.
-			$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND ID <> %d AND post_type <> 'revision' AND ( post_content LIKE %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ( $keys ) AND meta_value = %s ) ) ORDER BY ID LIMIT %d", array_merge( array( $last, $except, '%' . $wpdb->esc_like( $id ) . '%' ), self::PAGE_COLORS, array( $id, self::BATCH ) ) ) );
+			$posts = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID > %d AND ID <> %d AND post_type <> 'revision' AND ( post_content LIKE %s OR ID IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE ( meta_key IN ( $keys ) AND meta_value = %s ) OR ( meta_key = %s AND meta_value LIKE %s ) ) ) ORDER BY ID LIMIT %d", array_merge( array( $last, $except, $like ), self::PAGE_COLORS, array( $id, self::OLD_CONTENT, $like, self::BATCH ) ) ) );
 			self::require_database();
 			foreach ( $posts as $post ) {
 				$last = (int) $post->ID;
 				// Divi's own index of colors may name some that are gone.
 				$content = preg_replace( '/\sglobal_colors_info="[^"]*"/', '', $post->post_content );
-				if ( null !== $content && false === stripos( $content, $id ) && false !== stripos( $post->post_content, $id ) && ! self::has_page_color( $last, $id ) ) {
+				if ( null !== $content && false === stripos( $content, $id ) && false !== stripos( $post->post_content, $id ) && ! self::has_page_color( $last, $id ) && false === stripos( (string) get_post_meta( $last, self::OLD_CONTENT, true ), $id ) ) {
 					continue;
 				}
 				if ( self::may_name( $post ) ) {
@@ -293,7 +296,7 @@ final class Style_Usage {
 			if ( $more > 0 ) {
 				$list[] = sprintf( '%d more, some of which this account may not see', $more );
 			}
-			throw new Refusal( sprintf( '%1$s is still named in: %2$s. Posts in the Trash count too. Nothing was changed.', $what, implode( '; ', $list ) ) );
+			throw new Refusal( sprintf( '%1$s is still named in: %2$s. Posts in the Trash count too, and so does the content a post had before Divi\'s builder was turned on. Nothing was changed.', $what, implode( '; ', $list ) ) );
 		}
 	}
 

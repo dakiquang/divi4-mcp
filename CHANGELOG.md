@@ -11,6 +11,7 @@ Fixes for 0.3.0. Stored changes and tool choices stay.
 - Fixed: for such an account, the revision WordPress makes when a Library item is renamed or restored lost its code. The item itself kept it.
 - Fixed: moving a Library item or template to the Trash or back could replace a save someone else made at the same moment with the text from before.
 - Fixed: `inspect-styles` did not count a global color in the page settings of a page without a Divi layout. `remove-unused-styles` did find it.
+- Fixed: `remove-unused-styles` did not look at the content a post had before Divi's builder was turned on, which comes back when the builder is turned off.
 - Fixed: with a full list of changes, a call that changed nothing removed the oldest change that could be undone.
 - Fixed: an account that may change presets but not theme options can list and undo its own changes of presets, as documented.
 - Fixed: checking who may use `list-site-changes` and `undo-site-change` caused a PHP error when Easy MCP AI was not active.

@@ -643,7 +643,7 @@ Removes one global color or one preset that nothing uses. Otherwise it is refuse
 { "version": "<version>", "color_id": "gcid-3e0c1b52-8a55-4c0e-9f4e-0d6f1f2f7a10" }
 ```
 
-It looks at all posts of the site, including those in the Trash, and for a color also at the presets and Divi's page settings. The default preset of a module and the colors of the Customizer stay.
+It looks at all posts of the site, including those in the Trash and the content a post had before Divi's builder was turned on, and for a color also at the presets and Divi's page settings. The default preset of a module and the colors of the Customizer stay.
 
 It does not look at revisions. A removed color keeps showing in an old revision that you restore. An element that had a removed preset follows the default preset of its module instead.
 
