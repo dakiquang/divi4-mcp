@@ -58,7 +58,7 @@ Nhiều công cụ ghi và xóa được bật sẵn. Trước khi kết nối A
 
 Bốn công cụ in đậm thuộc nhóm **Destructive** vì có thể thay cả trang hoặc đổi nhiều trang cùng lúc. Nếu AI chỉ viết nội dung thì để tắt hai dòng cuối.
 
-Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác, cần `wp_list_revisions` và `wp_restore_revision`.
+Muốn sửa module, cần bật thêm `wp_get_page_layout`, `wp_list_layout_elements` và `wp_update_page_layout` của Easy MCP AI. Muốn hoàn tác, cần `wp_list_revisions` và `wp_restore_revision`. Muốn sửa trang đang công khai qua bản sao, cần `wp_duplicate_post`, `wp_create_preview_link` và `wp_republish_post` (công cụ cuối nằm ở nhóm **Destructive**).
 
 **Multisite:** quản trị mạng tải hai plugin lên, sau đó từng site cần dùng tự kích hoạt và cài đặt. Công cụ, token và cài đặt thuộc riêng từng site. Đừng dùng **Network Activate**: hai plugin sẽ bật trên mọi site, kể cả site chưa ai giới hạn công cụ.
 
@@ -145,6 +145,8 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 
 - "Đọc trang 42 và liệt kê các section, module."
 - "Ở trang 42, đổi tiêu đề thành 'Đội ngũ'. Cho xem trước, chưa lưu."
+- "Đổi số 0900 123 456 thành 0911 000 111 ở mọi chỗ trên trang 42. Làm trên bản sao và cho tôi link xem trước."
+- "Thay logo cũ (ảnh 310) bằng ảnh 415 trên trang 42."
 - "Tạo trang nháp 'About us' có header lớn, ba cột giá trị của công ty và nút liên hệ."
 - "Thêm một section hai cột bên dưới section thứ hai của trang 42."
 - "Cho nút ở section đầu của trang 42 dẫn tới phần liên hệ."
@@ -162,12 +164,19 @@ Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần l�
 | Việc | Điều xảy ra |
 |---|---|
 | Trang mới | Luôn lưu nháp |
-| Sửa trang đã xuất bản | Lên site ngay. Hãy nhờ AI cho xem trước |
+| Sửa trang đã xuất bản | Lên site ngay. Hãy nhờ AI làm trên bản sao, hoặc cho xem trước |
 | Mẫu Library global | Vẫn liên kết. Sửa mẫu thì mọi trang đang dùng đổi theo |
 | Màu hoặc preset | Mọi trang đang dùng đổi theo |
 | Preset đặt làm mặc định | Đổi mọi phần tử cùng loại chưa có preset riêng, trên cả site |
 | Template mới | Đang tắt, nên chưa trang nào đổi cho tới khi bật |
 | Template không có header hoặc footer riêng | Dùng layout của template mặc định. Sửa layout đó là đổi cả site |
+
+**Sửa trang đang công khai qua bản sao:** AI nhân bản trang thành bản nháp, sửa bản nháp và gửi link xem trước. Khi bạn đồng ý, AI đưa bản nháp thay vào trang gốc. Địa chỉ trang giữ nguyên.
+
+- Đừng sửa trang gốc trong lúc bản sao chờ duyệt: bản sao sẽ thay cả trang mà không cảnh báo.
+- Giữ nguyên tiêu đề của bản sao, vì nó sẽ thành tiêu đề của trang.
+- Ai có link xem trước đều mở được bản sao. Link có hạn 1 giờ, xin dài hơn được, tối đa 24 giờ.
+- Mẫu Library global, màu, preset và template dùng chung cho nhiều trang, nên sửa chúng là lên site ngay, kể cả khi đang làm trên bản sao.
 
 **Trước khi đổi màu, preset và template,** hãy đóng mọi Divi Builder và chờ khoảng 3 phút. Builder đang mở giữ bản riêng của toàn bộ màu và preset, rồi lưu đè lên bản mới hơn. Plugin từ chối các thay đổi này khi nhận ra builder đang mở, nhưng không nhận ra builder bị bỏ yên hơn 1 giờ: hãy tải lại tab đó trước khi bấm lưu.
 
@@ -182,7 +191,7 @@ Lưu xong, mở trang để kiểm trên máy tính và điện thoại. Công c
 | Preset | Lịch sử preset trong Visual Builder, hoặc giá trị cũ trong kết quả |
 | Template | Nhờ AI khôi phục trạng thái cũ có trong kết quả, hoặc tắt template |
 
-Với màu và template, giá trị cũ chỉ nằm trong kết quả trả về. Hãy kiểm tra xong rồi mới đóng cuộc trò chuyện.
+Change history của Easy MCP AI có ghi thay đổi về màu, preset và template nhưng không khôi phục được. Giá trị cũ nằm trong kết quả trả về. Hãy kiểm tra xong rồi mới đóng cuộc trò chuyện.
 
 ## 8. Khi gặp lỗi
 
@@ -196,6 +205,7 @@ Với màu và template, giá trị cũ chỉ nằm trong kết quả trả về
 | "… changed since it was read" | Có người vừa lưu. Đọc lại rồi sửa lại |
 | "… has post … open in the editor" | Nhờ người đó đóng builder, chờ khoảng 3 phút rồi thử lại |
 | "These pages are open in an editor …" / "… has the Theme Builder open …" | Đóng mọi Divi Builder trên site, chờ khoảng 3 phút rồi thử lại |
+| "Nothing was changed: the texts or the image were not found …" | Ghi chữ đúng như hiện trên trang, không kèm HTML, đúng hoa thường. Chữ có một phần in đậm hoặc là link thì không tìm được nguyên cụm |
 | "Divi's Role Editor does not give this account …" | Cho phép quyền đó trong **Divi → Role Editor** |
 | "WordPress's save filters also change the rest of the page" | Trang có HTML mà tài khoản này không được đăng, ví dụ iframe. Nhờ tài khoản có quyền thực hiện |
 | Vẫn thấy trang cũ | Xóa cache của plugin cache hoặc CDN |
@@ -204,7 +214,7 @@ Danh sách đầy đủ có ở [Troubleshooting](troubleshooting.md) (tiếng A
 
 ## 9. Cập nhật và gỡ bỏ
 
-**Cập nhật:** WordPress không báo có bản mới, vì plugin không nằm trên WordPress.org. Muốn nhận tin, chọn **Watch → Custom → Releases** trên GitHub. Tải file ZIP mới lên như lần đầu, chọn thay bản hiện tại, xem công cụ mới ở **Tools** và copy lại các skill. [Changelog](../CHANGELOG.md) ghi thay đổi của từng bản.
+**Cập nhật:** WordPress không báo có bản mới, vì plugin không nằm trên WordPress.org. Muốn nhận tin, chọn **Watch → Custom → Releases** trên GitHub. Tải file ZIP mới lên như lần đầu, chọn thay bản hiện tại, bật công cụ mới ở **Tools** nếu cần (công cụ ghi mới đang tắt, các lựa chọn cũ giữ nguyên) và copy lại các skill. [Changelog](../CHANGELOG.md) ghi thay đổi của từng bản.
 
 **Gỡ bỏ:** tắt rồi xóa Divi 4 MCP trong **Plugins**. Plugin không có cài đặt hay bảng dữ liệu riêng. Trang, mẫu Library, màu, preset và template vẫn là nội dung Divi bình thường.
 

@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (31 December 2026)
 
-- New: `replace-in-layout` replaces texts, or one image with another, everywhere on a page, in a Library item or in a Theme Builder layout. It lists each change, and each place it left alone with the reason.
+- New: `replace-in-layout` replaces texts, or one image with another, everywhere on a page, in a Library item or in a Theme Builder layout. It lists each change, and each place it left alone with the reason. It starts switched off: turn it on under **Easy MCP AI → Tools**.
+- Skill `divi4` and the usage guide: how to change a published page through a copy with a preview link, and how to undo it. Easy MCP AI has the tools for this.
+- Documentation: how approvals of Easy MCP AI work with these tools.
 
 ## 0.1.1 (31 December 2026)
 

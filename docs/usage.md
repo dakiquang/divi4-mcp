@@ -6,7 +6,9 @@ Ask in plain language. Name the page and the exact change. The sections below sh
 
 - [Work safely](#work-safely)
 - [Read and edit a page](#read-and-edit-a-page)
+- [Change a published page through a copy](#change-a-published-page-through-a-copy)
 - [Build a new page](#build-a-new-page)
+- [Replace text and images](#replace-text-and-images)
 - [Reuse designs from the Divi Library](#reuse-designs-from-the-divi-library)
 - [Colors and presets](#colors-and-presets)
 - [Links within a page](#links-within-a-page)
@@ -16,7 +18,7 @@ Ask in plain language. Name the page and the exact change. The sections below sh
 ## Work safely
 
 1. Close the page in the Divi builder. For colors, presets and templates, close every Divi builder on the site and wait about 3 minutes.
-2. Ask for a dry run before a change to a published page, and before a change that reaches many pages.
+2. Change a published page [through a copy](#change-a-published-page-through-a-copy), or ask for a dry run first. Also ask for one before a change that reaches many pages.
 3. After saving, look at the page on desktop and phone. The tools report what was stored, not how it looks.
 
 [Permissions and safety](safety.md) explains what is checked.
@@ -51,6 +53,25 @@ This call of `wp_update_page_layout` adds a text module to a column and fills it
 ```
 
 `0.0.0` is the [address](reference.md#addresses) of the first column of the first row in the first section. `$op1` is the module that the first operation adds.
+
+## Change a published page through a copy
+
+- "Change the phone number on page 42. Work on a copy and give me a preview link."
+- "Looks good, put it live."
+
+| Step | Tool of Easy MCP AI |
+|---|---|
+| Copy the page as a draft | `wp_duplicate_post` |
+| Edit the copy | The tools on this page |
+| Give you a link to look at it without signing in | `wp_create_preview_link` |
+| Put the copy in place of the page, after you agree | `wp_republish_post`. It counts as **Destructive**, so [turn it on](installation.md#turn-the-tools-on) first |
+
+The page keeps its address, and the copy goes to the trash.
+
+- **Do not edit the page while the copy waits.** The copy replaces it, and nobody is warned. With the [skill](skills.md) `divi4`, the client is told to check for this first.
+- **Keep the title of the copy.** It becomes the title of the page.
+- **The preview link** works for an hour unless you ask for more, up to 24 hours. Anyone who has it can see the copy.
+- **Global Library items, colors, presets and templates are shared.** Changing one is live at once, also while you work on a copy.
 
 ## Build a new page
 
@@ -114,8 +135,9 @@ Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditio
 | Change | How to undo it |
 |---|---|
 | Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
+| Page that was replaced by a copy | The same. The title comes back too |
 | Global color | Ask the AI to send back the previous values from the reply of the change |
 | Preset | Use the preset history in the Visual Builder, or ask for the previous settings from the reply |
 | Template | Ask the AI to restore the previous state from the reply, or turn the template off |
 
-For colors and templates the previous values are only in the reply. Check such a change before you close the conversation.
+The change history of Easy MCP AI lists changes of colors, presets and templates, but cannot put them back. The previous values are in the reply. Check such a change before you close the conversation.

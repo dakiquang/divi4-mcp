@@ -69,6 +69,8 @@ The four in bold count as **Destructive**, because they can replace a page or ch
 
 Editing modules also needs `wp_get_page_layout`, `wp_list_layout_elements` and `wp_update_page_layout` of Easy MCP AI. Undo needs `wp_list_revisions` and `wp_restore_revision`.
 
+To change published pages [through a copy](usage.md#change-a-published-page-through-a-copy), turn on `wp_duplicate_post`, `wp_create_preview_link` and `wp_republish_post`. The last one is in **Destructive**.
+
 Next: [connect a client](connecting-clients.md).
 
 ## Multisite
@@ -91,7 +93,7 @@ WordPress does not announce new versions of Divi 4 MCP, because it is not in the
 
 1. Read the [changelog](../CHANGELOG.md).
 2. Upload the new `divi4-mcp.zip` as before and choose to replace the current version.
-3. Look at **Easy MCP AI → Tools** for new tools.
+3. Look at **Easy MCP AI → Tools** for new tools. Your choices for the others stay, and new tools that write start switched off.
 4. If you use the [skills](skills.md), copy them again.
 
 After an update of Divi or Easy MCP AI, let the AI read a page and do a dry run on staging before you go on.

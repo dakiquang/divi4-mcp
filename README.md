@@ -16,6 +16,7 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 ## What you can ask for
 
 - "Create a draft page 'About us' with a large header, three columns with our values and a contact button."
+- "Change our phone number everywhere on page 42. Work on a copy and give me a preview link."
 - "Save the price table of page 42 to the Library and add it to page 57."
 - "Make a global color for our green and use it for all buttons on page 42."
 - "Create a template for the search page with its own footer. Leave it off."
@@ -26,6 +27,8 @@ Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org
 |---|---|---|
 | Read the page tree and module fields | Yes | Yes |
 | Edit, add, remove, move and duplicate modules | Yes | Yes |
+| Work on a copy of a published page, preview it, put it live | Yes | Yes |
+| Replace a text or an image everywhere on a page | No | Yes |
 | Start a new page, add empty sections and rows | No | Yes |
 | Use Divi Library items, save a page or a part of it as an item | No | Yes |
 | Create, assign and switch Theme Builder templates | No (lists templates, edits layouts) | Yes |
@@ -132,6 +135,7 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 - Specialty sections cannot be created, only duplicated.
 - Global colors, presets and templates cannot be deleted. The four colors from the Customizer are read-only.
 - The default template of the Theme Builder cannot be changed.
+- Text and images are replaced on one page per call.
 - Corners, borders and shadows are set through custom CSS in a preset, except on buttons.
 - Canvas, Loop Builder, Interactions, Components and Design Variables exist only in Divi 5 and are out of scope. So is converting Divi 4 content to Divi 5.
 

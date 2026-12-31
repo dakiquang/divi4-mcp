@@ -35,6 +35,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | "… has the Theme Builder open …" | Close it and wait about 3 minutes |
 | "Divi's Role Editor does not give this account …" | Allow it for that role under **Divi → Role Editor** |
 | "WordPress's save filters also change the rest of the page" | The page holds HTML this user may not post, such as an iframe. Let a user who may post it make the edit |
+| "Nothing was changed: the texts or the image were not found …" | Give the text as it shows on the page, without HTML, with the same capitals. A text that is partly bold or a link is not found as a whole. The message lists what was found but left alone |
 | "The Divi Builder is off for post type …" | Turn it on under **Divi → Theme Options → Builder** |
 | "Post … holds content that is not a Divi 4 layout" | The page was made with another editor. Create a new page |
 | "… in a form that cannot be edited here" | Open the page in the Visual Builder, save it and try again |
@@ -45,6 +46,7 @@ A refused call changes no layout. Read the message first: it says what was wrong
 | Symptom | Cause and solution |
 |---|---|
 | The old page still shows | A cache plugin or CDN keeps it. Clear the cache, and check in a private window |
+| An edit of a page disappeared after a copy went live | The page was edited while the copy waited. Restore the edit from the revisions of the page |
 | A change of a color or preset disappeared | A builder that was left open saved its own copy. Close or reload all builders, then make the change again |
 | A preset setting has no effect | The element may have its own value for that setting, which wins. Divi also leaves out a value that equals its default |
 | Another font shows | The name must match Google Fonts exactly. A wrong name is not refused |

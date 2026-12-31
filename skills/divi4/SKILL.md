@@ -1,6 +1,6 @@
 ---
 name: divi4
-description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, use the Divi Library, global colors or presets, or create Theme Builder templates.
+description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, or create Theme Builder templates.
 ---
 
 # Divi 4 through MCP
@@ -16,6 +16,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | New sections or rows, also on an empty page | `…add_section`, `…add_row` |
 | Replace a text or an image everywhere on a page | `…replace_in_layout` |
 | Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item` |
+| Work on a copy of a published page | `wp_duplicate_post`, `wp_create_preview_link`, `wp_republish_post` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
 | Give elements of a page a preset, a global color or an ID | `…style_elements` |
@@ -28,7 +29,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 1. **Never write Divi shortcodes yourself**, and never change a Divi page with `wp_update_page` or another tool that writes the whole content.
 2. **Read first, then change.** Every change needs the `version` of the last read or the last reply. If it is refused because something changed, read again and check that your change still makes sense.
 3. **Look up field names.** Get a module's fields from `wp_list_layout_elements` with `type` and `tab: "all"`; without `tab` only the content fields are listed. Do not guess.
-4. **Dry run first** when the page is published, and for every change that reaches several pages: colors, presets, templates, global Library items.
+4. **Edit a published page through a copy**, as described below, unless the person wants the change live at once. **Dry run first** when you do edit it directly, and for every change that reaches several pages: colors, presets, templates, global Library items.
 5. **Make related changes in one call.** A refused call changes no layout.
 6. **Do not invent facts** such as prices, names, reviews or contact details. Leave a clear placeholder and tell the person.
 7. **Leave new pages as drafts.** Publish, or turn a template on, only when the person asked for it.
@@ -78,7 +79,23 @@ A fullwidth section takes only fullwidth modules, such as `et_pb_fullwidth_heade
 
 Read it, find the element by its text, change only that, read the reply. Undo with `wp_list_revisions` and `wp_restore_revision`.
 
-For the same text or image in several places, use `…replace_in_layout`, with `dry_run: true` first. Give the text as a visitor reads it, without HTML. Read `skipped` in the reply: it names links, settings and global elements that still hold the old text or image. Change those with `wp_update_page_layout` or in the Library item, or tell the person about them.
+### A published page
+
+1. Read the page and keep its `version`.
+2. `wp_duplicate_post` with only the `post_id`. The copy is a draft. Do not send a `title`: the title of the copy replaces the title of the page later.
+3. Read the copy, edit it, and give the person a link from `wp_create_preview_link`. It works for an hour unless you ask for longer, and anyone who has it can open it. Make a new link after another edit.
+4. Wait until the person agrees.
+5. Read the page again. If its `version` is not the one from step 1, someone changed it in the meantime, and `wp_republish_post` would overwrite that change without a warning. Tell the person, and make the edit again on a new copy.
+6. `wp_republish_post` with the `copy_id`. The page keeps its ID and address, and the copy goes to the trash. Never publish the copy itself: that makes a second page.
+7. To undo, use `wp_restore_revision` with the `revision_id` from the reply.
+
+`wp_republish_post` is often switched off. If it is not in your tool list, say so before you start. A copy does not protect what pages share: a change of a global Library item, color, preset or template is live at once.
+
+### The same text or image in several places
+
+Use `…replace_in_layout`, with `dry_run: true` first. Give the text as a visitor reads it, without HTML. Read `skipped` in the reply: it names links, settings and global elements that still hold the old text or image. Change those with `wp_update_page_layout` or in the Library item, or tell the person about them. A phone link such as `tel:0900123456` is one of them: change it with `set_link`.
+
+### Global Library items
 
 A page may use a global Library item. Its content belongs to the Library: a change there shows on every page that uses it. Tell the person before you edit one.
 

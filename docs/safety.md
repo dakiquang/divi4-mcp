@@ -43,7 +43,7 @@ With approvals turned on in Easy MCP AI, a call waits until a person approves it
 A Divi builder holds its own copy of the page, and of all colors and presets, and saves it over newer ones. Divi does not tell WordPress that a page is open in a builder. This plugin does, so that:
 
 - an edit with a tool of this plugin is refused while anyone has the page open
-- an edit with `wp_update_page_layout` of Easy MCP AI is refused while another user has it open
+- an edit with `wp_update_page_layout` of Easy MCP AI is refused while another user has it open, and so is putting a copy in its place with `wp_republish_post`
 - a change of colors or presets is refused while any Divi page or the Theme Builder is open
 - a change of templates is refused while anyone has the Theme Builder open
 
@@ -52,12 +52,13 @@ After a builder is closed, wait about 3 minutes.
 It does not notice:
 
 - a builder that nobody has touched for an hour. Reload that tab before you save there
-- for `wp_update_page_layout`, a page that is open under the AI's own user. This is why the AI needs [its own user](connecting-clients.md#create-a-user-for-the-ai)
+- for `wp_update_page_layout` and `wp_republish_post`, a page that is open under the AI's own user. This is why the AI needs [its own user](connecting-clients.md#create-a-user-for-the-ai)
 - an open Theme Builder on a site where the Theme Builder was never saved. Close it before the AI creates the first template
 
 ## What is not protected
 
-- **Published pages.** An edit goes live at once. Ask for a dry run first, or let the AI work on a copy.
+- **Published pages.** An edit goes live at once. Let the AI [work on a copy](usage.md#change-a-published-page-through-a-copy), or ask for a dry run first.
+- **A page that is edited while its copy waits.** `wp_republish_post` puts the copy in its place and does not warn about the newer edit. A revision keeps it.
 - **Changes that reach many pages.** A global color, a preset, a global Library item or a template changes every page that uses it.
 - **Caches.** The plugin clears Divi's own cache only, and WordPress tells other plugins as for any saved page. A cache plugin or CDN may keep showing the old page.
 - **What the AI reads.** Text on a page, such as a comment or a form entry, can contain instructions meant for the AI. Turn on only the tools a job needs, and check changes before you publish.
