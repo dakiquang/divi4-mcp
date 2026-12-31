@@ -625,7 +625,7 @@ It is refused when:
 
 **Returns** `saved`, `undone`, `items` with the values before and after, and a new `change_id`, because an undo can be undone too.
 
-**Permission:** the same as for the change.
+**Permission:** the same as for a change of that kind. To bring back a removed preset, `switch_themes` is enough.
 
 ### `divi4-mcp/remove-unused-styles`
 

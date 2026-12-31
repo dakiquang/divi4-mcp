@@ -24,7 +24,7 @@ A tool runs only when all three allow it:
 | `update-global-colors`, `update-site-design` | `edit_theme_options` |
 | `update-presets` | `switch_themes` |
 | `list-template-conditions`, `create-template`, `update-template` | `edit_others_posts` and `edit_theme_options` |
-| `list-site-changes`, `undo-site-change` | What the change itself needs |
+| `list-site-changes`, `undo-site-change` | What a change of that kind needs. For a preset that is `switch_themes`, also when it was removed |
 | `remove-unused-styles` | `edit_theme_options`, and `switch_themes` for a preset |
 
 With WordPress's standard roles, editors can work on pages and the Library but cannot change colors, presets or templates.

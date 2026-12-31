@@ -182,7 +182,7 @@ final class Bridge {
 
 	/** Why this account may not change global colors, or null. */
 	public static function color_refusal(): ?string {
-		return Divi_Access::field_refusal( 'color', 'color_option' );
+		return self::site_problem() ?? Divi_Access::field_refusal( 'color', 'color_option' );
 	}
 
 	/** Why this account may not set this field of a module in a preset, or null. */

@@ -355,7 +355,8 @@ final class Template_Abilities {
 						}
 					}
 					if ( $id > 0 && 'trash' === get_post_status( $id ) ) {
-						foreach ( array_merge( array( $id ), array_column( $template['layouts'], 'layout_id' ) ) as $post_id ) {
+						// The template comes last: when a layout cannot be restored, it is still in the Trash and the call can be repeated.
+						foreach ( array_merge( array_column( $template['layouts'], 'layout_id' ), array( $id ) ) as $post_id ) {
 							Theme_Builder::restore( $post_id );
 						}
 					}

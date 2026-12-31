@@ -92,8 +92,8 @@ final class Template_Items {
 				Theme_Builder::trash( (int) $id );
 				continue;
 			}
-			// Divi would leave out a layout that is not published, without a word.
-			foreach ( array_merge( array( (int) $id ), array_column( $template['layouts'], 'layout_id' ) ) as $post_id ) {
+			// Divi would leave out a layout that is not published, without a word. The template comes last, so this can be repeated after an error.
+			foreach ( array_merge( array_column( $template['layouts'], 'layout_id' ), array( (int) $id ) ) as $post_id ) {
 				Theme_Builder::restore( $post_id );
 			}
 			Theme_Builder::store( $template, $template['generated_name'] ?? false );

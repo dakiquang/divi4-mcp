@@ -238,6 +238,12 @@ return static function ( int $admin ): void {
 	T::same( array( true, $at ), array( $undo( $binned )['saved'] ?? null, $list()[ $place ]['use_on'] ?? null ), 'so can moving it to the Trash' );
 	$bin( $place, array( 'trashed' => true ) );
 	T::same( array( true, $at ), array( $bin( $place, array( 'trashed' => false ) )['saved'] ?? null, $list()[ $place ]['use_on'] ?? null ), 'and it can be restored with its places' );
+	$bin( $place, array( 'trashed' => true ) );
+	wp_trash_post( $embed );
+	$lock = Divi4_MCP\Bridge::lock( $embed );
+	T::refused( $bin( $place, array( 'trashed' => false ) ), 'being saved', 'a template is not restored while its layout is being saved' );
+	Divi4_MCP\Bridge::unlock( $embed, $lock );
+	T::same( array( true, $at, $code ), array( $bin( $place, array( 'trashed' => false ) )['saved'] ?? null, $list()[ $place ]['use_on'] ?? null, T::content( $embed ) ), 'and the same call works afterwards' );
 	$moved = $bin( $place, array( 'use_on' => array() ) );
 	T::refused( $undo( $moved ), 'not a place', 'but a place that is gone is not given back' );
 	wp_set_current_user( T::user( 'administrator' ) );

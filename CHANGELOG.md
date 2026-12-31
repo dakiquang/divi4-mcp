@@ -14,7 +14,7 @@ Fixes for 0.3.0. Stored changes and tool choices stay.
 - Fixed: `remove-unused-styles` did not look at the content a post had before Divi's builder was turned on, which comes back when the builder is turned off.
 - Fixed: with a full list of changes, a call that changed nothing removed the oldest change that could be undone.
 - Fixed: an account that may change presets but not theme options can list and undo its own changes of presets, as documented.
-- Fixed: checking who may use `list-site-changes` and `undo-site-change` caused a PHP error when Easy MCP AI was not active.
+- Fixed: checking who may use `list-site-changes` and `undo-site-change` caused a PHP error when Easy MCP AI was not active. So did removing a global color with `remove-unused-styles`.
 - Documentation: a copy of a template keeps sharing a layout with the default template.
 
 ## 0.3.0 (31 December 2026)
