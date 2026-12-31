@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (1 January 2027)
 
 Twelve new tools. Those that write start switched off, so turn on what you need under **Easy MCP AI → Tools**.
 
