@@ -25,6 +25,9 @@ The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_pa
 | [`divi4-mcp/list-template-conditions`](#divi4-mcplist-template-conditions) | No | No |
 | [`divi4-mcp/create-template`](#divi4-mcpcreate-template) | Yes | No |
 | [`divi4-mcp/update-template`](#divi4-mcpupdate-template) | Yes | Yes |
+| [`divi4-mcp/get-site-design`](#divi4-mcpget-site-design) | No | No |
+| [`divi4-mcp/update-site-design`](#divi4-mcpupdate-site-design) | Yes | Yes |
+| [`divi4-mcp/clear-css-cache`](#divi4-mcpclear-css-cache) | Yes | No |
 | [`divi4-mcp/list-site-changes`](#divi4-mcplist-site-changes) | No | No |
 | [`divi4-mcp/undo-site-change`](#divi4-mcpundo-site-change) | Yes | Yes |
 | [`divi4-mcp/remove-unused-styles`](#divi4-mcpremove-unused-styles) | Yes | Yes |
@@ -502,9 +505,81 @@ Changes the name, conditions or areas of a template, turns it on or off, or move
 
 **Permission:** `edit_others_posts` and `edit_theme_options`.
 
+## Site design
+
+### `divi4-mcp/get-site-design`
+
+Reads the design settings of the whole site: fonts, text sizes, Customizer colors, logo, navigation, social links and the default color palette.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | No | Also returns the design settings and custom CSS of this page |
+| `with_code` | boolean | No | Also returns the custom CSS of the site and the integration code. Default `false` |
+
+```json
+{ "post_id": 42 }
+```
+
+**Returns** `settings`, which `update-site-design` can change, with their `version`, and for reading only:
+
+- `typography`, `layout` and `colors` from the Customizer
+- `integration`: for each place of Divi's integration code, whether it is on and holds code
+- `custom_css_bytes`, the size of the custom CSS
+
+API keys and account names are never returned. The integration code itself goes only to accounts with `manage_options` and `unfiltered_html`. On a multisite network only network administrators have both.
+
+**Permission:** `edit_posts`, and for `post_id` edit the page.
+
+### `divi4-mcp/update-site-design`
+
+Changes design settings of the whole site. This changes every page at once. What you leave out stays as it is.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `version` | string | Yes | From `get-site-design` |
+| `heading_font` | string | No | Name of a font in Divi, such as `Lora`. `none` uses Divi's default |
+| `body_font` | string | No | The same for the other text |
+| `logo_id` | integer | No | ID of an image in the Media Library. `0` uses Divi's own logo |
+| `fixed_nav` | boolean | No | Whether the navigation bar stays at the top while scrolling |
+| `back_to_top` | boolean | No | Shows the back-to-top button |
+| `social` | object | No | `facebook`, `x`, `instagram` and `rss`, each with `show` and `url` |
+| `color_palette` | array | No | The eight colors that Divi's color picker offers. Changes no page |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "version": "<version>", "heading_font": "Lora", "social": { "instagram": { "show": true, "url": "https://example.com/profile" } } }
+```
+
+Modules and presets with a font of their own keep it. The logo, navigation bar and social links show only where the theme's own header or footer is used, not in one made in the Theme Builder.
+
+Close the Theme Options and the Customizer first. Both save all their settings, and this plugin does not notice when they are open.
+
+**Returns** `saved`, `settings`, the previous settings, the new `version`, and `change_id` for [`undo-site-change`](#divi4-mcpundo-site-change).
+
+**Permission:** `edit_theme_options`. In Divi's Role Editor, fonts also need the Theme Customizer and the other settings the Theme Options.
+
+### `divi4-mcp/clear-css-cache`
+
+Deletes the CSS files that Divi generated. Divi writes them again when a page is opened. Edits with these tools already clear the CSS they affect, so use this only when a page still shows an old design.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `post_id` | integer | No | One page. Leave out for the whole site |
+| `dry_run` | boolean | No | Default `false` |
+
+```json
+{ "post_id": 42 }
+```
+
+Clearing the whole site also clears the page cache of many cache plugins, so it works once in five minutes.
+
+**Returns** `saved` and `cleared`, which is `page` or `site`.
+
+**Permission:** edit the page, or `edit_theme_options` for the whole site.
+
 ## Undo and clean up
 
-`update-global-colors`, `update-presets`, `create-template`, `update-template`, `update-library-item` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
+`update-global-colors`, `update-presets`, `create-template`, `update-template`, `update-library-item`, `update-site-design` and the two tools below that write are remembered: the last 50 changes of the last 30 days, or fewer when they are large. Changes made in Divi itself are not.
 
 ### `divi4-mcp/list-site-changes`
 

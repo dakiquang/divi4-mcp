@@ -140,13 +140,23 @@ A new template is turned off, so no page changes until you turn it on. An area y
 
 Tools: [`list-template-conditions`](reference.md#divi4-mcplist-template-conditions), [`create-template`](reference.md#divi4-mcpcreate-template), [`update-template`](reference.md#divi4-mcpupdate-template).
 
+## Fonts, logo and other settings of the site
+
+- "Which fonts and colors does this site use?"
+- "Use Lora for all headings. Show me first what changes."
+- "Page 42 still shows the old design. Clear its CSS."
+
+A change here reaches every page at once, except modules and presets with a font of their own. Close the Theme Options and the Customizer first.
+
+Tools: [`get-site-design`](reference.md#divi4-mcpget-site-design), [`update-site-design`](reference.md#divi4-mcpupdate-site-design), [`clear-css-cache`](reference.md#divi4-mcpclear-css-cache).
+
 ## Undo
 
 | Change | How to undo it |
 |---|---|
 | Page, Library item or layout | Ask "Undo the last change on page 42", which uses `wp_list_revisions` and `wp_restore_revision`. Or use **Easy MCP AI → Change history** |
 | Page that was replaced by a copy | The same. The title comes back too |
-| Global color, preset, template, or name and categories of a Library item | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
+| Global color, preset, template, site setting, or name and categories of a Library item | Ask "Undo the last color change" or "Which changes did you make to presets this week?" |
 
 Tools for the last row: [`list-site-changes`](reference.md#divi4-mcplist-site-changes) and [`undo-site-change`](reference.md#divi4-mcpundo-site-change). They reach back 30 days, or 50 changes, and cover what tools of this plugin changed. For a change made in Divi itself, use the history in Divi. The change history of Easy MCP AI lists changes of colors, presets and templates too, but cannot put them back. Library items and templates that went to the Trash can also be restored from there, as long as WordPress keeps them.
 

@@ -25,6 +25,7 @@ final class Site_Changes {
 		'presets'   => Preset_Items::class,
 		'templates' => Template_Items::class,
 		'library'   => Library_Items::class,
+		'settings'  => Setting_Items::class,
 	);
 
 	/**

@@ -20,6 +20,8 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
 | Where a color or preset is used | `…inspect_styles` |
+| Fonts, colors and settings of the site | `…get_site_design`, `…update_site_design`, `…clear_css_cache` |
+| Undo site-wide changes, remove unused styles | `…list_site_changes`, `…undo_site_change`, `…remove_unused_styles` |
 | Give elements of a page a preset, a global color or an ID | `…style_elements` |
 | Theme Builder | `…list_template_conditions`, `…create_template`, `…update_template` |
 
@@ -116,6 +118,12 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - Corners, borders and shadows cannot be set as fields through these tools, except the corners and border of buttons. Use `custom_css_main_element` in a preset, such as `border-radius:8px;overflow:hidden;`.
 
 If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use the first to style a page or site and the second when the look is still open.
+
+## Fonts and settings of the site
+
+- Before you design a new page, read `…get_site_design`: its fonts, colors and text sizes are what a module without its own style gets.
+- `…update_site_design` changes every page at once. Do a dry run, tell the person, and ask them to close the Theme Options and the Customizer. Modules and presets with a font of their own do not follow.
+- Do not call `…clear_css_cache` after edits: they clear the CSS they affect. Use it for one page that still shows an old design.
 
 ## Links within a page
 

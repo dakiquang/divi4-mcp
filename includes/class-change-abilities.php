@@ -12,8 +12,8 @@ final class Change_Abilities {
 		Ability::register(
 			'list-site-changes',
 			array(
-				'label'       => 'List changes of Divi colors, presets, templates and Library items',
-				'description' => 'Lists the changes that tools of divi4-mcp made to global colors, presets, Theme Builder templates and the names, categories and tags of Library items in the last 30 days, the newest first, and whether each can still be undone. Send change_id for the values before and after.',
+				'label'       => 'List site-wide changes made to Divi',
+				'description' => 'Lists the changes that tools of divi4-mcp made to global colors, presets, Theme Builder templates, design settings and the names, categories and tags of Library items in the last 30 days, the newest first, and whether each can still be undone. Send change_id for the values before and after.',
 				'readonly'    => true,
 				'properties'  => array(
 					'change_id' => self::change_id_property( 'Leave out for the whole list.' ),
@@ -31,7 +31,7 @@ final class Change_Abilities {
 		Ability::register(
 			'undo-site-change',
 			array(
-				'label'       => 'Undo a change of Divi colors, presets, templates or Library items',
+				'label'       => 'Undo a site-wide change of Divi',
 				'description' => 'Puts back what one change replaced, on every page it reaches. A new color is marked as removed, a new preset is removed and a new template goes to the Trash. Refused when something it changed was changed again since, or when a color or preset it would remove is in use. The undo can be undone too.',
 				'destructive' => true,
 				'properties'  => array(

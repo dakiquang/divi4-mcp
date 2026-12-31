@@ -54,7 +54,7 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 ## Turn the tools on
 
 1. Open **Easy MCP AI → Tools** and find the abilities of `divi4-mcp` under **Plugin / Theme abilities**.
-2. Check what is on. In the order above, the six that only read are on and the ones that write are off.
+2. Check what is on. In the order above, the seven that only read are on and the ones that write are off.
 3. Turn on what the job needs and click **Save changes**.
 
 | Job | Turn on |
@@ -65,10 +65,11 @@ wp plugin install https://github.com/dakiquang/divi4-mcp/releases/latest/downloa
 | Rename, sort and throw away Library items | **`update-library-item`** |
 | Colors and presets | **`update-global-colors`**, **`update-presets`**, `style-elements` |
 | Headers, footers and templates | `create-template`, **`update-template`** |
-| Undo changes of colors, presets, templates and Library items | **`undo-site-change`** |
+| Fonts, logo and social links of the site | **`update-site-design`**, `clear-css-cache` |
+| Undo changes of colors, presets, templates, settings and Library items | **`undo-site-change`** |
 | Remove unused colors and presets | **`remove-unused-styles`** |
 
-Those in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last four rows off for an AI that only writes content.
+Those in bold count as **Destructive**, because they can replace a page or change many pages at once. Leave the last five rows off for an AI that only writes content.
 
 Editing modules also needs `wp_get_page_layout`, `wp_list_layout_elements` and `wp_update_page_layout` of Easy MCP AI. Undo on pages needs `wp_list_revisions` and `wp_restore_revision`.
 

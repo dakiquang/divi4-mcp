@@ -36,6 +36,7 @@ Add names to run a part, such as `styles docs`:
 | `style-usage` | Where colors and presets are used |
 | `theme-builder` | Templates, undoing their changes, and open builders |
 | `site-changes` | Undoing changes of colors and presets, and removing unused ones |
+| `site-settings` | Fonts and other settings of the site, and clearing its CSS |
 | `skills` | Modules and examples named in the skills |
 | `docs` | The tool reference against the registered abilities |
 

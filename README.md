@@ -84,6 +84,7 @@ It extends Easy MCP AI from the outside and is not a fork, so Easy MCP AI keeps 
 | Divi Library | [`list-library-items`](docs/reference.md#divi4-mcplist-library-items), [`apply-library-item`](docs/reference.md#divi4-mcpapply-library-item), [`create-library-item`](docs/reference.md#divi4-mcpcreate-library-item), [`update-library-item`](docs/reference.md#divi4-mcpupdate-library-item) |
 | Colors and presets | [`list-global-colors`](docs/reference.md#divi4-mcplist-global-colors), [`update-global-colors`](docs/reference.md#divi4-mcpupdate-global-colors), [`list-presets`](docs/reference.md#divi4-mcplist-presets), [`inspect-styles`](docs/reference.md#divi4-mcpinspect-styles), [`update-presets`](docs/reference.md#divi4-mcpupdate-presets), [`style-elements`](docs/reference.md#divi4-mcpstyle-elements) |
 | Theme Builder | [`list-template-conditions`](docs/reference.md#divi4-mcplist-template-conditions), [`create-template`](docs/reference.md#divi4-mcpcreate-template), [`update-template`](docs/reference.md#divi4-mcpupdate-template) |
+| Site design | [`get-site-design`](docs/reference.md#divi4-mcpget-site-design), [`update-site-design`](docs/reference.md#divi4-mcpupdate-site-design), [`clear-css-cache`](docs/reference.md#divi4-mcpclear-css-cache) |
 | Undo and clean up | [`list-site-changes`](docs/reference.md#divi4-mcplist-site-changes), [`undo-site-change`](docs/reference.md#divi4-mcpundo-site-change), [`remove-unused-styles`](docs/reference.md#divi4-mcpremove-unused-styles) |
 
 ## Skills

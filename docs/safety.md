@@ -19,7 +19,9 @@ A tool runs only when all three allow it:
 | `create-library-item` | Edit the page, create Library items |
 | `update-library-item` | Edit the Library item, and delete it for the Trash |
 | `list-library-items`, `list-global-colors`, `list-presets`, `inspect-styles` | `edit_posts`. `inspect-styles` names only posts this account may edit and counts the others |
-| `update-global-colors` | `edit_theme_options` |
+| `get-site-design` | `edit_posts`. Integration code only with `manage_options` and `unfiltered_html` |
+| `clear-css-cache` | Edit the page, or `edit_theme_options` for the whole site |
+| `update-global-colors`, `update-site-design` | `edit_theme_options` |
 | `update-presets` | `switch_themes` |
 | `list-template-conditions`, `create-template`, `update-template` | `edit_others_posts` and `edit_theme_options` |
 | `list-site-changes`, `undo-site-change` | What the change itself needs |
@@ -33,7 +35,7 @@ With WordPress's standard roles, editors can work on pages and the Library but c
 - **Version check.** A write needs the `version` of the last read. It is refused when something changed since, so it does not overwrite a change the AI has not seen.
 - **All or nothing.** A refused call changes no layout.
 - **Nothing else is touched.** Shortcodes outside the change stay the same, byte for byte. WordPress itself may rewrite characters such as `&` for an account without `unfiltered_html`; the reply then warns that the stored layout differs.
-- **A way back.** Edits of pages can be undone from revisions. Changes of colors, presets, templates and the names and categories of Library items are remembered for 30 days, and nothing is changed when the present values cannot be saved first. See [Undo](usage.md#undo).
+- **A way back.** Edits of pages can be undone from revisions. Changes of colors, presets, templates, site settings and the names and categories of Library items are remembered for 30 days, and nothing is changed when the present values cannot be saved first. See [Undo](usage.md#undo).
 
 New pages are saved as drafts and new templates are turned off.
 
