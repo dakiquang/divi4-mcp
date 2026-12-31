@@ -17,7 +17,7 @@ Tools of Easy MCP AI edit modules. Tools whose names start with `wp_ability_divi
 | Divi Library | `…list_library_items`, `…apply_library_item`, `…create_library_item` |
 | Global colors | `…list_global_colors`, `…update_global_colors` |
 | Presets | `…list_presets`, `…update_presets` |
-| Give elements of a page a preset or a global color | `…style_elements` |
+| Give elements of a page a preset, a global color or an ID | `…style_elements` |
 | Theme Builder | `…list_template_conditions`, `…create_template`, `…update_template` |
 
 **Before you create anything**, check that the tools for the whole task are in your tool list, `wp_update_page_layout` above all: without it a new page stays empty. If one is missing, `wp_list_disabled_tools` says whether it is switched off on the site. Tell the person which tools to turn on and stop there. Do not leave half a page, and do not work around it by writing `post_content` with another tool.
@@ -89,6 +89,14 @@ A page may use a global Library item. Its content belongs to the Library: a chan
 - Changing a color or preset changes every page that uses it. `make_default` changes every element of that module without its own preset. Name this effect before you save.
 - Send all color changes in one call, and all preset changes in one call. Keep the `previous…` values from the reply for undo.
 - These changes are refused while someone has a Divi builder open anywhere on the site, because the builder would overwrite them. Ask the person to close it; do not keep retrying. A builder left alone for an hour is no longer noticed, so ask before a larger change whether one is still open.
+- Fonts, spacing (`custom_padding`, `custom_margin`), widths and custom CSS are set in presets, not with `wp_update_page_layout`. A font is written as `Lora|700|||||||`.
+- Corners, borders and shadows cannot be set as fields through these tools, except the corners and border of buttons. Use `custom_css_main_element` in a preset, such as `border-radius:8px;overflow:hidden;`.
+
+If the skills `divi4-ui-styling` and `divi4-ui-ux-pro-max` are installed, use the first to style a page or site and the second when the look is still open.
+
+## Links within a page
+
+`…style_elements` gives a section or module an ID with `css_id: "contact"`. A button or link with the address `#contact` then leads to it. An ID is used once on a page.
 
 ## Theme Builder
 
