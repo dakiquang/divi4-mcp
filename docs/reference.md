@@ -384,7 +384,7 @@ Gives a page, Library item or Theme Builder layout as the JSON of Divi's Import 
 
 **Returns** `name`, `layout` and `images`. Save `layout` as a `.json` file to import it in the Visual Builder of another site, or pass it to `import-layout` there.
 
-Global elements come along as copies of what they show. The custom CSS of the page is not part of the layout; `warnings` says when there is some. Bindings to custom fields come along with the name of the field, also for an account that `list-dynamic-content` does not show it to. The images are not in the file: it keeps their addresses on this site, listed in `images`. An export by Divi itself has the images in it.
+Global elements come along as copies of what they show. As with `detach`, a page is refused when a global section or row and its Library item have different display conditions. The custom CSS of the page is not part of the layout; `warnings` says when there is some. Bindings to custom fields come along with the name of the field, also for an account that `list-dynamic-content` does not show it to. The images are not in the file: it keeps their addresses on this site, listed in `images`. An export by Divi itself has the images in it.
 
 **Permission:** edit the page, and **Portability** in the Divi Role Editor.
 

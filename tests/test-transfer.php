@@ -155,7 +155,7 @@ return static function ( int $admin ): void {
 	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => '_secret' ) ), $dry ), 'keeps hidden', 'a hidden custom field' );
 	T::refused( $import( $bound( 'post_meta_key', array( 'meta_key' => '<x>_secret' ) ), $dry ), 'keeps hidden', 'also behind a tag' );
 	T::refused( $import( $bound( 'custom_meta__secret', array() ), $dry ), 'keeps hidden', 'also as a source of its own' );
-	T::refused( $import( $legacy, $dry ), 'keeps hidden', 'also in the form of old Divi versions' );
+	T::refused( $import( $legacy, $dry ), 'cannot be checked', 'also in the form of old Divi versions' );
 	T::ok( ! is_wp_error( $import( $bound( 'post_meta_key', array( 'meta_key' => 'price' ) ), $dry ) ), 'another custom field' );
 	T::ok( ! is_wp_error( $import( $bound( 'post_title', array() ), $dry ) ), 'the title' );
 	$titled = static function ( string $title, string $more = '' ) use ( $b, $file ): array {
@@ -168,7 +168,7 @@ return static function ( int $admin ): void {
 		'a line break'      => str_replace( array( '"', '_secret' ), array( '%22', "_sec\nret" ), $old ),
 		'without the marks' => trim( str_replace( '@ET-DC@', '', $coded ), '@' ),
 	) as $form => $title ) {
-		T::refused( $import( $titled( $title ), $dry ), 'keeps hidden', "also written with $form" );
+		T::refused( $import( $titled( $title ), $dry ), 'cannot be checked', "written with $form" );
 	}
 	T::refused( $import( $titled( substr_replace( et_builder_serialize_dynamic_content( true, 'post_title', array() ), '%', 20, 0 ) ), $dry ), 'cannot be checked', 'a damaged binding' );
 	T::refused( $import( $file( "[et_pb_text $b]<p>x {$coded} y</p>[/et_pb_text]" ), $dry ), 'keeps hidden', 'a binding between other text, which Divi fills in excerpts' );
@@ -176,6 +176,26 @@ return static function ( int $admin ): void {
 	T::refused( $import( $titled( 'Plain title' ), $dry ), 'cannot be checked', 'a plain text that is listed as a binding' );
 	$bare = base64_encode( '{"dynamic":true,"content":"post_meta_key","settings":{"before":"xxxx","meta_key":"_secret"}}' );
 	T::refused( $import( $file( "[et_pb_text _dynamic_attributes=\"content\" $b]" . substr( $bare, 0, 30 ) . "\n" . substr( $bare, 33 ) . '[/et_pb_text]' ), $dry ), 'cannot be checked', 'a binding that a tag of WordPress would complete' );
+	$text            = $file( "[et_pb_text content=\"\" _dynamic_attributes=\"content\" _module_preset=\"abc\" $b]Plain title[/et_pb_text]" );
+	$text['presets'] = array( 'et_pb_text' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Empty', 'version' => '4.27.9' ) ) ) );
+	T::refused( $import( $text, $dry ), 'cannot be checked', 'also with a preset that has no settings' );
+	$inner = static function ( string $content, array $settings ) use ( $b, $file ): array {
+		return $file( "[et_pb_text $b]<p>x " . et_builder_serialize_dynamic_content( true, $content, $settings ) . ' y</p>[/et_pb_text]' );
+	};
+	foreach ( array(
+		'a code that WordPress changes'  => $file( "[et_pb_text $b]<p>@ET-DC@eyJk/150x0/abcd@</p>[/et_pb_text]" ),
+		'a code that holds nothing'      => $file( "[et_pb_text $b]<p>@ET-DC@abcd@</p>[/et_pb_text]" ),
+		'the old form in a longer text'  => $file( "[et_pb_text $b]<p>x " . str_replace( '"', '&#8220;', $old ) . ' y</p>[/et_pb_text]' ),
+		'the old form with escapes'      => $file( "[et_pb_text $b]<p>x " . str_replace( 'dynamic', '\\\\u0064ynamic', $old ) . ' y</p>[/et_pb_text]' ),
+		'a tag inside the code'          => $file( "[et_pb_text $b]<p>x " . str_replace( '@ET-DC@', '@ET-<b></b>DC@', $coded ) . ' y</p>[/et_pb_text]' ),
+		'a code inside another'          => $inner( 'post_title', array( 'before' => $coded ) ),
+		'a name that Divi cleans'        => $inner( 'custom_meta_%41_secret', array() ),
+	) as $form => $crafted ) {
+		$reply = $import( $crafted, $dry );
+		T::ok( is_wp_error( $reply ) && preg_match( '/cannot be checked|keeps hidden/', $reply->get_error_message() ), "refused: $form", $reply );
+	}
+	T::ok( ! is_wp_error( $reply = $import( $inner( 'post_title', array( 'before' => 'By "me" <b>', 'after' => '' ) ), $dry ) ), 'an open binding between other text', $reply );
+	T::ok( ! is_wp_error( $reply = $import( $file( "[et_pb_code $b]<script>x({\"dynamicBullets\":true})</script>[/et_pb_code]" ), $dry ) ), 'a script with JSON', $reply );
 	$behind            = $file( "[et_pb_heading title=\"" . et_builder_serialize_dynamic_content( true, 'post_title', array() ) . "\" _dynamic_attributes=\"title\" _module_preset=\"abc\" $b][/et_pb_heading]" );
 	$behind['presets'] = array( 'et_pb_heading' => array( 'default' => 'abc', 'presets' => array( 'abc' => array( 'name' => 'Behind', 'version' => '4.27.9', 'settings' => array( 'title' => 'Plain title' ) ) ) ) );
 	T::ok( ! is_wp_error( $reply = $import( $behind, $dry ) ), 'a plain text of a preset behind a binding of the element', $reply );

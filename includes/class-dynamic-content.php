@@ -183,26 +183,48 @@ final class Dynamic_Content {
 		return false;
 	}
 
-	/** Why a value of a file may not be stored, or null. $bound says that Divi reads the value as dynamic content. */
+	/** Why a text of a file may not be stored, or null. $bound says that Divi reads the whole text as dynamic content. */
 	public static function field_refusal( string $stored, bool $bound ): ?string {
 		$stored = trim( $stored );
-		// Divi reads all of these as quotes and takes line breaks out.
-		$plain = str_replace( array( '&#8220;', '&#8221;', '&#8243;', '%22', "\r", "\n" ), array( '"', '"', '"', '"', '', '' ), $stored );
-		// In excerpts Divi also fills what stands between other text, without asking the element.
-		$coded = preg_match_all( '~@ET-DC@[A-Za-z0-9+/]+=*@~', $stored, $parts );
-		foreach ( array_unique( array_merge( array( $stored, $plain ), $parts[0] ) ) as $form ) {
-			$value  = et_builder_parse_dynamic_content( $form );
-			$source = $value->is_dynamic() ? (string) $value->get_content() : '';
-			if ( self::is_custom_field( $source ) ) {
-				$refusal = self::name_refusal( self::NAMED_FIELD === $source ? (string) $value->get_settings( 'meta_key' ) : substr( $source, strlen( 'custom_meta_' ) ) );
-				if ( null !== $refusal ) {
-					return $refusal;
+		$unsure = 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.';
+		// For excerpts Divi takes tags out and then fills what is left, without asking the element.
+		$bare   = html_entity_decode( wp_strip_all_tags( (string) preg_replace( '/\[[^\]]*\]/', '', $stored ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$whole  = '';
+		foreach ( array( $stored, $bare ) as $text ) {
+			$found = preg_match_all( '~@ET-DC@([A-Za-z0-9+/]+=*)@~', $text, $parts );
+			// Before it had a code of its own, dynamic content was JSON, and Divi still reads that, with many kinds of quotes.
+			$json = preg_replace_callback(
+				'/\\\\+u00([0-7][0-9a-f])/i',
+				static function ( array $part ): string {
+					return chr( (int) hexdec( $part[1] ) );
+				},
+				str_replace( array( '%22', '“', '”', '″', '\\"' ), '"', $text )
+			);
+			if ( substr_count( $text, '@ET-DC@' ) !== $found || preg_match( '/"\s*dynamic\s*"\s*:/', (string) $json ) ) {
+				return $unsure;
+			}
+			foreach ( $parts[1] as $index => $code ) {
+				$value = json_decode( (string) base64_decode( $code, true ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Divi stores it.
+				$token = $parts[0][ $index ];
+				$whole = '' === $whole ? $token : $whole;
+				// WordPress changes some letters of a text before Divi reads it.
+				if ( ! is_array( $value ) || true !== ( $value['dynamic'] ?? null ) || ! is_string( $value['content'] ?? null ) || ! is_array( $value['settings'] ?? null ) || wptexturize( $token ) !== $token ) {
+					return $unsure;
+				}
+				$source = $value['content'];
+				if ( sanitize_text_field( $source ) !== $source || preg_match( '/@ET|"\s*dynamic/', $source . implode( "\n", array_filter( $value['settings'], 'is_scalar' ) ) ) ) {
+					return $unsure;
+				}
+				if ( self::is_custom_field( $source ) ) {
+					$name    = self::NAMED_FIELD === $source ? $value['settings']['meta_key'] ?? '' : substr( $source, strlen( 'custom_meta_' ) );
+					$refusal = is_string( $name ) ? self::name_refusal( $name ) : $unsure;
+					if ( null !== $refusal ) {
+						return $refusal;
+					}
 				}
 			}
 		}
-		// Divi decodes damaged forms, too, and WordPress adds tags to a text first, so only the form that Divi writes is sure.
-		$sure = substr_count( $stored, '@ET-DC@' ) === $coded && ( ! $bound || '' === $stored || ( 1 === $coded && preg_match( '~^(?:<p>)?@[^@]+@[^@]+@(?:</p>)?$~', $stored ) ) );
-		return ! $sure ? 'holds dynamic content in a form that cannot be checked. Open and save it in the Visual Builder of the other site, and export it again.' : null;
+		return $bound && ! in_array( $stored, array( '', $whole, "<p>{$whole}</p>" ), true ) ? $unsure : null;
 	}
 
 	/** Why this account may not bring in an element that uses this custom field, or null. */

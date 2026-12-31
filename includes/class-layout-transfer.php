@@ -272,22 +272,19 @@ final class Layout_Transfer {
 			Bridge::items( $content ),
 			static function ( array $path ) use ( $presets ): void {
 				$element = $path[ count( $path ) - 1 ];
-				$sets    = array( array_filter( (array) $element['atts'], 'is_string' ) );
+				$own     = array_filter( (array) $element['atts'], 'is_string' );
 				$module  = Site_Styles::preset_module( $path );
 				$preset  = $presets[ $module ]['presets'][ self::named_in( $presets, $module, $path ) ] ?? null;
-				if ( is_array( $preset ) && is_array( $preset['settings'] ?? null ) ) {
-					// Divi adds the settings of the preset to the element before it looks for bindings.
-					$sets[] = (array) self::preset( $preset, array() )->settings;
-				}
+				// Divi adds the settings of the preset to the element before it looks for bindings.
+				$added = is_array( $preset ) && is_array( $preset['settings'] ?? null ) ? (array) self::preset( $preset, array() )->settings : array();
+				$bound = explode( ',', ( $own['_dynamic_attributes'] ?? '' ) . ',' . ( $added['_dynamic_attributes'] ?? '' ) );
+				self::require_open_values( $element['tag'], $own, $bound );
+				// A setting of the element replaces the one of its preset.
+				self::require_open_values( $element['tag'], $added, array_diff( $bound, array_keys( $own ) ) );
 				foreach ( $element['children'] as $child ) {
 					if ( Bridge::is_text( $child ) ) {
-						$sets[] = array( 'content' => (string) $child['content'] );
+						self::require_open_values( $element['tag'], array( 'content' => (string) $child['content'] ), $bound );
 					}
-				}
-				$bound = explode( ',', implode( ',', array_column( $sets, '_dynamic_attributes' ) ) );
-				foreach ( $sets as $index => $values ) {
-					// A setting of the element replaces the one of its preset.
-					self::require_open_values( $element['tag'], $values, is_array( $preset ) && 1 === $index ? array_diff( $bound, array_keys( $sets[0] ) ) : $bound );
 				}
 			}
 		);
