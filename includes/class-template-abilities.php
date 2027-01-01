@@ -13,7 +13,7 @@ final class Template_Abilities {
 			'list-template-conditions',
 			array(
 				'label'       => 'List Theme Builder conditions and templates',
-				'description' => 'Lists every Theme Builder template with its conditions, version and the layouts of its header, body and footer, and the places a template can be used on. Conditions with children, such as single pages, are listed by calling again with parent.',
+				'description' => 'Lists every Theme Builder template with its conditions, version and the layouts of its header, body and footer, and the places a template can be used on. Start here to change a text or image in the header or footer of the site: take the `layout_id` of that area and pass it as post_id to replace-in-layout or wp_update_page_layout. Conditions with children, such as single pages, are listed by calling again with parent.',
 				'readonly'    => true,
 				'properties'  => array(
 					'parent' => array(
@@ -83,7 +83,7 @@ final class Template_Abilities {
 			'update-template',
 			array(
 				'label'       => 'Change a Theme Builder template',
-				'description' => 'Assigns a Theme Builder template to other pages, gives it another header, body or footer, renames it, turns it on or off, or moves it to the Trash and back. To change what the present header or footer shows, edit its layout with wp_update_page_layout; list-template-conditions has the layout IDs. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
+				'description' => 'Assigns a Theme Builder template to other pages, gives it another header, body or footer, renames it, turns it on or off, or moves it to the Trash and back. It does not change the texts, images or modules in a header or footer: edit those in the layout, with replace-in-layout or wp_update_page_layout and its layout_id from list-template-conditions. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
 				'destructive' => true,
 				'properties'  => array(
 					'template_id'  => array(
