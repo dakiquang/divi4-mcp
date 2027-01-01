@@ -24,5 +24,5 @@ Divi 4 MCP is a WordPress plugin. It adds Divi 4 tools to the MCP server of the 
 - Do not add code or files of Divi or of other commercial products.
 - The tests create and delete content. Run them on a disposable site only, never in production.
 - A new or changed parameter needs its place in `docs/reference.md`; the `docs` tests compare it with the code.
-- The description of a tool is what a client searches. Its first sentence says everything the tool does, in the words people use. Name another tool where the two are easily mixed up.
+- The description of a tool is what a client searches. Its first sentence says everything the tool does, in the words people use. Leave out words for tasks that belong to another tool, and name that tool instead.
 - Add a line to `CHANGELOG.md`.

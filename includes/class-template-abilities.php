@@ -82,8 +82,8 @@ final class Template_Abilities {
 		Ability::register(
 			'update-template',
 			array(
-				'label'       => 'Change a Theme Builder template',
-				'description' => 'Assigns a Theme Builder template to other pages, gives it another header, body or footer, renames it, turns it on or off, or moves it to the Trash and back. It does not change the texts, images or modules in a header or footer: edit those in the layout, with replace-in-layout or wp_update_page_layout and its layout_id from list-template-conditions. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
+				'label'       => 'Assign or switch a Theme Builder template',
+				'description' => 'Changes which pages a Theme Builder template is used on, its name or which layouts it has, turns it on or off, or moves it to the Trash and back. Not for what a layout shows: texts, images and modules are edited with replace-in-layout or wp_update_page_layout, passing the layout_id from list-template-conditions as post_id. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
 				'destructive' => true,
 				'properties'  => array(
 					'template_id'  => array(

@@ -55,7 +55,7 @@ GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 - Start from `main` and keep one topic per pull request.
 - Add a test that fails without your change.
 - When a tool or a parameter changes, update [docs/reference.md](docs/reference.md); the `docs` tests fail otherwise. Add a line to [CHANGELOG.md](CHANGELOG.md).
-- AI clients search the description of a tool. Its first sentence says everything the tool does, in the words people use. Put the calls of a new example in [docs/examples.md](docs/examples.md) below the name of their tool, and run them on a test site.
+- AI clients search the description of a tool. Its first sentence says everything the tool does, in the words people use. Words for a task that another tool does lead clients to the wrong one. Put the calls of a new example in [docs/examples.md](docs/examples.md) below the name of their tool, and run them on a test site.
 - Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), such as `fix: keep the ID of a duplicated section`.
 - Do not include code or files of Divi or other commercial products.
 

@@ -34,11 +34,11 @@ To get the tool name, write `wp_ability_divi4_mcp_` and then the short name with
 Claude Code [documents this](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search) for its tool search, which is on by default. Codex [reads the instructions of the server](https://developers.openai.com/codex/mcp) too. Both pages were read on 1 January 2027.
 
 - **The instructions come from Easy MCP AI.** In version 2.9.1 they do not mention Divi unless the site [hands out the skills](#let-the-site-hand-out-the-skills).
-- **The list is long.** With everything on, our test site had 175 tools. The 35 of this plugin take about 55,000 characters, which matters for a client that loads them all.
+- **The list is long.** With everything on, the two plugins had about 170 tools on our test site. The 35 of this plugin take about 55,000 characters, which matters for a client that loads them all.
 
 ## Help the client to choose
 
-These steps are in the order of their effect for the least work.
+Start with the first two. They cost the least.
 
 ### Name Divi and the page
 
