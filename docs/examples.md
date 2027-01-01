@@ -270,7 +270,7 @@ Create it for one post, here 61. It starts turned off:
 { "name": "Blog post", "use_on": ["singular:post_type:post:id:61"], "body": { "empty": true } }
 ```
 
-The reply has the `layout_id` of the body, here 140. Read it for its `version`, then add a row and the modules:
+The reply has the `template_id`, here 120, and the `layout_id` of the body, here 140. Read it for its `version`, then add a row and the modules:
 
 `wp_ability_divi4_mcp_add_section`
 
@@ -307,7 +307,7 @@ The reply has the `layout_id` of the body, here 140. Read it for its `version`, 
 }
 ```
 
-Turn it on for that post:
+Turn it on for that post. The `version` is that of the template, from the reply of the first call:
 
 `wp_ability_divi4_mcp_update_template`
 
@@ -342,7 +342,7 @@ On the second, pass on the `layout` of the reply unchanged:
 }
 ```
 
-Read `warnings`, save without `dry_run`, and put the new Library item, here 87, on a draft page:
+Read `warnings`, and save without `dry_run`. Make a draft page with `wp_ability_divi4_mcp_create_page`, as in [case 2](#2-build-a-landing-page-in-the-style-of-the-site), here 90, and put the new Library item, here 87, on it:
 
 `wp_ability_divi4_mcp_apply_library_item`
 
