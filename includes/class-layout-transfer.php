@@ -22,7 +22,7 @@ final class Layout_Transfer {
 			'export-layout',
 			array(
 				'label'       => 'Export a Divi layout',
-				'description' => 'Gives a layout as the JSON of Divi\'s Import & Export, with the presets and global colors it uses. Take it to another site with import-layout there, or save it as a .json file and import it in the Visual Builder. Global elements come along as copies of what they show. Images stay on this site, at the addresses in `images`.',
+				'description' => 'Exports a page or another layout as the JSON of Divi\'s Import & Export (portability), to copy it to another site, with the presets and global colors it uses. Take it to another site with import-layout there, or save it as a .json file and import it in the Visual Builder. Global elements come along as copies of what they show. Images stay on this site, at the addresses in `images`.',
 				'readonly'    => true,
 				'properties'  => array(
 					'post_id' => array(
@@ -47,7 +47,7 @@ final class Layout_Transfer {
 			self::TOOL,
 			array(
 				'label'       => 'Import a Divi layout into the Library',
-				'description' => 'Stores a layout exported by export-layout or by Divi as a new Library item. It never changes a page: put the item on one with apply-library-item. Presets and global colors of this site keep their values; the ones in the file that differ are added under new IDs. Images are not copied: `images` lists those on other sites. Import only files the person trusts, and start with dry_run.',
+				'description' => 'Imports a layout that export-layout or Divi exported, such as a page of another site, as a new Library item. It never changes a page: put the item on one with apply-library-item. Presets and global colors of this site keep their values; the ones in the file that differ are added under new IDs. Images are not copied: `images` lists those on other sites. Import only files the person trusts, and start with dry_run.',
 				'destructive' => true,
 				'properties'  => array(
 					'layout'  => array(

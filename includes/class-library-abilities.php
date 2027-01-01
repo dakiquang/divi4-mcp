@@ -61,8 +61,8 @@ final class Library_Abilities {
 		Ability::register(
 			'apply-library-item',
 			array(
-				'label'       => 'Use a Divi Library item on a page',
-				'description' => 'Adds a Library item to a Divi 4 layout or an empty page: layouts and sections between the sections, a row into a section, a module into a column. A global item stays linked to the Library. With mode "replace" a layout or section takes the place of everything on the page.',
+				'label'       => 'Insert a Divi Library item into a page',
+				'description' => 'Inserts a saved Library item into a Divi 4 layout or an empty page: layouts and sections between the sections, a row into a section, a module into a column. A global item stays linked to the Library. With mode "replace" a layout or section takes the place of everything on the page.',
 				'destructive' => true,
 				'properties'  => array(
 					'item_id'  => array(
@@ -101,7 +101,7 @@ final class Library_Abilities {
 			'create-library-item',
 			array(
 				'label'       => 'Save to the Divi Library',
-				'description' => 'Saves a whole layout, or one section, row or module of it, as a new Library item. The item is a copy: the page is not changed and not linked to it.',
+				'description' => 'Saves a whole layout, or one section, row or module of it, as a new Library item, to use it again on other pages. The item is a copy: the page is not changed and not linked to it.',
 				'properties'  => array(
 					'post_id'    => array(
 						'type'    => 'integer',
@@ -136,8 +136,8 @@ final class Library_Abilities {
 		Ability::register(
 			'update-library-item',
 			array(
-				'label'       => 'Change a Divi Library item',
-				'description' => 'Changes the name, categories or tags of a Library item, makes it global or local, or moves it to the Trash and back. What is left out stays as it is. A global item that is in use cannot be made local or go to the Trash; detach the elements with change-global-element first. Undo with undo-site-change and the `change_id` of the reply. Change the content of an item with wp_update_page_layout or replace-in-layout, passing its ID as post_id.',
+				'label'       => 'Rename, sort or delete a Divi Library item',
+				'description' => 'Renames a Library item, changes its categories or tags, makes it global or local, or deletes it by moving it to the Trash, and back. What is left out stays as it is. A global item that is in use cannot be made local or go to the Trash; detach the elements with change-global-element first. Undo with undo-site-change and the `change_id` of the reply. Change the content of an item with wp_update_page_layout or replace-in-layout, passing its ID as post_id.',
 				'destructive' => true,
 				'properties'  => array(
 					'item_id'    => array(

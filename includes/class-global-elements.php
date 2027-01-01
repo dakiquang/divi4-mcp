@@ -15,7 +15,7 @@ final class Global_Elements {
 			'change-global-element',
 			array(
 				'label'       => 'Make an element global, or a global element local',
-				'description' => 'With action "make_global", saves a section, row or module as a global Divi Library item and links the element to it: a later change of the item shows on every page that uses it. With action "detach", gives the page its own copy of a global element, as it looks now; later changes of the item no longer reach it. Other pages stay linked.',
+				'description' => 'Makes a section, row or module global, or gives a page its own copy of a global element. Action "make_global" saves it as a global Divi Library item and links the element to it: a later change of the item shows on every page that uses it. Action "detach" gives the page its own copy, as it looks now; later changes of the item no longer reach it. Other pages stay linked.',
 				'destructive' => true,
 				'properties'  => array(
 					'post_id' => array(

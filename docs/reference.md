@@ -4,7 +4,7 @@
 
 The abilities that Divi 4 MCP adds. The tools of Easy MCP AI, such as `wp_get_page_layout` and `wp_update_page_layout`, are described by that plugin.
 
-**Names.** Easy MCP AI offers the ability `divi4-mcp/create-page` as the tool `wp_ability_divi4_mcp_create_page`, and the others in the same way.
+**Names.** Easy MCP AI offers the ability `divi4-mcp/create-page` as the tool `wp_ability_divi4_mcp_create_page`, and the others in the same way. [How an AI client finds them](ai-clients.md)
 
 | Ability | Writes | Destructive |
 |---|---|---|

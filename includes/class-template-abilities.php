@@ -13,7 +13,7 @@ final class Template_Abilities {
 			'list-template-conditions',
 			array(
 				'label'       => 'List Theme Builder conditions and templates',
-				'description' => 'Lists the places a Theme Builder template can be used on, and every template with its conditions, layouts and version. Conditions with children, such as single pages, are listed by calling again with parent.',
+				'description' => 'Lists every Theme Builder template with its conditions, version and the layouts of its header, body and footer, and the places a template can be used on. Conditions with children, such as single pages, are listed by calling again with parent.',
 				'readonly'    => true,
 				'properties'  => array(
 					'parent' => array(
@@ -58,7 +58,7 @@ final class Template_Abilities {
 			'create-template',
 			array(
 				'label'       => 'Create a Theme Builder template',
-				'description' => 'Creates a template that is turned off, so no page changes. An area left out uses the layout of the default template, as in the Theme Builder. Edit the layouts with wp_update_page_layout or add-section, passing layout_id as post_id, then turn the template on with update-template. With copy_of it starts as a copy of another template, to try a change without touching the pages that one is used on.',
+				'description' => 'Creates a Theme Builder template with its own header, body or footer, for one page, all blog posts, products, the search or 404 page and so on. It is turned off, so no page changes. An area left out uses the layout of the default template, as in the Theme Builder. Edit the layouts with wp_update_page_layout or add-section, passing layout_id as post_id, then turn the template on with update-template. With copy_of it starts as a copy of another template, to try a change without touching the pages that one is used on.',
 				'properties'  => array(
 					'name'         => $name,
 					'copy_of'      => array(
@@ -83,7 +83,7 @@ final class Template_Abilities {
 			'update-template',
 			array(
 				'label'       => 'Change a Theme Builder template',
-				'description' => 'Changes the name, conditions or areas of a template, turns it on or off, or moves it to the Trash and back. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
+				'description' => 'Assigns a Theme Builder template to other pages, gives it another header, body or footer, renames it, turns it on or off, or moves it to the Trash and back. To change what the present header or footer shows, edit its layout with wp_update_page_layout; list-template-conditions has the layout IDs. This changes every page the template is used on. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The default template of the site cannot be changed here.',
 				'destructive' => true,
 				'properties'  => array(
 					'template_id'  => array(

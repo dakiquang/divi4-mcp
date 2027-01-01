@@ -2,7 +2,7 @@
 
 [Documentation](../README.md#documentation) · Before: [Connect a client](connecting-clients.md) · [Tool reference](reference.md)
 
-Ask in plain language. Name the page and the exact change. The sections below show what to ask, what happens, and which tools the client uses.
+Ask in plain language. Name the page and the exact change. The sections below show what to ask, what happens, and which tools the client uses. [Examples](examples.md) has ten whole jobs with every call.
 
 - [Work safely](#work-safely)
 - [Read and edit a page](#read-and-edit-a-page)

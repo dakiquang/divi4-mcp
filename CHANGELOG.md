@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Changed: the descriptions of 22 tools use the words people ask with, such as header, footer, landing page or logged-in users, and say which tool to use instead where two are easily mixed up. AI clients search these texts. What the tools do is the same.
+- Changed: the description of the skill `divi4` starts with what it covers, because Easy MCP AI shows only the beginning. Copy the skill again after the update.
+- Documentation: [examples](docs/examples.md) with ten whole jobs, [how an AI client finds the tools](docs/ai-clients.md), and [AGENTS.md](AGENTS.md) for agents that read the repository.
+
 ## 0.4.0 (1 January 2027)
 
 Twelve new tools. Those that write start switched off, so turn on what you need under **Easy MCP AI → Tools**.

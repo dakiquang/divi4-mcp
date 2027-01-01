@@ -1,6 +1,6 @@
 ---
 name: divi4
-description: Build and edit Divi 4 pages through MCP with Easy MCP AI and divi4-mcp. Use when a WordPress site runs Divi 4 and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, change the fonts or settings of the site, create or change Theme Builder templates, fill a layout with dynamic content, show an element only under conditions, find icons, change the custom CSS of a page, add a font, make elements global, move a layout to another site, or undo such a change.
+description: Edit Divi 4 sites - pages, texts, images, colors, presets, headers, footers, templates, undo. Use when a WordPress site runs Divi 4 with Easy MCP AI and divi4-mcp, and the task is to create a page, add sections, rows or modules, change module settings, replace a text or an image across a page, change a published page through a preview copy, use the Divi Library, global colors or presets, change the fonts or settings of the site, create or change Theme Builder templates, fill a layout with dynamic content, show an element only under conditions, find icons, change the custom CSS of a page, add a font, make elements global, move a layout to another site, or undo such a change.
 ---
 
 # Divi 4 through MCP

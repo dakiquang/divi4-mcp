@@ -8,7 +8,7 @@ Let AI clients such as Claude Code build and edit Divi 4 websites: pages, sectio
 
 Divi 4 MCP is a WordPress plugin. It extends [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/), a free MCP server for WordPress, with the Divi 4 operations that plugin does not have.
 
-**[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Tool reference](docs/reference.md)** · **[Skills](#skills)** · **[Tiếng Việt](docs/getting-started.vi.md)**
+**[Installation](docs/installation.md)** · **[Connect a client](docs/connecting-clients.md)** · **[Usage](docs/usage.md)** · **[Examples](docs/examples.md)** · **[Tool reference](docs/reference.md)** · **[Skills](#skills)** · **[Tiếng Việt](docs/getting-started.vi.md)**
 
 > [!IMPORTANT]
 > This is an early release. The tools that write were tested on a local multisite only. On a live site, only the tools of version 0.1.1 that list or read have been run. Start on a staging site and keep a backup.
@@ -141,10 +141,13 @@ The [skills guide](docs/skills.md) covers installing for one project, updating a
 | [Installation](docs/installation.md) | Install, turn tools on, multisite, update, remove |
 | [Connect a client](docs/connecting-clients.md) | A user for the AI, browser sign-in, API tokens, Claude Code, Codex |
 | [Usage](docs/usage.md) | Pages, Library, colors, presets, templates, site settings and undo, with examples |
+| [Examples](docs/examples.md) | Ten whole jobs with every call, the check and the undo |
+| [How an AI client finds the tools](docs/ai-clients.md) | Names, tool search, tools that are easily mixed up, and what to do when the client picks the wrong one |
 | [Tool reference](docs/reference.md) | Every ability with its parameters, permission and reply |
 | [Skills](docs/skills.md) | What the four skills teach and how to install them |
 | [Permissions and safety](docs/safety.md) | Who may do what, what is refused and what is not protected |
 | [Troubleshooting](docs/troubleshooting.md) | Messages, causes and solutions |
+| [AGENTS.md](AGENTS.md) | Where an AI agent should start reading in this repository |
 | [Changelog](CHANGELOG.md) | Changes in each version |
 | [Hướng dẫn tiếng Việt](docs/getting-started.vi.md) | Installation and usage in Vietnamese |
 

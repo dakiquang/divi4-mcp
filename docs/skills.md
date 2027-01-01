@@ -37,6 +37,8 @@ To use them in one project only, copy them to `.claude/skills` (Claude Code) or 
 
 `divi4-ui-ux-pro-max` searches a local library with a script that needs Python 3 on the computer where the client runs. It uses no network.
 
+To install nothing in the clients, [let the site hand out the skills](ai-clients.md#let-the-site-hand-out-the-skills).
+
 ## Use
 
 Claude Code and Codex pick a skill by its description. You can also name it. In Codex, `$divi4` at the start of a request calls the skill directly.
@@ -61,7 +63,7 @@ add_filter( 'easy_mcp_ai_skills_directory', function () {
 } );
 ```
 
-Each skill is a folder with a `SKILL.md`, as in this repository. In Easy MCP AI 2.9.1 this folder takes the place of the skills that come with that plugin, and only text files are allowed, so `divi4-ui-ux-pro-max` with its scripts is left out. The other three were read without problems. Check with your client that `wp_get_skill` lists them. Write nothing secret into a skill: every connected client can read it.
+Each skill is a folder with a `SKILL.md`, as in this repository. In Easy MCP AI 2.9.1 this folder takes the place of the skills that come with that plugin, and only text files are allowed, so `divi4-ui-ux-pro-max` with its scripts is left out. The other three were read without problems. Copy them into this folder too if the clients should get them from the site. Check with your client that `wp_get_skill` lists them. Write nothing secret into a skill: every connected client can read it.
 
 ## Source and license
 

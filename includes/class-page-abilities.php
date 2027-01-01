@@ -15,7 +15,7 @@ final class Page_Abilities {
 			'create-page',
 			array(
 				'label'       => 'Create a Divi 4 page',
-				'description' => 'Creates a draft page built with Divi 4 from a list of sections and rows, and returns the address of every column. Then add modules with wp_update_page_layout (op "insert", "parent" set to a column address).',
+				'description' => 'Creates a new draft page built with Divi 4, such as a landing page, from a list of sections and rows, and returns the address of every column. Use it instead of wp_create_page for a page that is to be edited in Divi. Then add modules with wp_update_page_layout (op "insert", "parent" set to a column address).',
 				'properties'  => array(
 					'title'     => array(
 						'type'      => 'string',

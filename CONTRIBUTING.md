@@ -46,7 +46,7 @@ Add names to run a part, such as `styles docs`:
 | `fonts` | Added fonts, and files that are none |
 | `site-settings` | Fonts and other settings of the site, and clearing its CSS |
 | `skills` | Modules and examples named in the skills |
-| `docs` | The tool reference against the registered abilities |
+| `docs` | The tool reference, the examples and the tool names in the documentation against the registered abilities |
 
 GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 
@@ -55,6 +55,7 @@ GitHub checks only that every PHP file is valid in PHP 7.4 to 8.4.
 - Start from `main` and keep one topic per pull request.
 - Add a test that fails without your change.
 - When a tool or a parameter changes, update [docs/reference.md](docs/reference.md); the `docs` tests fail otherwise. Add a line to [CHANGELOG.md](CHANGELOG.md).
+- AI clients search the description of a tool. Its first sentence says everything the tool does, in the words people use. Put the calls of a new example in [docs/examples.md](docs/examples.md) below the name of their tool, and run them on a test site.
 - Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), such as `fix: keep the ID of a duplicated section`.
 - Do not include code or files of Divi or other commercial products.
 

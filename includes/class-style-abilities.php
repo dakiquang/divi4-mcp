@@ -91,7 +91,7 @@ final class Style_Abilities {
 			'update-presets',
 			array(
 				'label'       => 'Change Divi presets',
-				'description' => 'Adds presets, changes their settings or makes one the default of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo with undo-site-change and the `change_id` of the reply.',
+				'description' => 'Creates presets, changes their settings (fonts, text size, colors, spacing, borders, rounded corners, shadows) or makes one the default style of its module. This changes every page that uses the preset; a default applies to all elements of that module without a preset. Send all changes in one call. Undo with undo-site-change and the `change_id` of the reply.',
 				'destructive' => true,
 				'properties'  => array(
 					'version' => Ability::version_property( 'list-presets' ),
@@ -136,7 +136,7 @@ final class Style_Abilities {
 			'inspect-styles',
 			array(
 				'label'       => 'Find where Divi colors and presets are used',
-				'description' => 'Shows what a change of a global color or preset reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. With repeated it lists elements that have the same Design settings instead, which promote-styles can turn into a preset. When `done` is false, call again with `next_cursor` and add the parts up. A color or preset is unused only when `done` is true, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.',
+				'description' => 'Shows where a global color or preset is used, and so what a change of it reaches: the pages, Library items and Theme Builder layouts that use it and how many elements in each. Send color_id, or module with preset_id. Without them it counts the uses of every color and preset. With repeated it lists elements that have the same Design settings instead, which promote-styles can turn into a preset. When `done` is false, call again with `next_cursor` and add the parts up. A color or preset is unused only when `done` is true, `layouts_unread` is 0 in every part, neither `places` nor `hidden` has a use, and for a color `presets` is empty.',
 				'readonly'    => true,
 				'properties'  => array(
 					'color_id'  => array(
@@ -179,8 +179,8 @@ final class Style_Abilities {
 		Ability::register(
 			'style-elements',
 			array(
-				'label'       => 'Use presets and global colors on a Divi 4 page',
-				'description' => 'Gives elements of a page a preset, or sets color fields to a global color, so they follow later changes of it. Also sets icons, and the ID that a link such as #contact leads to.',
+				'label'       => 'Apply presets, global colors and icons on a Divi 4 page',
+				'description' => 'Applies a preset to modules, rows or sections of a page, or sets color fields to a global color, so they follow later changes of it. Also sets icons, and the CSS ID that an anchor link such as #contact leads to.',
 				'properties'  => array(
 					'post_id'  => array(
 						'type'    => 'integer',

@@ -98,7 +98,7 @@ final class Dynamic_Abilities {
 			'set-display-conditions',
 			array(
 				'label'       => 'Set Divi display conditions',
-				'description' => 'Decides when an element is shown: to signed-in visitors, on certain dates, after a visit to a page and so on. Send the whole list; a condition sent with only its `id` stays exactly as it is. [] removes all. A dry run without `conditions` returns the present ones. This is not a way to protect private content.',
+				'description' => 'Shows or hides a section, row or module by condition: only to logged-in users or a user role, until or after a date, after a visit to a page and so on. Send the whole list; a condition sent with only its `id` stays exactly as it is. [] removes all. A dry run without `conditions` returns the present ones. This is not a way to protect private content.',
 				'properties'  => array(
 					'post_id'    => $post_id,
 					'version'    => Ability::version_property( 'wp_get_page_layout or the previous edit' ),

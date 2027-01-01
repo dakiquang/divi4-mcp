@@ -21,7 +21,7 @@ final class Replace_Abilities {
 			'replace-in-layout',
 			array(
 				'label'       => 'Replace text and images on a Divi 4 page',
-				'description' => 'Replaces texts, or one image with another from the Media Library, everywhere in one page, Library item or Theme Builder layout, or in one element. Texts are given as a visitor reads them and must match exactly, case included. Links, classes, CSS, code, dynamic content and global elements stay; when they hold the old text or image, `skipped` names them. Use dry_run first to see the changes.',
+				'description' => 'Finds and replaces a text, such as a phone number, a name or a word, or swaps one image or logo for another from the Media Library, everywhere in one page, Library item or Theme Builder layout, or in one element. Texts are given as a visitor reads them and must match exactly, case included. Links, classes, CSS, code, dynamic content and global elements stay; when they hold the old text or image, `skipped` names them. Use dry_run first to see the changes.',
 				'properties'  => array(
 					'post_id' => array(
 						'type'    => 'integer',

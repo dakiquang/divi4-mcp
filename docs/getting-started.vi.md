@@ -2,7 +2,7 @@
 
 [Về README](../README.md) · English: [Installation](installation.md) · [Usage](usage.md)
 
-Trang này hướng dẫn từ lúc cài đến lúc dùng: cho AI như Claude Code dựng và sửa website Divi 4 qua [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/) và Divi 4 MCP. Phần tra cứu chi tiết chỉ có bản tiếng Anh: [từng công cụ](reference.md), [quyền và an toàn](safety.md), [skill](skills.md).
+Trang này hướng dẫn từ lúc cài đến lúc dùng: cho AI như Claude Code dựng và sửa website Divi 4 qua [Easy MCP AI](https://wordpress.org/plugins/easy-mcp-ai/) và Divi 4 MCP. Phần tra cứu chi tiết chỉ có bản tiếng Anh: [từng công cụ](reference.md), [quyền và an toàn](safety.md), [skill](skills.md), [mười ví dụ trọn vẹn](examples.md).
 
 1. [Chuẩn bị](#1-chuẩn-bị)
 2. [Cài Easy MCP AI và giới hạn công cụ](#2-cài-easy-mcp-ai-và-giới-hạn-công-cụ)
@@ -147,9 +147,33 @@ mkdir -p ~/.agents/skills && cp -R divi4-mcp/skills/divi4* ~/.agents/skills/
 | `divi4-ui-styling` | Tạo giao diện nhất quán bằng màu global và preset |
 | `divi4-ui-ux-pro-max` | Chưa có phong cách: chọn màu, font, bố cục, hoặc rà soát một trang. Phần tìm kiếm cần Python 3 trên máy chạy AI |
 
+### Giúp AI chọn đúng công cụ
+
+Lúc bắt đầu, Claude Code chỉ thấy tên công cụ, rồi tự tìm khi cần. Nếu AI nói không sửa được Divi hoặc dùng nhầm công cụ:
+
+1. Nói rõ là trang Divi: "Đổi chữ ở footer của site Divi này", thay vì chỉ "đổi footer".
+2. Nhờ AI "tìm công cụ có chữ divi4". Mọi công cụ của plugin bắt đầu bằng `wp_ability_divi4_mcp_`. Ví dụ `replace-in-layout` trong tài liệu là công cụ `wp_ability_divi4_mcp_replace_in_layout`.
+3. Nếu không thấy, nhờ AI gọi `wp_list_disabled_tools` để biết công cụ nào đang tắt.
+4. Tắt những công cụ không dùng tới. Càng ít công cụ, AI càng ít nhầm.
+5. Ghi quy tắc vào `CLAUDE.md` (Claude Code) hoặc `AGENTS.md` (Codex) của thư mục làm việc:
+
+```markdown
+## Website
+
+- Site chạy Divi 4. Chỉ sửa qua MCP server `my-divi-site`.
+- Dùng skill `divi4`. Công cụ Divi bắt đầu bằng `wp_ability_divi4_mcp_`; sửa module bằng `wp_update_page_layout`.
+- Trang đang công khai thì sửa trên bản sao và gửi link xem trước.
+- Trước khi đổi màu, preset hoặc template, chạy thử và cho biết những trang nào đổi.
+- Thiếu công cụ thì gọi `wp_list_disabled_tools` và cho biết cần bật gì.
+```
+
+Trang [How an AI client finds the tools](ai-clients.md) (tiếng Anh) giải thích kỹ hơn, có bảng các công cụ dễ nhầm và cách để site tự phát skill cho mọi AI kết nối vào.
+
 ## 6. Sử dụng
 
 Nói bằng ngôn ngữ thường ngày, nêu rõ trang và thay đổi cần làm.
+
+Dưới đây là các câu mẫu. Muốn xem AI gọi công cụ gì, theo thứ tự nào, xem [Examples](examples.md) (tiếng Anh): đổi số điện thoại trên trang đang công khai, dựng landing page, đổi màu thương hiệu, sửa footer, gom nút giống nhau thành preset, banner hiện trong hai tuần, template bài viết, chuyển trang sang site khác, hoàn tác, và khi thiếu công cụ.
 
 **Trang**
 
@@ -239,7 +263,7 @@ Nếu cùng một màu, preset hoặc template đã bị đổi tiếp sau đó,
 | "Change … is no longer in place …" | Màu, preset, template hoặc cài đặt đó đã bị đổi tiếp. Hoàn tác lần đổi sau trước |
 | "… is still named in …" | Màu hoặc preset vẫn còn nơi dùng, có thể trong Thùng rác. Đổi ở đó trước |
 | "Template … is already used on …" | Mỗi vị trí chỉ có một template. Sửa điều kiện của template kia trước |
-| "Divi has no font …" | Dùng đúng tên trong danh sách font của Divi. Font tự tải lên thì thêm trong Divi trước |
+| "Divi has no font …" | Dùng đúng tên trong danh sách font của Divi. Font mà Divi chưa có thì nhờ AI thêm bằng `add-font`, hoặc tải lên trong Divi Builder |
 | "Divi's Role Editor does not give this account …" | Cho phép quyền đó trong **Divi → Role Editor** |
 | "WordPress's save filters also change the rest of the page" | Trang có HTML mà tài khoản này không được đăng, ví dụ iframe. Nhờ tài khoản có quyền thực hiện |
 | Vẫn thấy trang cũ | Xóa cache của plugin cache hoặc CDN |

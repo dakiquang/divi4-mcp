@@ -25,6 +25,8 @@ A refused call changes no layout. Read the message first: it says what was wrong
 3. On a site with Divi 5, Divi 4 MCP adds no tools.
 4. Reconnect the client, so that it reads the list of tools again.
 
+If the tool is there but the client does not use it, see [How an AI client finds the tools](ai-clients.md).
+
 ## Saving is refused
 
 | Message | Cause and solution |

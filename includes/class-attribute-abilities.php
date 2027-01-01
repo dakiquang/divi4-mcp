@@ -49,7 +49,7 @@ final class Attribute_Abilities {
 			'change-attributes',
 			array(
 				'label'       => 'Remove or replace settings on a Divi 4 page',
-				'description' => 'Removes settings from elements, so they follow their preset or Divi\'s default again, or replaces one value of a setting with another everywhere on the page. Limit it with modules or elements. Lists each change, and each place it left alone with the reason. For texts and images use replace-in-layout.',
+				'description' => 'Removes style settings, such as colors, fonts, spacing or backgrounds, from the sections, rows or modules of a page, so they follow their preset or Divi\'s default again, or replaces one value of a setting with another everywhere on the page. Limit it with modules or elements. Lists each change, and each place it left alone with the reason. For texts and images use replace-in-layout.',
 				'properties'  => array(
 					'post_id'  => $post_id,
 					'version'  => Ability::version_property( 'wp_get_page_layout or the previous edit' ),
@@ -112,7 +112,7 @@ final class Attribute_Abilities {
 			'lock-elements',
 			array(
 				'label'       => 'Lock or unlock Divi elements',
-				'description' => 'Locks sections, rows or modules, so nobody changes them or what they hold in the Divi Builder before unlocking them, or unlocks them.',
+				'description' => 'Locks sections, rows or modules, so nobody, such as a client, edits them or what they hold in the Divi Builder before unlocking them, or unlocks them.',
 				'properties'  => array(
 					'post_id'  => $post_id,
 					'version'  => Ability::version_property( 'wp_get_page_layout or the previous edit' ),

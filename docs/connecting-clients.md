@@ -71,7 +71,7 @@ claude mcp list
 
 The line of your site should end with `Connected`. `codex mcp list` shows the server and how it signs in, but not whether the connection works.
 
-Then ask the client: "Which Divi tools do you have for this site?" The names of the Divi 4 tools start with `wp_ability_divi4_mcp_`. If some are missing, see [Troubleshooting](troubleshooting.md#a-tool-is-missing).
+Then ask the client: "Which Divi tools do you have for this site?" The names of the Divi 4 tools start with `wp_ability_divi4_mcp_`. If some are missing, see [Troubleshooting](troubleshooting.md#a-tool-is-missing). If the client picks the wrong ones, see [How an AI client finds the tools](ai-clients.md).
 
 Next, add the [skills](skills.md). Without them a client often guesses field names and needs more attempts.
 

@@ -21,7 +21,7 @@ final class Setting_Abilities {
 			'get-site-design',
 			array(
 				'label'       => 'Read the design settings of a Divi site',
-				'description' => 'Reads the fonts, Customizer colors, text sizes, logo, navigation, social links and default color palette of the whole site, and whether it has custom CSS or integration code. Read it before you design a page. API keys are never returned.',
+				'description' => 'Reads the fonts, Customizer colors, text sizes, logo, navigation, social links and default color palette of the whole site, from Divi\'s Theme Options and Customizer, and whether it has custom CSS or integration code. Read it before you design a page. API keys are never returned.',
 				'readonly'    => true,
 				'properties'  => array(
 					'post_id'   => array( 'description' => 'Also returns the design settings and custom CSS of this page.' ) + $post_id,
@@ -62,7 +62,7 @@ final class Setting_Abilities {
 			'update-site-design',
 			array(
 				'label'       => 'Change the design settings of a Divi site',
-				'description' => 'Changes the heading or body font, logo, fixed navigation bar, back-to-top button, social links or default color palette of the whole site. This changes every page at once. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The logo, navigation bar and social links show only where the theme\'s own header or footer is used.',
+				'description' => 'Changes the heading or body font, logo, fixed navigation bar, back-to-top button, social links or default color palette of the whole site, as in Divi\'s Theme Options and Customizer. This changes every page at once. What is left out stays as it is. Undo with undo-site-change and the `change_id` of the reply. The logo, navigation bar and social links show only where the theme\'s own header or footer is used.',
 				'destructive' => true,
 				'properties'  => array(
 					'version'       => Ability::version_property( 'get-site-design' ),
@@ -108,8 +108,8 @@ final class Setting_Abilities {
 		Ability::register(
 			'clear-css-cache',
 			array(
-				'label'       => 'Clear the CSS Divi generated',
-				'description' => 'Deletes the CSS files that Divi generated for one page, or for the whole site. Divi writes them again when a page is opened. Every edit with these tools clears the CSS it affects already, so use this only when a page still shows an old design. For the whole site it works once in five minutes.',
+				'label'       => 'Clear the CSS cache of Divi',
+				'description' => 'Clears Divi\'s static CSS cache for a page that still shows an old design, or for the whole site. Divi writes its CSS files again when a page is opened. Every edit with these tools clears the CSS it affects already, so use this only when a page still shows an old design. For the whole site it works once in five minutes.',
 				'properties'  => array(
 					'post_id' => array( 'description' => 'Leave out for the whole site.' ) + $post_id,
 					'dry_run' => Ability::dry_run_property(),
